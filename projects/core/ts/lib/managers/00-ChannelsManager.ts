@@ -1,7 +1,6 @@
 import { ChannelsManagerContext } from "@contexts";
 import { FinalChannels } from "@data";
 import {
-	ActiveOutputListener,
 	ChannelName,
 	CoreChannelsShape,
 	ConsoleOutputOptions,
@@ -209,38 +208,37 @@ export class ChannelsManager<
 		return store.delete(channel);
 	}
 
+
+	/**
+	 * Resolve the listener accepting the current output.
+	 *
+	 * An eligible runtime listener takes precedence over
+	 * the system listener registered on the same channel.
+	 */
 	private _resolveActiveOutputListener(
 		channel: ChannelName<TChannels>,
 		content: OutputContent
-	): ActiveOutputListener | undefined {
-		const runtime =
-			this._runtimeListeners.get(
-				channel
-			);
+	): OutputListener | undefined {
+		const runtime = this._runtimeListeners.get(channel);
 
-		/**
-		 * Runtime listeners override the system listener only when they accept
-		 * the current output.
-		 */
-		if (runtime !== undefined && this._acceptsOutput(runtime, content)) {
-			return {
-				source: "runtime",
-				listener: runtime
-			};
+		if (
+			runtime !== undefined
+			&& this._acceptsOutput(runtime, content)
+		) {
+			return runtime;
 		}
 
 		const system = this._systemListeners.get(channel);
 
-		if (system !== undefined && this._acceptsOutput(system, content)) {
-			return {
-				source: "system",
-				listener: system
-			};
+		if (
+			system !== undefined
+			&& this._acceptsOutput(system, content)
+		) {
+			return system;
 		}
 
 		return undefined;
 	}
-
 	// -----------------------------------------------------
 	// CORE REGISTRATION API
 	// -----------------------------------------------------
@@ -481,19 +479,27 @@ export class ChannelsManager<
 		}
 	}
 
+	/**
+	 * Resolve and deliver an output to its destination channel.
+	 *
+	 * No output is delivered when neither the runtime listener
+	 * nor the system listener accepts the content.
+	 */
 	private async _dispatchContentToChannel(
 		content: OutputContent,
 		channel: ChannelName<TChannels>
 	): Promise<void> {
-		const active = this._resolveActiveOutputListener(channel, content);
+		const listener = this._resolveActiveOutputListener(
+			channel,
+			content
+		);
 
-		if (active === undefined) {
+		if (listener === undefined) {
 			return;
 		}
 
-		await this._deliverOutput(active.listener, content, channel);
+		await this._deliverOutput(listener, content, channel);
 	}
-
 	/**
 	 * Deliver to the selected listener. Only events carry dispatch history.
 	 * Undefined means no additional native rendering, not a fallback request.
