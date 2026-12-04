@@ -1,6 +1,5 @@
-
 /**
- * Primitive value shape accepted after CLI / env resolution.
+ * Primitive value domain supported by Core options and flags.
  */
 export type ParsedOptionValue = string | boolean | number | undefined;
 
@@ -10,11 +9,11 @@ export type ParsedOptionValue = string | boolean | number | undefined;
 export type EngineState = "idle" | "running" | "done" | "failed";
 
 /**
- * Base declarative option shape shared by stages and globals.
+ * Base declarative option shared by stages and globals.
  *
- * - `env` is the environment variable bound to the option
- * - `default` is the fallback value used before overrides
- * - `description` is optional descriptive metadata
+ * - `env`: associated environment variable.
+ * - `default`: declared fallback value.
+ * - `description`: optional translatable description.
  */
 export interface Option<
 	Env extends string,
@@ -26,20 +25,12 @@ export interface Option<
 }
 
 /**
- * Infer the resolved value type of an `Option`.
- */
-export type OptionValue<O> =
-	O extends Option<string, infer Default>
-	? Default
-	: never;
-
-/**
- * Shared CLI flag metadata.
+ * Common declarative metadata shared by all CLI flags.
  *
- * - `long` is the canonical long flag name
- * - `short` is the optional short alias
- * - `aliases` are additional accepted flag names
- * - `description` is optional descriptive metadata
+ * - `long`: canonical long flag name.
+ * - `short`: optional short alias.
+ * - `aliases`: additional accepted flag names.
+ * - `description`: optional translatable description.
  */
 type BaseCLIFlag<Long extends string = string> = {
 	long: Long;
@@ -95,14 +86,6 @@ export interface GlobalOption<Env extends string, Default> extends Option<Env, D
 	cli?: CLIFlag[];
 }
 
-/**
- * Infer the resolved value type of a `GlobalOption`.
- */
-export type GlobalOptionValue<O> =
-	O extends GlobalOption<string, infer Default>
-	? Default
-	: never;
-
 // Module and Action Flags types
 /**
  * Declarative module-level flag.
@@ -138,6 +121,7 @@ export type CoreErrorName =
 	| 'CORE_EVENTS_INVALID_KEY'
 	| 'CORE_EVENTS_DUPLICATE_KEY'
 	| 'CORE_EVENTS_DUPLICATE_NAME'
+	| 'CORE_CHANNELS_DUPLICATE_NAME'
 	| 'CORE_STAGE_FILE_DUPLICATE'
 	| 'CORE_STAGE_PROP_DUPLICATE'
 	| 'CORE_STAGE_FILE_MISSING'
@@ -172,7 +156,6 @@ export type CoreErrorCode =
 	| 'F99999' // UNKNOWN_ERROR
 	;
 
-
 /**
  * Structural dictionary shape used by the CoreError registry.
  *
@@ -188,15 +171,10 @@ export type CoreErrorsShape = {
 }
 
 /**
- * CoreMetaShape
+ * Core and application metadata.
  *
- * Defines the metadata structure for:
- * - core (framework-level metadata)
- * - cli (user-level metadata)
- *
- * Notes:
- * - core metadata is controlled by the framework
- * - cli metadata is expected to be overridden by user configuration
+ * - `core`: framework-owned metadata.
+ * - `cli`: application metadata supplied by the developer.
  */
 export type CoreMetaShape = {
 	core: {
@@ -212,20 +190,13 @@ export type CoreMetaShape = {
 	}
 }
 
-// Paths Management
-export interface PathAlias {
-	value: string;
-	rootOnly: boolean;
-}
-
-export type PathAliases = Record<string, PathAlias>;
-
-export interface ResolvePathOptions {
-	aliases?: PathAliases;
-	env?: Record<string, string | undefined>;
-	strict?: boolean;
-}
-
+/**
+ * Ordered severity levels shared by events and textual outputs.
+ *
+ * Levels define severity and filtering order.
+ * Terminal behavior is determined by event semantics,
+ * not by the level alone.
+ */
 export enum CoreLevel {
 	trace,
 	debug,
@@ -237,7 +208,7 @@ export enum CoreLevel {
 export type LevelRecords = Record<string, CoreLevel>;
 
 /**
- * String-to-enum lookup for event levels.
+ * Canonical string-to-enum mapping for Core severity levels.
  */
 export const CoreLevelLabel = {
 	trace: CoreLevel.trace,

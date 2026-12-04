@@ -1,3 +1,17 @@
+// Paths Management
+export interface PathAlias {
+	value: string;
+	rootOnly: boolean;
+}
+
+export type PathAliases = Record<string, PathAlias>;
+
+export interface ResolvePathOptions {
+	aliases?: PathAliases;
+	env?: Record<string, string | undefined>;
+	strict?: boolean;
+}
+
 export type JsonPrimitive =
 	| string
 	| number

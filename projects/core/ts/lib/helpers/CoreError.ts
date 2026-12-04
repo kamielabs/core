@@ -2,7 +2,11 @@
 // - CoreError is used for early-phase errors (before EventsManager is available)
 // - It provides a minimal, synchronous error handling mechanism
 
-import { CoreErrorsShape } from "@types";
+import {
+	CoreErrorCode,
+	CoreErrorName,
+	CoreErrorsShape
+} from "@types";
 
 // WARNING:
 // - Should ONLY be used during initialization / pre-runtime phases
@@ -60,7 +64,7 @@ export class CoreError extends Error {
 			source: 'Builders.buildEvents'
 		},
 		channelDuplicateName: {
-			name: 'CORE_EVENTS_DUPLICATE_NAME',
+			name: 'CORE_CHANNELS_DUPLICATE_NAME',
 			code: 'F00104',
 			source: 'Builders.buildChannels'
 		},
@@ -121,8 +125,8 @@ export class CoreError extends Error {
 		}
 	} satisfies CoreErrorsShape;
 
-	public readonly nameCode: string;
-	public readonly code: string;
+	public readonly nameCode: CoreErrorName;
+	public readonly code: CoreErrorCode;
 	public readonly source: string;
 
 	/**
