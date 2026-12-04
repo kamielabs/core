@@ -1,10 +1,10 @@
 import {
-	CoreEventsChannelsShape,
+	CoreChannelsShape,
 	CoreEventsShape,
 	CoreGlobalsShape,
 	CoreModulesShape,
 	CoreStagesShape,
-	CoreTranslationsShape,
+	CoreTextsShape,
 	RuntimeAppShape,
 } from "@types";
 
@@ -65,37 +65,37 @@ import {
  */
 export class ApiService<
 	TEvents extends CoreEventsShape,
-	TChannels extends CoreEventsChannelsShape,
+	TChannels extends CoreChannelsShape,
 	TStages extends CoreStagesShape,
 	TGlobals extends CoreGlobalsShape,
 	TModules extends CoreModulesShape,
-	TTranslations extends CoreTranslationsShape,
+	TTexts extends CoreTextsShape,
 	TApp extends RuntimeAppShape
 
 > {
 
-	private _ctx: Context<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp>;
+	private _ctx: Context<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>;
 	/**
 	 * Constructor.
 	 *
 	 * @param ctx - Global execution context
 	 */
-	private constructor(ctx: Context<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp>) {
+	private constructor(ctx: Context<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>) {
 		this._ctx = ctx;
 	}
 
 	public static create<
 		TEvents extends CoreEventsShape,
-		TChannels extends CoreEventsChannelsShape,
+		TChannels extends CoreChannelsShape,
 		TStages extends CoreStagesShape,
 		TGlobals extends CoreGlobalsShape,
 		TModules extends CoreModulesShape,
-		TTranslations extends CoreTranslationsShape,
+		TTexts extends CoreTextsShape,
 		TApp extends RuntimeAppShape
 	>(
-		ctx: Context<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp>
-	): ApiService<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp> {
-		return new ApiService<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp>(ctx);
+		ctx: Context<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>
+	): ApiService<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp> {
+		return new ApiService<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>(ctx);
 	}
 
 	public init: () => Promise<void> = async (): Promise<void> => { };
@@ -112,7 +112,7 @@ export class ApiService<
 	 * @param defaults - Default stage overrides
 	 */
 	public setBuiltinStageDefaults: StagesDefaultHookMethod<
-		TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp
+		TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp
 	> = (defaults) => {
 		return this._ctx.stages.overrideDefaultStage(defaults);
 	};
@@ -126,7 +126,7 @@ export class ApiService<
 	 * @param hook - Hook function
 	 */
 	public onBuiltinStage: StagesBuiltinHookMethod<
-		TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp
+		TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp
 	> = (stage, hook) => {
 		return this._ctx.stages.registerBuiltinStageHook(stage, hook);
 	}
@@ -140,7 +140,7 @@ export class ApiService<
 	 * @param hook - Hook function
 	 */
 	public onCustomStage: StagesCustomHookMethod<
-		TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp
+		TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp
 	> = (stage, hook) => {
 		return this._ctx.stages.registerCustomStageHook(stage, hook);
 	}
@@ -157,7 +157,7 @@ export class ApiService<
 	 * @param hook - Globals hook
 	 */
 	public onGlobals: GlobalsHookMethod<
-		TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp
+		TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp
 	> = (hook) => {
 		return this._ctx.globals.customHook(hook);
 	}
@@ -175,21 +175,21 @@ export class ApiService<
 	 * @param hook - Module hook
 	 */
 	public onModule: ModulesHookMethod<
-		TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp
+		TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp
 	> = (module, hook) => {
 		return this._ctx.modules.registerCustomModuleHook(module, hook);
 	};
 
 
 	public onBeforeAction: BeforeActionHookMethod<
-		TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp
+		TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp
 	> = (hook) => {
 		return this._ctx.modules.registerBeforeActionHook(hook)
 	};
 
 
 	public onAfterAction: AfterActionHookMethod<
-		TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp
+		TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp
 	> = (hook) => {
 		return this._ctx.modules.registerAfterActionHook(hook)
 	};
@@ -203,7 +203,7 @@ export class ApiService<
 	 * @param hook - Action hook
 	 */
 	public onModuleAction: ModulesActionHookMethod<
-		TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp
+		TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp
 	> = (module, action, hook) => {
 		return this._ctx.modules.registerCustomActionHook(module, action, hook);
 	};

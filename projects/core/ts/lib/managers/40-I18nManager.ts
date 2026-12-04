@@ -1,361 +1,331 @@
 import { I18nManagerContext } from "@contexts";
-import { BUILTIN_MESSAGES, FinalTranslations } from "@data";
-import { CoreEventKind, CoreEventsChannelsShape, CoreEventsShape, CoreGlobalsShape, CoreMessage, CoreModulesShape, CoreStagesShape, CoreTranslationsDecl, CoreTranslationsShape, RuntimeAppShape, RuntimeI18nFacts } from "@types";
 
-/**
- * TODO: V0.1: Polish the entire class: remove the builtins hook methods for old builtin stages and their caller method
- *
- * TODO: V0.1: Review the full class and deps for validating v0.1 (nothing to do if am not wrong, this class is already pixel perfect like we want)
- */
+import {
+	FinalChannels,
+	FinalEvents,
+	FinalGlobals,
+	FinalModules,
+	FinalStages,
+	FinalTexts
+} from "@data";
 
-/**
- * I18nManager
- *
- * Central resolver responsible for translation indexing and runtime i18n facts.
- *
- * Responsibilities:
- * - Index all translations by language and by message code
- * - Resolve active runtime language from stage facts
- * - Enforce English ("en") as the mandatory fallback reference
- * - Detect missing and unknown keys in non-reference languages
- * - Provide runtime translation lookup with fallback behavior
- * - Inject dynamic values into translated messages
- *
- * Fallback model:
- * - "en" is the reference language
- * - Requested language is resolved from runtime stage option `lang`
- * - If a message is missing in the requested language, fallback is attempted on "en"
- * - If the message does not exist in "en" either, a synthetic fallback message is returned using the code itself
- *
- * Validation model:
- * - Missing keys in non-reference languages do NOT fail resolution
- * - Unknown keys present in non-reference languages but absent from "en" are reported
- * - Missing "en" dictionary is fatal because it is the canonical fallback source
- *
- * Design principles:
- * - English is the source of truth at runtime
- * - Non-English languages may be partial
- * - Resolution is deterministic and read-only after freeze
- * - Translation lookup must remain safe even with incomplete dictionaries
- *
- * @template TEvents
- * @template TStages
- * @template TGlobals
- * @template TModules
- * @template TTranslations
- */
+import {
+	ActionInfos,
+	CoreChannelsShape,
+	CoreDeclarativeI18nKey,
+	CoreEventKind,
+	CoreEventsShape,
+	CoreGlobalsShape,
+	CoreI18nDeclarations,
+	CoreModulesShape,
+	CoreStagesShape,
+	CoreTextI18nKey,
+	CoreTextsShape,
+	CoreTranslationsShape,
+	I18nTranslations,
+	LoadJsonFileError,
+	type LoadJsonFileResult,
+	RuntimeAppShape,
+	RuntimeI18nFacts,
+} from "@types";
+
+import {
+	I18N_PLACEHOLDER_PATTERN,
+	validateLocaleCatalog,
+	type LocaleCatalogValidation
+} from "./I18nCatalogValidation";
+
+const DEFAULT_PROCESS_LANG = "en";
+
+type ExternalCatalogResult = LocaleCatalogValidation | {
+	ok: false;
+	code: "invalid_language_code" | "missing_locales_dir" | "catalog_not_found" | "catalog_unreadable" | "invalid_catalog_json";
+	section?: never;
+	key?: never;
+};
+
 export class I18nManager<
 	TEvents extends CoreEventsShape,
-	TChannels extends CoreEventsChannelsShape,
+	TChannels extends CoreChannelsShape,
 	TStages extends CoreStagesShape,
 	TGlobals extends CoreGlobalsShape,
 	TModules extends CoreModulesShape,
-	TTranslations extends CoreTranslationsShape,
+	TTexts extends CoreTextsShape,
 	TApp extends RuntimeAppShape
 > {
 
-	private _ctx: I18nManagerContext<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp>;
-	private _dict: CoreTranslationsDecl<TTranslations>;
-	private _resolved?: RuntimeI18nFacts;
-
+	private readonly _ctx: I18nManagerContext<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>;
 
 	/**
-	 * Constructor.
+	 * Final builtin + custom text declarations.
 	 *
-	 * Initializes translation dictionary storage and builds all runtime lookup indexes.
-	 *
-	 * @param ctx - Global execution context
-	 * @param translationsDict - Final normalized translations dictionary
+	 * This dictionary is already merged by the declarations builder.
 	 */
+	private readonly _events: FinalEvents<TEvents>;
+	private readonly _declarations: CoreI18nDeclarations<TChannels, TStages, TGlobals, TModules>;
+	private readonly _texts: FinalTexts<TTexts>;
+
+	/**
+	 * Facts resolved for the current execution.
+	 */
+	private _resolved: RuntimeI18nFacts | undefined;
+
 	private constructor(
-		ctx: I18nManagerContext<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp>,
-		translations: FinalTranslations<TTranslations>
+		ctx: I18nManagerContext<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>,
+		events: FinalEvents<TEvents>,
+		channels: FinalChannels<TChannels>,
+		stages: FinalStages<TStages>,
+		globals: FinalGlobals<TGlobals>,
+		modules: FinalModules<TModules>,
+		texts: FinalTexts<TTexts>
 	) {
 		this._ctx = ctx;
-		this._dict = {
-			translations,
-			index: {
-				byKey: {},
-				byName: {},
-				byLang: {}
-			}
-		};
+
+		this._events = events;
+		this._declarations = {
+			channels,
+			stages,
+			globals,
+			modules
+		}
+		this._texts = texts;
+
+		this._resolved = undefined;
 	}
 
 	public static create<
 		TEvents extends CoreEventsShape,
-		TChannels extends CoreEventsChannelsShape,
+		TChannels extends CoreChannelsShape,
 		TStages extends CoreStagesShape,
 		TGlobals extends CoreGlobalsShape,
 		TModules extends CoreModulesShape,
-		TTranslations extends CoreTranslationsShape,
+		TTexts extends CoreTextsShape,
 		TApp extends RuntimeAppShape
 	>(
-		ctx: I18nManagerContext<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp>,
-		translations: FinalTranslations<TTranslations>
-	): I18nManager<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp> {
-		return new I18nManager(ctx, translations);
+		ctx: I18nManagerContext<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>,
+		events: FinalEvents<TEvents>,
+		channels: FinalChannels<TChannels>,
+		stages: FinalStages<TStages>,
+		globals: FinalGlobals<TGlobals>,
+		modules: FinalModules<TModules>,
+		texts: FinalTexts<TTexts>
+	): I18nManager<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp> {
+		return new I18nManager(ctx, events, channels, stages, globals, modules, texts);
 	}
 
-	public init: () => Promise<void> = async (): Promise<void> => {
-		await this._resolveIndexes();
-		this._freezeDict();
-	};
+	// -----------------------------------------------------
+	// INITIALIZATION
+	// -----------------------------------------------------
 
-	private _freezeDict() {
-		this._dict = this._ctx.helpers.core.deepFreeze(this._dict);
+	public async init(): Promise<void> {
+		/*
+		 * No declaration index is required yet.
+		 *
+		 * Static declarations have already been constructed
+		 * by the constructor.
+		 */
 	}
 
-
-	private _setResolved(state: RuntimeI18nFacts): void | never {
-		if (this._resolved) {
-			this._ctx.events.throw('i18nAlreadyResolved');
+	// -----------------------------------------------------
+	// RESOLUTION
+	// -----------------------------------------------------
+	public async resolve(): Promise<void> {
+		if (this.isResolved()) {
+			return this._ctx.events.throw("i18nAlreadyResolved");
 		}
-		this._resolved = this._ctx.helpers.core.deepClone(state);
-		this._resolved = this._ctx.helpers.core.deepFreeze(this._resolved);
+
+		const stage = this._ctx.stages.getResolved();
+		const requestedLang = String(stage.options.lang ?? "");
+		const lang = requestedLang.trim() === "" ? DEFAULT_PROCESS_LANG : requestedLang;
+
+		const events: CoreTranslationsShape = Object.create(null);
+		const declarations: CoreTranslationsShape = Object.create(null);
+		const texts: CoreTranslationsShape = Object.create(null);
+
+		await this._resolveEventTranslations(events);
+		this._resolveDescriptionsDeclarations(declarations);
+		this._resolveTextTranslations(texts);
+		const source: I18nTranslations = { events, declarations, texts };
+
+		if (lang === DEFAULT_PROCESS_LANG) {
+			this._setResolved({ lang, translations: source });
+			return;
+		}
+
+		const catalog = await this._loadExternalCatalog(lang, stage.localesDir, source);
+		if (catalog.ok) {
+			this._setResolved({ lang, translations: catalog.translations });
+			return;
+		}
+
+		this._setResolved({ lang: DEFAULT_PROCESS_LANG, translations: source });
+
+		const details: string[] = [catalog.code, `lang:${JSON.stringify(lang)}`];
+		if (catalog.section !== undefined) details.push(`section:${catalog.section}`);
+		if (catalog.key !== undefined) details.push(`key:${JSON.stringify(catalog.key)}`);
+		await this._ctx.events.warn("i18nFallbackUsed", { details });
 	}
 
-	public getDict(): CoreTranslationsDecl<TTranslations> {
-		return this._dict;
+	private async _loadExternalCatalog(
+		lang: string,
+		localesDir: string | undefined,
+		source: I18nTranslations
+	): Promise<ExternalCatalogResult> {
+		if (!/^[a-zA-Z0-9]+(?:[-_][a-zA-Z0-9]+)*$/.test(lang)) {
+			return { ok: false, code: "invalid_language_code" };
+		}
+
+		if (typeof localesDir !== "string" || localesDir.trim() === "") {
+			return { ok: false, code: "missing_locales_dir" };
+		}
+
+		const separator = /[\\/]$/.test(localesDir) ? "" : "/";
+		const file = `${localesDir}${separator}${lang}.json`;
+
+		let result: LoadJsonFileResult;
+		try {
+			result = this._ctx.helpers.core.loadJsonFile(file);
+		} catch {
+			return { ok: false, code: "catalog_unreadable" };
+		}
+
+		if (!result.ok) {
+			switch (result.error) {
+				case LoadJsonFileError.FileNotFound: return { ok: false, code: "catalog_not_found" };
+				case LoadJsonFileError.InvalidJson: return { ok: false, code: "invalid_catalog_json" };
+				default: return { ok: false, code: "catalog_unreadable" };
+			}
+		}
+
+		return validateLocaleCatalog(result.data, source);
 	}
 
-	/**
-	 * Returns resolved state.
-	 *
-	 */
+	private async _resolveEventTranslations(translations: CoreTranslationsShape) {
+		const events: CoreEventsShape = this._events;
+		for (const [key, event] of Object.entries(events)) {
+			if (event.kind !== CoreEventKind.message) continue;
+
+			if (typeof event.template !== "string") {
+				return this._ctx.events.throw("i18nInvalidCatalog", {
+					details: [`Missing source template for event: ${key}`]
+				});
+			}
+
+			translations[key] = event.template;
+		}
+
+	}
+
+	private _resolveDescriptionsDeclarations(translations: CoreTranslationsShape): void {
+		const addDescription = (path: string, description: string | undefined) => {
+			if (typeof description === "string") {
+				translations[`${path}.description`] = description;
+			}
+		};
+
+		const addOptions = (
+			path: string,
+			options: Readonly<Record<string, { readonly description?: string }>> | undefined
+		) => {
+			for (const [name, option] of Object.entries(options ?? {})) {
+				addDescription(`${path}.${name}`, option.description);
+			}
+		};
+
+		const channels: CoreChannelsShape = this._declarations.channels;
+		for (const [name, channel] of Object.entries(channels)) {
+			addDescription(`channels.${name}`, channel.description);
+		}
+
+		const stages: CoreStagesShape = this._declarations.stages;
+		for (const [name, stage] of Object.entries(stages)) {
+			addOptions(`stages.${name}.options`, stage.options);
+		}
+
+		const globals: CoreGlobalsShape = this._declarations.globals;
+		for (const [groupName, group] of Object.entries(globals)) {
+			for (const [optionName, option] of Object.entries(group)) {
+				const path = `globals.${groupName}.${optionName}`;
+
+				addDescription(path, option.description);
+
+				for (const flag of option.cli ?? []) {
+					addDescription(`${path}.cli.${flag.long}`, flag.description);
+				}
+			}
+		}
+
+		const modules: CoreModulesShape = this._declarations.modules;
+		for (const [moduleName, module] of Object.entries(modules)) {
+			const path = `modules.${moduleName}`;
+
+			addDescription(path, module.description);
+			addOptions(`${path}.options`, module.options);
+
+			for (const branch of ["actions", "defaultAction", "singleAction"] as const) {
+				const actions: Readonly<Record<string, ActionInfos>> = module[branch] ?? {};
+
+				for (const [actionName, action] of Object.entries(actions)) {
+					const actionPath = `${path}.${branch}.${actionName}`;
+
+					addDescription(actionPath, action.description);
+					addOptions(`${actionPath}.options`, action.options);
+				}
+			}
+		}
+	}
+
+	private _resolveTextTranslations(texts: CoreTranslationsShape): void {
+		const sources: CoreTextsShape = this._texts;
+
+		for (const [key, source] of Object.entries(sources)) {
+			texts[key] = source;
+		}
+	}
+
+	public isResolved(): boolean {
+		return this._resolved !== undefined;
+	}
+
 	public getResolved(): RuntimeI18nFacts {
-		if (!this._resolved) {
-			this._ctx.events.throw('i18nMissingResolved');
+		if (this._resolved === undefined) {
+			return this._ctx.events.throw("i18nMissingResolved");
 		}
+
 		return this._resolved;
 	}
 
-	/**
-	 * Indicates if state is resolved.
-	 */
-	public isResolved(): boolean {
-		return !!this._resolved;
-	}
-
-	/**
-	 * Build internal translation indexes.
-	 *
-	 * Creates:
-	 * - byLang: language → code → message
-	 * - byCode: code → language → message
-	 *
-	 * This dual indexing supports:
-	 * - fast runtime lookup by active language
-	 * - reverse inspection by message code across languages
-	 *
-	 * Indexing rules:
-	 * - only defined messages are indexed
-	 * - message.code is treated as the canonical runtime lookup key
-	 */
-	private async _resolveIndexes() {
-		const dict = this.getDict().translations;
-
-		const byKey: Record<string, Record<string, CoreMessage<string>>> = {};
-		const byLang: Record<string, Record<string, CoreMessage<string>>> = {};
-		const byName: Record<string, Record<string, CoreMessage<string>>> = {};
-
-		for (const lang of Object.keys(dict)) {
-			const langDict = dict[lang];
-			if (!langDict) continue;
-
-			byLang[lang] = {};
-
-			for (const key of Object.keys(langDict)) {
-				const msg = langDict[key];
-				if (!msg) continue;
-				const name = msg.name;
-
-				// byLang
-				byLang[lang][name] = msg;
-
-				// byName
-				if (!byName[name]) {
-					byName[name] = {};
-				}
-
-				byName[name][lang] = msg;
-				// byKey
-				if (!byKey[key]) {
-					byKey[key] = {};
-				}
-
-				byKey[key][lang] = msg;
-			}
-		}
-
-		this.getDict().index = { byKey, byLang, byName };
-	}
-
-	/**
-	 * Resolve runtime i18n facts.
-	 *
-	 * Resolution flow:
-	 * 1. Resolve active language from stage facts
-	 * 2. Enforce "en" as mandatory fallback dictionary
-	 * 3. Validate non-reference languages against "en"
-	 * 4. Build immutable RuntimeI18nFacts
-	 * 5. Freeze dictionary and mark resolver as ready
-	 *
-	 * Validation semantics:
-	 * - Missing keys in non-"en" languages emit i18nMissingKeys
-	 * - Unknown keys not present in "en" emit i18nUnknownKeys and stop resolution
-	 * - Missing "en" dictionary emits i18nMissingLang and aborts resolution
-	 *
-	 * Fallback semantics:
-	 * - Active language may be partial
-	 * - Missing translations are expected to fall back to "en" at lookup time
-	 *
-	 * @returns Promise<void>
-	 */
-	public async resolve(): Promise<void> {
-
-		const fallback = "en";
-
-		const stage = this._ctx.stages.getResolved();
-
-		const lang = stage.options.lang as string ?? fallback;
-
-		const dict = this.getDict().index.byLang;
-
-		/**
-		 * Builtin english dictionary is mandatory.
-		 */
-		const en = dict[fallback];
-
-		if (!en) {
-			this._ctx.events.throw("i18nMissingLang", {
-				details: ["'en' builtins mandatory"]
-			});
-		}
-
-		/**
-		 * Resolve builtin runtime message names from event registry.
-		 *
-		 * Rules:
-		 * - only builtin CORE_* message events are considered
-		 * - english translations are the mandatory reference layer
-		 */
-		const builtinNames = Object
-			.values(this._ctx.events.getEvents())
-			.filter(
-				(event) =>
-					event.kind === CoreEventKind.message &&
-					event.name.startsWith("CORE_")
-			)
-			.map((event) => event.name);
-
-		/**
-		 * Validate english builtin completeness.
-		 *
-		 * Every builtin message event MUST exist in english.
-		 */
-		const missingBuiltinEn = builtinNames.filter(
-			(name) => !(name in en)
-		);
-
-		if (missingBuiltinEn.length > 0) {
-			this._ctx.events.throw("i18nMissingBuiltinMessage", {
-				details: missingBuiltinEn
-			});
-		}
-
-		/**
-		 * Validate non-reference languages.
-		 */
-		for (const currentLang of Object.keys(dict)) {
-
-			if (!(currentLang in BUILTIN_MESSAGES)) continue;
-
-			if (currentLang === fallback) continue;
-
-			const current = dict[currentLang];
-
-			if (!current) continue;
-
-			/**
-			 * Missing builtin messages in non-reference languages.
-			 *
-			 * Allowed:
-			 * - runtime fallback to "en" will handle resolution
-			 */
-			const missing = builtinNames.filter(
-				(name) => !(name in current)
+	private _setResolved(facts: RuntimeI18nFacts): void {
+		if (this._resolved !== undefined) {
+			this._ctx.events.throw(
+				"i18nAlreadyResolved"
 			);
-
-			if (missing.length > 0) {
-				await this._ctx.events.warn("i18nMissingKeys", {
-					details: [
-						`lang:${currentLang}`,
-						`missing:${missing.length}`,
-						...missing
-					]
-				});
-			}
-
-			/**
-			 * Detect unknown builtin names.
-			 *
-			 * If a language declares a CORE_* message that does not exist
-			 * in english builtins, resolution MUST stop.
-			 */
-			const unknownNames: string[] = Object.keys(current).filter(
-				(name) =>
-					name.startsWith("CORE_") &&
-					!(name in en)
-			);
-
-			if (unknownNames.length > 0) {
-				this._ctx.events.throw("i18nUnknownKeys", {
-					details: [
-						`lang:${currentLang}`,
-						`count:${unknownNames.length}`,
-						...unknownNames
-					]
-				});
-			}
 		}
 
-		/**
-		 * Freeze dictionaries after validation.
-		 */
-		this._freezeDict();
-
-		/**
-		 * Runtime facts are intentionally minimal.
-		 *
-		 * Translation indexes remain internal to I18nManager.
-		 */
-		const resolved: RuntimeI18nFacts = {
-			lang
-		};
-
-		this._setResolved(resolved);
+		this._resolved = this._ctx.helpers.core.deepFreeze(this._ctx.helpers.core.deepClone(facts));
 	}
+
+
 	/**
-	 * Inject dynamic placeholder values into a translated string.
-	 *
-	 * Placeholder format:
-	 * - `{key}`
-	 *
-	 * Behavior:
-	 * - If `values` is not provided, text is returned unchanged
-	 * - If a placeholder key exists in `values`, it is replaced
-	 * - If a placeholder key is missing, i18nMissingMessageValues is emitted
-	 *   and the original placeholder is preserved
-	 *
-	 * This method is intentionally tolerant:
-	 * - it never fails
-	 * - it preserves unresolved placeholders for visibility/debugging
-	 *
-	 * @param text - Raw translated text
-	 * @param values - Optional placeholder values
-	 * @returns Injected text
-	 */
+		 * Inject dynamic placeholder values into a translated string.
+		 *
+		 * Placeholder format:
+		 * - `{key}`
+		 *
+		 * Behavior:
+		 * - If `values` is not provided, text is returned unchanged
+		 * - If a placeholder key exists in `values`, it is replaced
+		 * - If a placeholder key is missing, i18nMissingMessageValues is emitted
+		 *   and the original placeholder is preserved
+		 *
+		 * This method is intentionally tolerant:
+		 * - it never fails
+		 * - it preserves unresolved placeholders for visibility/debugging
+		 *
+		 * @param text - Raw translated text
+		 * @param values - Optional placeholder values
+		 * @returns Injected text
+		 */
 	private _inject(
 		text: string,
 		values?: Record<string, string>
@@ -363,7 +333,7 @@ export class I18nManager<
 
 		if (!values) return text;
 
-		return text.replace(/\{(.*?)\}/g, (_match, key) => {
+		return text.replace(I18N_PLACEHOLDER_PATTERN, (_match, key) => {
 
 			if (key in values) {
 				return values[key]!;
@@ -372,133 +342,98 @@ export class I18nManager<
 			return `{${key}}`;
 		});
 	}
+
 	/**
-	 * Translate a message code into a runtime message object.
+	 * Translate a statically declared key into its resolved runtime string.
 	 *
-	 * Lookup order:
-	 * 1. Active language index
-	 * 2. English fallback index
-	 * 3. Synthetic fallback message using the code
+	 * Behavior:
+	 * - The translation dictionary must already be resolved
+	 * - The key is restricted to builtin and custom i18n declarations
+	 * - Placeholder values are injected through `_inject()`
+	 * - The resolved translation content is returned directly as a string
 	 *
-	 * Fallback behavior:
-	 * - If active language does not contain the code, fallback to "en"
-	 * - If fallback is used successfully, i18nFallbackUsed is emitted
-	 * - If no translation exists at all, i18nMissingMessage is emitted and a synthetic
-	 *   message is returned with content `MISSING 'EN' MESSAGE: ${code}`
-	 *
-	 * Message shapes:
-	 * - Simple message: `{ code, content }`
-	 * - Full message: `{ code, title, description }`
-	 *
-	 * Placeholder injection:
-	 * - Applies to `content`, `title`, and `description`
-	 * - Uses `_inject()` for safe runtime substitution
+	 * Runtime guarantees:
+	 * - Every declared key was validated during `resolve()`
+	 * - No language fallback occurs at lookup time
+	 * - No translation source is loaded or reinterpreted at lookup time
+	 * - The active language and translation dictionary remain immutable
+	 *   for the whole execution
 	 *
 	 * Guard behavior:
-	 * - If called before resolution, `getResolved()` emits `i18nMissingResolved`
+	 * - If called before resolution, `getResolved()` emits `i18nNotResolved`
+	 * - A missing dictionary entry represents an impossible runtime state
 	 *
-	 * @param name - Canonical translation name
-	 * @param values - Optional placeholder values
-	 * @returns Resolved CoreMessage
+	 * @param key - Statically declared translation key
+	 * @param options - Optional runtime placeholder values
+	 * @returns Resolved and injected translation string
 	 */
-	public async tr(
-		name: string,
-		values?: Record<string, string>
-	): Promise<CoreMessage<string>> {
-
-		const lang = this.getResolved().lang;
-
-		const indexes = this.getDict().index;
-
-		const byName = indexes.byName;
-
-		const isBuiltin = name.startsWith("CORE_");
-
-		/**
-		 * Resolve message bucket by canonical runtime name.
-		 */
-		const bucket = byName[name];
-
-		/**
-		 * Builtin messages:
-		 * - fallback to "en"
-		 * - strict runtime guarantees
-		 */
-		if (isBuiltin) {
-
-			const msg =
-				bucket?.[lang] ??
-				bucket?.["en"];
-
-			/**
-			 * Builtin fallback used. No warning for builtins eventually , commenting this part
-			 */
-			// if (!bucket?.[lang] && bucket?.["en"]) {
-			// 	await this._ctx.events.warn("i18nFallbackUsed", {
-			// 		details: [name]
-			// 	});
-			// }
-
-			/**
-			 * Impossible runtime state.
-			 *
-			 * Builtins are validated during resolve().
-			 */
-			if (!msg) {
-				this._ctx.events.throw("i18nMissingBuiltinMessage", {
-					details: [name]
-				});
-			}
-
-			// normal message
-			if ("content" in msg) {
-				return {
-					name,
-					content: this._inject(msg.content, values)
-				};
-			}
-
-			// full message
-			return {
-				name,
-				title: this._inject(msg.title, values),
-				description: this._inject(msg.description, values)
-			};
+	public tr(
+		key: string,
+		options?: { values?: Record<string, string> }
+	): string {
+		const facts = this._resolved;
+		if (facts === undefined) {
+			this._ctx.events.throw("i18nMissingResolved");
 		}
 
-		/**
-		 * Custom messages:
-		 * - no language fallback
-		 * - fallback directly to runtime name
-		 */
-		const msg = bucket?.[lang];
-		if (!msg) {
-
-			if (!this._ctx.settings.skipI18nWarnings) {
-				await this._ctx.events.warn("i18nFallbackUsed", {
-					details: [name]
-				});
-			}
-
-			return {
-				name,
-				content: name
-			};
+		const template = facts.translations.declarations[key];
+		if (!Object.hasOwn(facts.translations.declarations, key) || template === undefined) {
+			this._ctx.events.throw("i18nMissingTranslationKeys", { details: [key] });
 		}
 
-		// normal message
-		if ("content" in msg) {
-			return {
-				name,
-				content: this._inject(msg.content, values)
-			};
-		}
-
-		// full message
-		return {
-			name,
-			title: this._inject(msg.title, values),
-			description: this._inject(msg.description, values)
-		};
+		return this._inject(template, options?.values);
 	}
-};
+
+	public trEvent(
+		key: string,
+		options?: { values?: Record<string, string> }
+	): string {
+		const facts = this._resolved;
+		if (facts === undefined) {
+			this._ctx.events.throw("i18nMissingResolved");
+		}
+
+		const events = facts.translations.events;
+		const template = events[key];
+		if (!Object.hasOwn(events, key) || template === undefined) {
+			this._ctx.events.throw("i18nMissingTranslationKeys", { details: [key] });
+		}
+
+		return this._inject(template, options?.values);
+	}
+
+	public trDeclarations(
+		key: CoreDeclarativeI18nKey<TChannels, TStages, TGlobals, TModules>
+	): string {
+		return this._readResolvedTranslation("declarations", key);
+	}
+
+	public trText(
+		key: CoreTextI18nKey<TTexts>,
+		options?: { values?: Record<string, string> }
+	): string {
+		const template = this._readResolvedTranslation("texts", key);
+
+		return this._inject(template, options?.values);
+	}
+
+	private _readResolvedTranslation(
+		domain: "declarations" | "texts",
+		key: string
+	): string {
+		const facts = this._resolved;
+		if (facts === undefined) {
+			this._ctx.events.throw("i18nMissingResolved");
+		}
+
+		const dictionary = facts.translations[domain];
+		const value = dictionary[key];
+
+		if (!Object.hasOwn(dictionary, key) || value === undefined) {
+			this._ctx.events.throw("i18nMissingTranslationKeys", { details: [`${domain}: ${key}`] });
+		}
+
+		return value;
+	}
+
+}

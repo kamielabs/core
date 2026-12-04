@@ -1,7 +1,8 @@
 import { Snapshot } from "@data/modules/help";
 import { renderSections } from "@data/modules/help/shared";
+import type { HelpDescription } from "../shared/helpDescriptions";
 
-export function renderStageEnvHelp(snapshot: Snapshot, stage: string, env: string) {
+export function renderStageEnvHelp(snapshot: Snapshot, stage: string, env: string, describe: HelpDescription) {
 
 	const sections: string[] = [];
 
@@ -9,7 +10,8 @@ export function renderStageEnvHelp(snapshot: Snapshot, stage: string, env: strin
 	const stageOption = snapshot.stages.stages[stage]!.options[stageOptionIndex.optionName]!
 	let header = `Stage Env Help:`
 	header += `\n  ${stageOptionIndex.optionName}`
-	header += stageOption.description ? `: ${stageOption.description}` : "";
+	const description = describe(`stages.${stage}.options.${stageOptionIndex.optionName}`, stageOption);
+	header += description ? `: ${description}` : "";
 
 	sections.push(header);
 

@@ -1,6 +1,6 @@
 import {
 	CoreEventKind,
-	CoreEventLevel,
+	CoreLevel,
 	CoreEventPhase,
 	CoreEventScope,
 	CoreEventsShape
@@ -18,21 +18,21 @@ export const BUILTIN_RUNTIME_EVENTS = {
 	// INIT/DICTS FATAL ERRORS
 	runtimeMissingDraft: {
 		name: 'core.runtime.missing.draft',
-		level: CoreEventLevel.fatal,
+		level: CoreLevel.fatal,
 		kind: CoreEventKind.signal,
 		phase: CoreEventPhase.runtime,
 		scope: CoreEventScope.app
 	},
 	runtimeAlreadyResolved: {
 		name: 'core.runtime.already.resolved',
-		level: CoreEventLevel.fatal,
+		level: CoreLevel.fatal,
 		kind: CoreEventKind.signal,
 		phase: CoreEventPhase.runtime,
 		scope: CoreEventScope.app
 	},
 	runtimeMissingResolved: {
 		name: 'core.runtime.missing.resolved',
-		level: CoreEventLevel.fatal,
+		level: CoreLevel.fatal,
 		kind: CoreEventKind.signal,
 		phase: CoreEventPhase.runtime,
 		scope: CoreEventScope.app
@@ -40,14 +40,14 @@ export const BUILTIN_RUNTIME_EVENTS = {
 	// Runtime Transition Fatal (have to be signals)
 	runtimeInvalidTransition: {
 		name: 'core.runtime.invalid.transition',
-		level: CoreEventLevel.fatal,
+		level: CoreLevel.fatal,
 		kind: CoreEventKind.signal,
 		phase: CoreEventPhase.runtime,
 		scope: CoreEventScope.app
 	},
 	runtimeMissingEvent: {
 		name: 'core.runtime.missing.event',
-		level: CoreEventLevel.fatal,
+		level: CoreLevel.fatal,
 		kind: CoreEventKind.signal,
 		phase: CoreEventPhase.runtime,
 		scope: CoreEventScope.app,
@@ -57,7 +57,7 @@ export const BUILTIN_RUNTIME_EVENTS = {
 	// FLOW messages
 	runtimeInit: {
 		name: 'core.runtime.init',
-		level: CoreEventLevel.trace,
+		level: CoreLevel.trace,
 		kind: CoreEventKind.signal,
 		phase: CoreEventPhase.runtime,
 		scope: CoreEventScope.core,
@@ -65,15 +65,17 @@ export const BUILTIN_RUNTIME_EVENTS = {
 	},
 	runtimeErrorModuleHelp: {
 		name: 'core.runtime.error.module.help',
-		level: CoreEventLevel.error,
+		level: CoreLevel.error,
 		kind: CoreEventKind.message,
+		template: "Full Help: {helpCli} help/--help",
 		phase: CoreEventPhase.runtime,
 		scope: CoreEventScope.app,
 	},
 	runtimeReady: {
 		name: 'core.runtime.ready',
-		level: CoreEventLevel.trace,
+		level: CoreLevel.trace,
 		kind: CoreEventKind.message,
+		template: "Runtime fully resolved, enjoy !",
 		phase: CoreEventPhase.runtime,
 		scope: CoreEventScope.core,
 		trigger: true

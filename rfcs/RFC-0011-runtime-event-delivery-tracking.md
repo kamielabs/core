@@ -1,5 +1,33 @@
 # RFC — Runtime Event Delivery Tracking & Historical Replay
 
+## Status
+
+**Status:** Implemented
+**Milestone:** 20261204.1.v0.1-prep-rc.5
+**Target release:** v0.1.0-rc.5
+
+The delivery tracking and historical replay mechanisms
+are fully implemented and functionally validated.
+
+The final implementation differs from the original
+proposal in the following details:
+
+- Output listener registration is exposed through
+  `tools.outputs.set()`.
+- Channel types use `FinalChannels<TChannels>`.
+- Delivery and replay are owned by `ChannelsManager`.
+- Live dispatch and historical replay share the same
+  listener filtering and delivery mechanisms.
+- Delivery is confirmed after successful handler execution,
+  before native console rendering.
+- Duplicate prevention applies to the `missing` replay
+  policy. The `full` policy intentionally allows replay
+  of previously delivered events.
+
+Standard console outputs are not runtime events and
+therefore do not participate in delivery tracking or
+historical replay.
+
 ## Motivation
 
 The Core currently allows runtime output listeners to be registered dynamically (typically during the `globals` stage once configuration and i18n are fully resolved).
@@ -24,10 +52,10 @@ Any informational events emitted before `globals` cannot be rendered by the cust
 
 Today this is acceptable because the builtin CoreConsole is always active, but it prevents:
 
-* historical replay
-* late logger initialization
-* runtime configurable outputs
-* future multi-output systems
+- historical replay
+- late logger initialization
+- runtime configurable outputs
+- future multi-output systems
 
 ---
 
@@ -37,10 +65,10 @@ Introduce an optional replay mechanism allowing newly registered output listener
 
 Replay must:
 
-* respect existing filtering
-* never duplicate already delivered events
-* require no change to i18n
-* preserve the Event-first architecture
+- respect existing filtering
+- never duplicate already delivered events
+- require no change to i18n
+- preserve the Event-first architecture
 
 ---
 
@@ -233,9 +261,9 @@ It is purely runtime information.
 
 It depends on:
 
-* listener registration
-* execution order
-* active channels
+- listener registration
+- execution order
+- active channels
 
 Therefore it naturally belongs inside RuntimeEvent.
 
@@ -245,9 +273,9 @@ Therefore it naturally belongs inside RuntimeEvent.
 
 Earlier discussions considered:
 
-* Parser Event kind
-* Diagnostics
-* Event attachments
+- Parser Event kind
+- Diagnostics
+- Event attachments
 
 These solutions introduce special event categories.
 
@@ -255,9 +283,9 @@ Delivery tracking is more generic.
 
 It solves:
 
-* parser warnings
-* late logger initialization
-* future dynamic outputs
+- parser warnings
+- late logger initialization
+- future dynamic outputs
 
 without introducing new event semantics.
 
@@ -295,10 +323,10 @@ without modifying the event declaration model.
 
 This RFC does **not** modify:
 
-* i18n
-* Event declaration
-* CoreEventKind
-* CoreEvent structure
+- i18n
+- Event declaration
+- CoreEventKind
+- CoreEvent structure
 
 The change is strictly limited to RuntimeEvent delivery state and listener registration.
 

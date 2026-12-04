@@ -14,6 +14,9 @@ import path from "node:path";
 
 import { CoreHelpersContext } from "@contexts";
 import {
+	JsonValue,
+	LoadJsonFileError,
+	LoadJsonFileResult,
 	PathAliases,
 	ResolvePathOptions,
 } from "@types";
@@ -187,6 +190,119 @@ export class CoreHelpers {
 
 		return env;
 	}
+
+
+	/**
+	 * Read and parse one JSON object through the existing filesystem provider.
+	 *
+	 * Contract:
+	 * - returns a JSON object;
+	 * - throws when the path is absent;
+	 * - throws when the file does not exist;
+	 * - lets JSON.parse throw on malformed JSON;
+	 * - throws when the JSON root is not an object.
+	 *
+	 * The consuming manager owns conversion of these errors into Core signal
+	 * events. This helper remains filesystem/JSON-only.
+	 */
+	public loadJsonFile(
+		filePath?: string
+	): LoadJsonFileResult {
+		let resolvedFilePath = filePath;
+
+		if (resolvedFilePath) {
+			try {
+				resolvedFilePath = this.resolvePath(
+					resolvedFilePath,
+					{
+						env: process.env,
+						strict: true
+					}
+				);
+			} catch {
+				return {
+					ok: false,
+					error: LoadJsonFileError.FileNotFound
+				};
+			}
+		}
+
+		if (!resolvedFilePath) {
+			return {
+				ok: false,
+				error: LoadJsonFileError.FileNotFound
+			};
+		}
+
+		try {
+			if (
+				!this._ctx.providers.fs.fileExist(
+					resolvedFilePath
+				)
+			) {
+				return {
+					ok: false,
+					error: LoadJsonFileError.FileNotFound
+				};
+			}
+		} catch {
+			return {
+				ok: false,
+				error: LoadJsonFileError.ReadFailed
+			};
+		}
+
+		let content: string;
+
+		try {
+			content =
+				this._ctx.providers.fs.readTextFile(
+					resolvedFilePath
+				);
+		} catch {
+			return {
+				ok: false,
+				error: LoadJsonFileError.ReadFailed
+			};
+		}
+
+		const normalizedContent =
+			content.replace(
+				/^\uFEFF/,
+				""
+			);
+
+		let parsed: JsonValue;
+
+		try {
+			parsed =
+				JSON.parse(
+					normalizedContent
+				) as JsonValue;
+		} catch {
+			return {
+				ok: false,
+				error: LoadJsonFileError.InvalidJson
+			};
+		}
+
+		if (
+			typeof parsed !== "object" ||
+			parsed === null ||
+			Array.isArray(parsed)
+		) {
+			return {
+				ok: false,
+				error: LoadJsonFileError.InvalidJson
+			};
+		}
+
+		return {
+			ok: true,
+			data: parsed
+		};
+	}
+
 
 	/**
 	 * getDisplayStageName

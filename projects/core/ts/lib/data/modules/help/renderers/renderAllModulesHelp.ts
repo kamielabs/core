@@ -1,7 +1,8 @@
 import { Snapshot } from "@data/modules/help";
 import { renderSections } from "@data/modules/help/shared";
+import type { HelpDescription } from "../shared/helpDescriptions";
 
-export function renderAllModulesHelp(snapshot: Snapshot, helpCli: string) {
+export function renderAllModulesHelp(snapshot: Snapshot, helpCli: string, describe: HelpDescription) {
 
 	const modules = snapshot.modules.modules;
 
@@ -13,7 +14,8 @@ export function renderAllModulesHelp(snapshot: Snapshot, helpCli: string) {
 	let modulesOutput = "Modules:";
 	for (const [moduleName, module] of Object.entries(modules)) {
 		modulesOutput += `\n  ${moduleName}`
-		if (module.description) modulesOutput += ` -> ${module.description}`
+		const description = describe(`modules.${moduleName}`, module);
+		if (description) modulesOutput += ` -> ${description}`;
 	}
 	sections.push(modulesOutput);
 

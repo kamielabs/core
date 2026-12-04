@@ -6,12 +6,12 @@ import {
 	RuntimeStageContext
 } from "@contexts";
 import {
-	CoreEventsChannelsShape,
+	CoreChannelsShape,
 	CoreEventsShape,
 	CoreGlobalsShape,
 	CoreModulesShape,
 	CoreStagesShape,
-	CoreTranslationsShape,
+	CoreTextsShape,
 	RuntimeAppShape,
 } from "@types";
 
@@ -103,13 +103,13 @@ export class RuntimeService {
 	 */
 	public stageContext<
 		TEvents extends CoreEventsShape,
-		TChannels extends CoreEventsChannelsShape,
+		TChannels extends CoreChannelsShape,
 		TStages extends CoreStagesShape,
 		TGlobals extends CoreGlobalsShape,
 		TModules extends CoreModulesShape,
-		TTranslations extends CoreTranslationsShape,
+		TTexts extends CoreTextsShape,
 		TApp extends RuntimeAppShape
-	>(ctx: Context<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp>): RuntimeStageContext<TApp> {
+	>(ctx: Context<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>): RuntimeStageContext<TApp> {
 		return {
 			bootstrap: ctx.bootstrap.getResolved(),
 			stage: ctx.stages.getDraft(),
@@ -127,13 +127,13 @@ export class RuntimeService {
 	 */
 	public globalsContext<
 		TEvents extends CoreEventsShape,
-		TChannels extends CoreEventsChannelsShape,
+		TChannels extends CoreChannelsShape,
 		TStages extends CoreStagesShape,
 		TGlobals extends CoreGlobalsShape,
 		TModules extends CoreModulesShape,
-		TTranslations extends CoreTranslationsShape,
+		TTexts extends CoreTextsShape,
 		TApp extends RuntimeAppShape
-	>(ctx: Context<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp>): RuntimeGlobalsContext<TApp> {
+	>(ctx: Context<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>): RuntimeGlobalsContext<TApp> {
 		return {
 			bootstrap: ctx.bootstrap.getResolved(),
 			stage: ctx.stages.getResolved(),
@@ -153,13 +153,13 @@ export class RuntimeService {
 	 */
 	public moduleContext<
 		TEvents extends CoreEventsShape,
-		TChannels extends CoreEventsChannelsShape,
+		TChannels extends CoreChannelsShape,
 		TStages extends CoreStagesShape,
 		TGlobals extends CoreGlobalsShape,
 		TModules extends CoreModulesShape,
-		TTranslations extends CoreTranslationsShape,
+		TTexts extends CoreTextsShape,
 		TApp extends RuntimeAppShape
-	>(ctx: Context<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp>): RuntimeModuleContext<TApp> {
+	>(ctx: Context<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>): RuntimeModuleContext<TApp> {
 
 		return {
 			bootstrap: ctx.bootstrap.getResolved(),
@@ -177,13 +177,13 @@ export class RuntimeService {
 	 */
 	public actionContext<
 		TEvents extends CoreEventsShape,
-		TChannels extends CoreEventsChannelsShape,
+		TChannels extends CoreChannelsShape,
 		TStages extends CoreStagesShape,
 		TGlobals extends CoreGlobalsShape,
 		TModules extends CoreModulesShape,
-		TTranslations extends CoreTranslationsShape,
+		TTexts extends CoreTextsShape,
 		TApp extends RuntimeAppShape
-	>(ctx: Context<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp>): RuntimeFullContext<TApp> {
+	>(ctx: Context<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>): RuntimeFullContext<TApp> {
 		return { ...ctx.runtime.getResolved(), app: ctx.runtime.getApp() }
 	}
 }

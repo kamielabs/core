@@ -7,7 +7,7 @@
 // - This is a typing contract only
 // - Any structural change in final data composition must be reflected here
 
-import { FinalEventsChannels } from "@data";
+import { FinalChannels } from "@data";
 import {
 	CoreMetaShape,
 	CLISettings,
@@ -15,13 +15,12 @@ import {
 	CoreGlobalsShape,
 	CoreModulesShape,
 	CoreStagesShape,
-	CoreTranslationsShape,
 	CoreModulesShapeDecl,
 	CoreGlobalsDecl,
-	CoreTranslationsDecl,
 	CoreStagesShapeDecl,
 	CoreEventsShapeDecl,
-	CoreEventsChannelsShape
+	CoreChannelsShape,
+	CoreTextsShape,
 } from "@types";
 
 /**
@@ -49,11 +48,10 @@ import {
  */
 export type SnapshotFullContext<
 	TEvents extends CoreEventsShape,
-	TChannels extends CoreEventsChannelsShape,
+	TChannels extends CoreChannelsShape,
 	TStages extends CoreStagesShape,
 	TGlobals extends CoreGlobalsShape,
 	TModules extends CoreModulesShape,
-	TTranslations extends CoreTranslationsShape
 > = {
 	/**
 	 * Final Meta Informations
@@ -68,7 +66,7 @@ export type SnapshotFullContext<
 	 * Final merged events dictionary.
 	 */
 	events: CoreEventsShapeDecl<TEvents>;
-	channels: FinalEventsChannels<TChannels>;
+	channels: FinalChannels<TChannels>;
 
 	/**
 	 * Final merged stages dictionary.
@@ -78,7 +76,7 @@ export type SnapshotFullContext<
 	/**
 	 * Final merged translations dictionary.
 	 */
-	i18n: CoreTranslationsDecl<TTranslations>;
+	i18n: CoreTextsShape;
 
 	/**
 	 * Final merged globals dictionary.

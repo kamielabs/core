@@ -9,27 +9,27 @@
 
 import {
 	CLISettings,
-	CoreEventsChannelsShape,
+	CoreChannelsShape,
 	CoreEventsShape,
 	CoreGlobalsShape,
 	CoreModulesShape,
 	CoreStagesShape,
-	CoreTranslationsShape,
+	CoreTextsShape,
 	RuntimeAppShape,
 } from "@types"
 
-import { EventsManager, I18nManager } from "@managers"
+import { ChannelsManager, EventsManager, I18nManager } from "@managers"
 import { CoreProviders } from "@providers";
 import { CoreHelpers } from "@helpers";
 
 
 export type EventsManagerContext<
 	TEvents extends CoreEventsShape,
-	TChannels extends CoreEventsChannelsShape,
+	TChannels extends CoreChannelsShape,
 	TStages extends CoreStagesShape,
 	TGlobals extends CoreGlobalsShape,
 	TModules extends CoreModulesShape,
-	TTranslations extends CoreTranslationsShape,
+	TTexts extends CoreTextsShape,
 	TApp extends RuntimeAppShape
 > = {
 	settings: CLISettings;
@@ -37,7 +37,8 @@ export type EventsManagerContext<
 	helpers: {
 		core: CoreHelpers
 	},
-	i18n: { tr: I18nManager<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp>["tr"] }
+	channels: { dispatchEvent: ChannelsManager<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>["dispatchEvent"] },
+	i18n: { trEvent: I18nManager<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>["trEvent"] }
 }
 
 /**
@@ -55,14 +56,14 @@ export type EventsManagerContext<
  */
 export type SignalTraceHookMethod<
 	TEvents extends CoreEventsShape,
-	TChannels extends CoreEventsChannelsShape,
+	TChannels extends CoreChannelsShape,
 	TStages extends CoreStagesShape,
 	TGlobals extends CoreGlobalsShape,
 	TModules extends CoreModulesShape,
-	TTranslations extends CoreTranslationsShape,
+	TTexts extends CoreTextsShape,
 	TApp extends RuntimeAppShape
 > =
-	EventsManager<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp>['signalTrace'];
+	EventsManager<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>['signalTrace'];
 
 /**
  * SignalDebugHookMethod
@@ -79,14 +80,14 @@ export type SignalTraceHookMethod<
  */
 export type SignalDebugHookMethod<
 	TEvents extends CoreEventsShape,
-	TChannels extends CoreEventsChannelsShape,
+	TChannels extends CoreChannelsShape,
 	TStages extends CoreStagesShape,
 	TGlobals extends CoreGlobalsShape,
 	TModules extends CoreModulesShape,
-	TTranslations extends CoreTranslationsShape,
+	TTexts extends CoreTextsShape,
 	TApp extends RuntimeAppShape
 > =
-	EventsManager<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp>['signalDebug'];
+	EventsManager<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>['signalDebug'];
 
 /**
  * SignalInfoHookMethod
@@ -103,14 +104,14 @@ export type SignalDebugHookMethod<
  */
 export type SignalInfoHookMethod<
 	TEvents extends CoreEventsShape,
-	TChannels extends CoreEventsChannelsShape,
+	TChannels extends CoreChannelsShape,
 	TStages extends CoreStagesShape,
 	TGlobals extends CoreGlobalsShape,
 	TModules extends CoreModulesShape,
-	TTranslations extends CoreTranslationsShape,
+	TTexts extends CoreTextsShape,
 	TApp extends RuntimeAppShape
 > =
-	EventsManager<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp>['signalInfo'];
+	EventsManager<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>['signalInfo'];
 
 /**
  * SignalWarnHookMethod
@@ -127,14 +128,14 @@ export type SignalInfoHookMethod<
  */
 export type SignalWarnHookMethod<
 	TEvents extends CoreEventsShape,
-	TChannels extends CoreEventsChannelsShape,
+	TChannels extends CoreChannelsShape,
 	TStages extends CoreStagesShape,
 	TGlobals extends CoreGlobalsShape,
 	TModules extends CoreModulesShape,
-	TTranslations extends CoreTranslationsShape,
+	TTexts extends CoreTextsShape,
 	TApp extends RuntimeAppShape
 > =
-	EventsManager<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp>['signalWarn'];
+	EventsManager<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>['signalWarn'];
 
 /**
  * SignalThrowHookMethod
@@ -151,14 +152,14 @@ export type SignalWarnHookMethod<
  */
 export type SignalThrowHookMethod<
 	TEvents extends CoreEventsShape,
-	TChannels extends CoreEventsChannelsShape,
+	TChannels extends CoreChannelsShape,
 	TStages extends CoreStagesShape,
 	TGlobals extends CoreGlobalsShape,
 	TModules extends CoreModulesShape,
-	TTranslations extends CoreTranslationsShape,
+	TTexts extends CoreTextsShape,
 	TApp extends RuntimeAppShape
 > =
-	EventsManager<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp>['signalThrow'];
+	EventsManager<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>['signalThrow'];
 
 /**
  * MessageTraceHookMethod
@@ -175,14 +176,14 @@ export type SignalThrowHookMethod<
  */
 export type MessageTraceHookMethod<
 	TEvents extends CoreEventsShape,
-	TChannels extends CoreEventsChannelsShape,
+	TChannels extends CoreChannelsShape,
 	TStages extends CoreStagesShape,
 	TGlobals extends CoreGlobalsShape,
 	TModules extends CoreModulesShape,
-	TTranslations extends CoreTranslationsShape,
+	TTexts extends CoreTextsShape,
 	TApp extends RuntimeAppShape
 > =
-	EventsManager<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp>['messageTrace'];
+	EventsManager<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>['messageTrace'];
 
 /**
  * MessageDebugHookMethod
@@ -199,14 +200,14 @@ export type MessageTraceHookMethod<
  */
 export type MessageDebugHookMethod<
 	TEvents extends CoreEventsShape,
-	TChannels extends CoreEventsChannelsShape,
+	TChannels extends CoreChannelsShape,
 	TStages extends CoreStagesShape,
 	TGlobals extends CoreGlobalsShape,
 	TModules extends CoreModulesShape,
-	TTranslations extends CoreTranslationsShape,
+	TTexts extends CoreTextsShape,
 	TApp extends RuntimeAppShape
 > =
-	EventsManager<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp>['messageDebug'];
+	EventsManager<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>['messageDebug'];
 
 /**
  * MessageInfoHookMethod
@@ -223,14 +224,14 @@ export type MessageDebugHookMethod<
  */
 export type MessageInfoHookMethod<
 	TEvents extends CoreEventsShape,
-	TChannels extends CoreEventsChannelsShape,
+	TChannels extends CoreChannelsShape,
 	TStages extends CoreStagesShape,
 	TGlobals extends CoreGlobalsShape,
 	TModules extends CoreModulesShape,
-	TTranslations extends CoreTranslationsShape,
+	TTexts extends CoreTextsShape,
 	TApp extends RuntimeAppShape
 > =
-	EventsManager<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp>['messageInfo'];
+	EventsManager<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>['messageInfo'];
 
 /**
  * MessageWarnHookMethod
@@ -247,14 +248,14 @@ export type MessageInfoHookMethod<
  */
 export type MessageWarnHookMethod<
 	TEvents extends CoreEventsShape,
-	TChannels extends CoreEventsChannelsShape,
+	TChannels extends CoreChannelsShape,
 	TStages extends CoreStagesShape,
 	TGlobals extends CoreGlobalsShape,
 	TModules extends CoreModulesShape,
-	TTranslations extends CoreTranslationsShape,
+	TTexts extends CoreTextsShape,
 	TApp extends RuntimeAppShape
 > =
-	EventsManager<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp>['messageWarn'];
+	EventsManager<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>['messageWarn'];
 
 /**
  * MessageThrowHookMethod
@@ -271,53 +272,25 @@ export type MessageWarnHookMethod<
  */
 export type MessageThrowHookMethod<
 	TEvents extends CoreEventsShape,
-	TChannels extends CoreEventsChannelsShape,
+	TChannels extends CoreChannelsShape,
 	TStages extends CoreStagesShape,
 	TGlobals extends CoreGlobalsShape,
 	TModules extends CoreModulesShape,
-	TTranslations extends CoreTranslationsShape,
+	TTexts extends CoreTextsShape,
 	TApp extends RuntimeAppShape
 > =
-	EventsManager<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp>['messageThrow'];
-/**
- * SetOutputListenerMethod
- *
- * Type alias for EventsManager.setOutputListener.
- *
- * Allows hooks to register passive output listeners only.
- *
- * WARNING:
- * - This impacts global output behavior
- * - Should be used carefully in hooks
- * - Channels are reserved for output listeners and do not apply to flow listeners
- *
- * @template TEvents
- * @template TStages
- * @template TGlobals
- * @template TModules
- * @template TTranslations
- */
-export type SetOutputListenerMethod<
-	TEvents extends CoreEventsShape,
-	TChannels extends CoreEventsChannelsShape,
-	TStages extends CoreStagesShape,
-	TGlobals extends CoreGlobalsShape,
-	TModules extends CoreModulesShape,
-	TTranslations extends CoreTranslationsShape,
-	TApp extends RuntimeAppShape
-> =
-	EventsManager<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp>['setOutputListener'];
+	EventsManager<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>['messageThrow'];
 
 
 
 export type GetFilteredEventsMethod<
 	TEvents extends CoreEventsShape,
-	TChannels extends CoreEventsChannelsShape,
+	TChannels extends CoreChannelsShape,
 	TStages extends CoreStagesShape,
 	TGlobals extends CoreGlobalsShape,
 	TModules extends CoreModulesShape,
-	TTranslations extends CoreTranslationsShape,
+	TTexts extends CoreTextsShape,
 	TApp extends RuntimeAppShape
 > =
-	EventsManager<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp>['getFilteredEvents'];
+	EventsManager<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>['getFilteredEvents'];
 

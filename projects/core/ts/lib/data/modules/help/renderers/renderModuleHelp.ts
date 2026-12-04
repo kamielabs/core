@@ -1,11 +1,14 @@
 import { Snapshot } from "@data/modules/help";
 import { renderSections } from "@data/modules/help/shared";
+import type { HelpDescription } from "../shared/helpDescriptions";
 
-export function renderModuleHelp(snapshot: Snapshot, helpCli: string, moduleName: string) {
+export function renderModuleHelp(snapshot: Snapshot, helpCli: string, moduleName: string, describe: HelpDescription) {
 	const module = snapshot.modules.moduleIndex.byName[moduleName]!;
 	let header = `Module Help: ${moduleName}`;
 	if (module.aliases) header += `\nAliases: ${module.aliases.join(', ')}`;
-	if (module.description) header += `\nDescription: ${module.description}`
+	const modulePath = `modules.${moduleName}` as const;
+	const description = describe(modulePath, module);
+	if (description) header += `\nDescription: ${description}`;
 
 	let details = `Details:\n  Action: ${helpCli} ${moduleName} <action>`
 	details += module.options ? `\n  Flag: ${helpCli} ${moduleName} <-f/--flag/--alias>` : "";
@@ -56,7 +59,8 @@ export function renderModuleHelp(snapshot: Snapshot, helpCli: string, moduleName
 		for (const [actionName, action] of Object.entries(module.actions)) {
 			moduleActionsOutput += `\n  ${actionName}`;
 			if (action.aliases) moduleActionsOutput += ` (${action.aliases.join(', ')})`;
-			if (action.description) moduleActionsOutput += `: ${action.description}`;
+			const actionDescription = describe(`${modulePath}.actions.${actionName}`, action);
+			if (actionDescription) moduleActionsOutput += `: ${actionDescription}`;
 		}
 	}
 

@@ -228,7 +228,7 @@ const fullHelpUsage = `Full Help: ${testScript} help`;
 const globalsHelpUsage = `Help: ${testScript} help -G`
 const modulesHelpUsage = `Help: ${testScript} help -M`
 const moduleHelpUsage = `Help: ${testScript} help test`;
-const actionHelpUsage = `Help: ${testScript} help test test1`;
+const actionHelpUsage = `Help: ${testScript} help test test`;
 
 const stageEnvsHelpList = `List Stage Envs -> ${testScript} help -S`
 const globalsHelpList = `List Global Flags -> $ ${testScript} help -G`;

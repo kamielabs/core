@@ -1,6 +1,6 @@
 import {
 	CoreEventKind,
-	CoreEventLevel,
+	CoreLevel,
 	CoreEventPhase,
 	CoreEventScope,
 	CoreEventsShape
@@ -19,14 +19,14 @@ export const BUILTIN_PARSER_EVENTS = {
 	// INIT/DICTS FATAL ERRORS (have to be signals)
 	parserMissingDraft: {
 		name: 'core.parser.missing.draft',
-		level: CoreEventLevel.fatal,
+		level: CoreLevel.fatal,
 		kind: CoreEventKind.signal,
 		phase: CoreEventPhase.parser,
 		scope: CoreEventScope.app
 	},
 	parserMissingResolved: {
 		name: 'core.parser.missing.resolved',
-		level: CoreEventLevel.fatal,
+		level: CoreLevel.fatal,
 		kind: CoreEventKind.signal,
 		phase: CoreEventPhase.parser,
 		scope: CoreEventScope.app
@@ -34,157 +34,180 @@ export const BUILTIN_PARSER_EVENTS = {
 	// FLOW Messages (Fatal Invalid Phase here is consider like a flow event)
 	parserInit: {
 		name: 'core.parser.init',
-		level: CoreEventLevel.trace,
+		level: CoreLevel.trace,
 		kind: CoreEventKind.message,
+		template: 'Parser Init',
 		phase: CoreEventPhase.parser,
 		scope: CoreEventScope.core
 	},
 	parserInvalidPhase: {
 		name: 'core.parser.invalid.phase',
-		level: CoreEventLevel.fatal,
+		level: CoreLevel.fatal,
 		kind: CoreEventKind.message,
+		template: 'Parser Invalid Phase ! needed: {neededPhase}, received: {currentPhase}, from: {method}',
 		phase: CoreEventPhase.parser,
 		scope: CoreEventScope.app
 	},
 	parserUnknownGlobalFlag: {
 		name: 'core.parser.unknown.global.flag',
-		level: CoreEventLevel.warning,
+		level: CoreLevel.warning,
 		kind: CoreEventKind.message,
+		template: 'Unknown Global Flag: {flag}',
 		phase: CoreEventPhase.parser,
 		scope: CoreEventScope.app
 	},
 	parserUnknownModuleFlag: {
 		name: 'core.parser.unknown.module.flag',
-		level: CoreEventLevel.warning,
+		level: CoreLevel.warning,
 		kind: CoreEventKind.message,
+		template: 'Unknown Module Flag: {flag}',
 		phase: CoreEventPhase.parser,
 		scope: CoreEventScope.app
 	},
 	parserUnknownActionFlag: {
 		name: 'core.parser.unknown.action.flag',
-		level: CoreEventLevel.warning,
+		level: CoreLevel.warning,
 		kind: CoreEventKind.message,
+		template: 'Unknown Action Flag: {flag}',
 		phase: CoreEventPhase.parser,
 		scope: CoreEventScope.app
 	},
 	parserDuplicateFlag: {
 		name: 'core.parser.duplicate.flag',
-		level: CoreEventLevel.warning,
+		level: CoreLevel.warning,
 		kind: CoreEventKind.message,
+		template: 'Duplicate flag {flag} for option {opt} in {scope} scope',
 		phase: CoreEventPhase.parser,
 		scope: CoreEventScope.app
 	},
 	parserMissingFlagValue: {
 		name: 'core.parser.missing.flag.value',
-		level: CoreEventLevel.warning,
+		level: CoreLevel.warning,
 		kind: CoreEventKind.message,
+		template: 'Flag "{flag}" requires a value ({flag}=<value>)',
 		phase: CoreEventPhase.parser,
 		scope: CoreEventScope.app
 	},
 	parserUnexpectedFlagValue: {
 		name: 'core.parser.unexpected.flag.value',
-		level: CoreEventLevel.warning,
+		level: CoreLevel.warning,
 		kind: CoreEventKind.message,
+		template: 'Flag "{flag}" does not accept a value',
 		phase: CoreEventPhase.parser,
 		scope: CoreEventScope.app
 	},
 	parserInvalidShortGroup: {
 		name: 'core.parser.invalid.short.group',
-		level: CoreEventLevel.warning,
+		level: CoreLevel.warning,
 		kind: CoreEventKind.message,
+		template: 'Flag "{flag}" requires a value and cannot appear before the end of a short group',
 		phase: CoreEventPhase.parser,
 		scope: CoreEventScope.app
 	},
 	parserMissingModule: {
 		name: 'core.parser.missing.module',
-		level: CoreEventLevel.warning,
+		level: CoreLevel.warning,
 		kind: CoreEventKind.message,
+		template: 'Module is missing',
 		phase: CoreEventPhase.parser,
 		scope: CoreEventScope.app
 	},
 	parserMissingAction: {
 		name: 'core.parser.missing.action',
-		level: CoreEventLevel.warning,
+		level: CoreLevel.warning,
 		kind: CoreEventKind.message,
+		template: 'Action for module {module} is missing',
 		phase: CoreEventPhase.parser,
 		scope: CoreEventScope.app
 	},
 	parserUnknownModule: {
 		name: 'core.parser.unknown.module',
-		level: CoreEventLevel.warning,
+		level: CoreLevel.warning,
 		kind: CoreEventKind.message,
+		template: 'Unknown Module: {module}',
 		phase: CoreEventPhase.parser,
 		scope: CoreEventScope.app
 	},
 	parserUnknownAction: {
 		name: 'core.parser.unknown.action',
-		level: CoreEventLevel.warning,
+		level: CoreLevel.warning,
 		kind: CoreEventKind.message,
+		template: 'Unknown Action: {action} in module {module}',
 		phase: CoreEventPhase.parser,
 		scope: CoreEventScope.app
 	},
 	parserUsageSingle: {
 		name: 'core.parser.usage.single',
-		level: CoreEventLevel.error,
+		level: CoreLevel.error,
 		kind: CoreEventKind.message,
+		template: "Full Help: {helpCli}",
 		phase: CoreEventPhase.parser,
 		scope: CoreEventScope.app
 	},
 	parserUsageModular: {
 		name: 'core.parser.usage.modular',
-		level: CoreEventLevel.error,
+		level: CoreLevel.error,
 		kind: CoreEventKind.message,
+		template: "See help for modular usage.",
 		phase: CoreEventPhase.parser,
 		scope: CoreEventScope.app
 	},
 	parserUsageAllModules: {
 		name: 'core.parser.usage.all.modules',
-		level: CoreEventLevel.error,
+		level: CoreLevel.error,
 		kind: CoreEventKind.message,
+		template: "See help for the list of modules.",
 		phase: CoreEventPhase.parser,
 		scope: CoreEventScope.app
 	},
 	parserUsageModule: {
 		name: 'core.parser.usage.module',
-		level: CoreEventLevel.error,
+		level: CoreLevel.error,
 		kind: CoreEventKind.message,
+		template: "Help: {helpCli} -M",
 		phase: CoreEventPhase.parser,
 		scope: CoreEventScope.app
 	},
 	parserUsageAction: {
 		name: 'core.parser.usage.action',
-		level: CoreEventLevel.error,
+		level: CoreLevel.error,
 		kind: CoreEventKind.message,
+		template: "Help: {helpCli} -G",
 		phase: CoreEventPhase.parser,
 		scope: CoreEventScope.app
 	},
 	parserUsageGlobalFlag: {
 		name: 'core.parser.usage.global.flag',
-		level: CoreEventLevel.error,
+		level: CoreLevel.error,
 		kind: CoreEventKind.message,
+		template: "See help for global flags.",
 		phase: CoreEventPhase.parser,
 		scope: CoreEventScope.app
 	},
 	parserUsageModuleFlag: {
 		name: 'core.parser.usage.module.flag',
-		level: CoreEventLevel.error,
+		level: CoreLevel.error,
 		kind: CoreEventKind.message,
+		template: "Help: {helpCli} {module} {action} {flag}",
 		phase: CoreEventPhase.parser,
 		scope: CoreEventScope.app
 	},
 	parserUsageActionFlag: {
 		name: 'core.parser.usage.action.flag',
-		level: CoreEventLevel.error,
+		level: CoreLevel.error,
 		kind: CoreEventKind.message,
+		template: "See help for action flags.",
 		phase: CoreEventPhase.parser,
 		scope: CoreEventScope.app
 	},
 	parserReady: {
 		name: 'core.parser.ready',
-		level: CoreEventLevel.trace,
+		level: CoreLevel.trace,
 		kind: CoreEventKind.message,
+		template: 'Parser Ready !',
 		phase: CoreEventPhase.parser,
 		scope: CoreEventScope.core
 	}
+
 } as const satisfies CoreEventsShape;
 

@@ -2,12 +2,12 @@ import {
 	Context,
 } from "@contexts";
 import {
-	CoreEventsChannelsShape,
+	CoreChannelsShape,
 	CoreEventsShape,
 	CoreGlobalsShape,
 	CoreModulesShape,
 	CoreStagesShape,
-	CoreTranslationsShape,
+	CoreTextsShape,
 	RuntimeAppShape,
 	RuntimeFullFacts,
 	RuntimeStateEnum,
@@ -78,14 +78,14 @@ import {
  */
 export class RuntimeManager<
 	TEvents extends CoreEventsShape,
-	TChannels extends CoreEventsChannelsShape,
+	TChannels extends CoreChannelsShape,
 	TStages extends CoreStagesShape,
 	TGlobals extends CoreGlobalsShape,
 	TModules extends CoreModulesShape,
-	TTranslations extends CoreTranslationsShape,
+	TTexts extends CoreTextsShape,
 	TApp extends RuntimeAppShape
 > {
-	private _ctx: Context<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp>;
+	private _ctx: Context<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>;
 	private _draft?: RuntimeFullFacts | undefined;
 	private _resolved?: RuntimeFullFacts;
 
@@ -120,7 +120,7 @@ export class RuntimeManager<
 	 * @param ctx - Global execution context
 	 */
 	private constructor(
-		ctx: Context<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp>,
+		ctx: Context<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>,
 		app: TApp
 	) {
 		this._ctx = ctx;
@@ -131,17 +131,17 @@ export class RuntimeManager<
 
 	public static create<
 		TEvents extends CoreEventsShape,
-		TChannels extends CoreEventsChannelsShape,
+		TChannels extends CoreChannelsShape,
 		TStages extends CoreStagesShape,
 		TGlobals extends CoreGlobalsShape,
 		TModules extends CoreModulesShape,
-		TTranslations extends CoreTranslationsShape,
+		TTexts extends CoreTextsShape,
 		TApp extends RuntimeAppShape
 	>(
-		ctx: Context<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp>,
+		ctx: Context<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>,
 		app: TApp
-	): RuntimeManager<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp> {
-		return new RuntimeManager<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp>(ctx, app);
+	): RuntimeManager<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp> {
+		return new RuntimeManager<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>(ctx, app);
 	}
 
 	public init: () => Promise<void> = async (): Promise<void> => { };

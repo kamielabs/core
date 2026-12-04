@@ -1,7 +1,8 @@
 import { Snapshot } from "@data/modules/help";
 import { renderFlagInline, renderSections } from "@data/modules/help/shared";
+import type { HelpDescription } from "../shared/helpDescriptions";
 
-export function renderGlobalFlagHelp(snapshot: Snapshot, groupName: string, optionName: string) {
+export function renderGlobalFlagHelp(snapshot: Snapshot, groupName: string, optionName: string, describe: HelpDescription) {
 
 	const option = snapshot.globals.options[groupName]![optionName]!;
 
@@ -19,7 +20,8 @@ export function renderGlobalFlagHelp(snapshot: Snapshot, groupName: string, opti
 	if (option.cli && option.cli.length > 0) {
 		flagsOutput = `Available Flags:`
 		for (const flag of option.cli) {
-			flagsOutput += "\n" + renderFlagInline(flag);
+			const description = describe(`globals.${groupName}.${optionName}.cli.${flag.long}`, flag);
+			flagsOutput += "\n" + renderFlagInline(flag, 2, description);
 		}
 	}
 

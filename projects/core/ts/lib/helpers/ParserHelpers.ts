@@ -39,9 +39,9 @@ import {
 	CoreStagesShape,
 	CoreGlobalsShape,
 	CoreModulesShape,
-	CoreTranslationsShape,
+	CoreTextsShape,
 	RuntimeAppShape,
-	CoreEventsChannelsShape,
+	CoreChannelsShape,
 } from "@types";
 import { ParsedOptionValue } from "@types";
 import { ParserHelpersContext } from "@contexts";
@@ -103,14 +103,14 @@ export class ParserHelpers {
 	 */
 	public async parseLongFlagToken<
 		TEvents extends CoreEventsShape,
-		TChannels extends CoreEventsChannelsShape,
+		TChannels extends CoreChannelsShape,
 		TStages extends CoreStagesShape,
 		TGlobals extends CoreGlobalsShape,
 		TModules extends CoreModulesShape,
-		TTranslations extends CoreTranslationsShape,
+		TTexts extends CoreTextsShape,
 		TApp extends RuntimeAppShape
 	>(
-		ctx: ParserHelpersContext<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp>,
+		ctx: ParserHelpersContext<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>,
 		token: string,
 		index: FlagIndex
 	): Promise<ParsedFlagToken> {
@@ -186,14 +186,14 @@ export class ParserHelpers {
 	 */
 	public async parseShortFlagToken<
 		TEvents extends CoreEventsShape,
-		TChannels extends CoreEventsChannelsShape,
+		TChannels extends CoreChannelsShape,
 		TStages extends CoreStagesShape,
 		TGlobals extends CoreGlobalsShape,
 		TModules extends CoreModulesShape,
-		TTranslations extends CoreTranslationsShape,
+		TTexts extends CoreTextsShape,
 		TApp extends RuntimeAppShape
 	>(
-		ctx: ParserHelpersContext<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp>,
+		ctx: ParserHelpersContext<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>,
 		token: string,
 		index: FlagIndex
 	): Promise<ParsedFlagToken> {
@@ -373,14 +373,14 @@ export class ParserHelpers {
 	 */
 	public async parseFlagToken<
 		TEvents extends CoreEventsShape,
-		TChannels extends CoreEventsChannelsShape,
+		TChannels extends CoreChannelsShape,
 		TStages extends CoreStagesShape,
 		TGlobals extends CoreGlobalsShape,
 		TModules extends CoreModulesShape,
-		TTranslations extends CoreTranslationsShape,
+		TTexts extends CoreTextsShape,
 		TApp extends RuntimeAppShape
 	>(
-		ctx: ParserHelpersContext<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp>,
+		ctx: ParserHelpersContext<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>,
 		token: string,
 		index: FlagIndex
 	): Promise<ParsedFlagToken> {
@@ -401,14 +401,14 @@ export class ParserHelpers {
 	 */
 	public async applyFlag<
 		TEvents extends CoreEventsShape,
-		TChannels extends CoreEventsChannelsShape,
+		TChannels extends CoreChannelsShape,
 		TStages extends CoreStagesShape,
 		TGlobals extends CoreGlobalsShape,
 		TModules extends CoreModulesShape,
-		TTranslations extends CoreTranslationsShape,
+		TTexts extends CoreTextsShape,
 		TApp extends RuntimeAppShape
 	>(
-		ctx: ParserHelpersContext<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp>,
+		ctx: ParserHelpersContext<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>,
 		entry: IndexedFlag,
 		value: string | undefined,
 		values: Record<string, ParsedOptionValue>,
@@ -452,14 +452,14 @@ export class ParserHelpers {
 	 */
 	public async parseFlagsPhase<
 		TEvents extends CoreEventsShape,
-		TChannels extends CoreEventsChannelsShape,
+		TChannels extends CoreChannelsShape,
 		TStages extends CoreStagesShape,
 		TGlobals extends CoreGlobalsShape,
 		TModules extends CoreModulesShape,
-		TTranslations extends CoreTranslationsShape,
+		TTexts extends CoreTextsShape,
 		TApp extends RuntimeAppShape
 	>(
-		ctx: ParserHelpersContext<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp>,
+		ctx: ParserHelpersContext<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>,
 		tokens: string[],
 		startCursor: number,
 		index: FlagIndex,
@@ -523,14 +523,14 @@ export class ParserHelpers {
 	 */
 	public async parseKeywordPhase<
 		TEvents extends CoreEventsShape,
-		TChannels extends CoreEventsChannelsShape,
+		TChannels extends CoreChannelsShape,
 		TStages extends CoreStagesShape,
 		TGlobals extends CoreGlobalsShape,
 		TModules extends CoreModulesShape,
-		TTranslations extends CoreTranslationsShape,
+		TTexts extends CoreTextsShape,
 		TApp extends RuntimeAppShape
 	>(
-		ctx: ParserHelpersContext<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp>,
+		ctx: ParserHelpersContext<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>,
 		tokens: string[],
 		startCursor: number,
 		code: "MODULE_MISSING" | "ACTION_MISSING",

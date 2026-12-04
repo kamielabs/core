@@ -18,10 +18,10 @@ import {
 	CoreGlobalsShape,
 	CoreModulesShape,
 	CLISettings,
-	CoreTranslationsShape,
 	HelpersContext,
 	RuntimeAppShape,
-	CoreEventsChannelsShape
+	CoreChannelsShape,
+	CoreTextsShape
 } from "@types";
 import {
 	EventsManager,
@@ -33,6 +33,7 @@ import {
 	ParserManager,
 	ModulesManager,
 	RuntimeManager,
+	ChannelsManager,
 	// PluginManager
 } from "@managers";
 import { CoreEngine } from "@engines";
@@ -67,11 +68,11 @@ import { CoreAPIsContext, CoreServicesContext } from "@contexts";
  */
 export type Context<
 	TEvents extends CoreEventsShape,
-	TChannels extends CoreEventsChannelsShape,
+	TChannels extends CoreChannelsShape,
 	TStages extends CoreStagesShape,
 	TGlobals extends CoreGlobalsShape,
 	TModules extends CoreModulesShape,
-	TTranslations extends CoreTranslationsShape,
+	TTexts extends CoreTextsShape,
 	TApp extends RuntimeAppShape
 > = {
 
@@ -95,9 +96,14 @@ export type Context<
 	helpers: HelpersContext;
 
 	/**
+	 * Channels system Manager 
+	 */
+	channels: ChannelsManager<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>;
+
+	/**
 	 * Events system manager.
 	 */
-	events: EventsManager<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp>;
+	events: EventsManager<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>;
 
 	// ─────────────────────────────
 	// SERVICES
@@ -119,9 +125,9 @@ export type Context<
 	/**
 	 * Core console abstraction (output layer).
 	 */
-	api: CoreAPIsContext<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp>
+	api: CoreAPIsContext<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>
 
-	runtime: RuntimeManager<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp>;
+	runtime: RuntimeManager<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>;
 
 
 	// ─────────────────────────────
@@ -131,7 +137,7 @@ export type Context<
 	/**
 	 * Core execution engine.
 	 */
-	engine: CoreEngine<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp>;
+	engine: CoreEngine<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>;
 
 	// ─────────────────────────────
 	// MANAGERS
@@ -139,17 +145,17 @@ export type Context<
 
 	meta: MetaManager;
 
-	bootstrap: BootstrapManager<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp>;
+	bootstrap: BootstrapManager<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>;
 
-	stages: StagesManager<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp>;
+	stages: StagesManager<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>;
 
-	i18n: I18nManager<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp>;
+	i18n: I18nManager<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>;
 
-	parser: ParserManager<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp>;
+	parser: ParserManager<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>;
 
-	globals: GlobalsManager<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp>;
+	globals: GlobalsManager<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>;
 
-	modules: ModulesManager<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp>;
+	modules: ModulesManager<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>;
 
 	// plugins?: future extension point
 };

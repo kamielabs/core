@@ -3,32 +3,39 @@ import {
 	CoreGlobalsShape,
 	CoreModulesShape,
 	CoreStagesShape,
-	CoreTranslationsShape,
+	CoreTextsShape,
 	BuiltinActionFlags,
 	RuntimeAppShape,
-	CoreEventsChannelsShape
+	CoreChannelsShape
 } from "@types";
 
 import { ActionHook } from "@contexts";
 
 export const versionAction = <
 	TEvents extends CoreEventsShape,
-	TChannels extends CoreEventsChannelsShape,
+	TChannels extends CoreChannelsShape,
 	TStages extends CoreStagesShape,
 	TGlobals extends CoreGlobalsShape,
 	TModules extends CoreModulesShape,
-	TTranslations extends CoreTranslationsShape,
+	TTexts extends CoreTextsShape,
 	TApp extends RuntimeAppShape
->(): ActionHook<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp, BuiltinActionFlags<TModules, 'version', "__defaultAction__">> => {
+>(): ActionHook<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp, BuiltinActionFlags<TModules, 'version', "__defaultAction__">> => {
 
-	return ({ snapshot }) => {
-		if (snapshot.meta.cli.name) {
-			console.log(snapshot.meta.cli.name);
+	return ({ snapshot, tools }) => {
+		const { cli, core } = snapshot.meta;
+
+		if (cli.name) {
+			console.log(cli.name);
 		}
 
-		if (snapshot.meta.cli.version) {
-			console.log("Version:", snapshot.meta.cli.version);
+		if (cli.version) {
+			console.log(tools.i18n.text("versionCliLine", {
+				values: { version: cli.version }
+			}));
 		}
-		console.log(`Powered by kamie-oss/core@${snapshot.meta.core.version}`);
-	}
+
+		console.log(tools.i18n.text("versionPoweredBy", {
+			values: { coreVersion: core.version }
+		}));
+	};
 };

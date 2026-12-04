@@ -1,6 +1,6 @@
 import {
 	CoreEventKind,
-	CoreEventLevel,
+	CoreLevel,
 	CoreEventPhase,
 	CoreEventScope,
 	CoreEventsShape
@@ -18,21 +18,21 @@ export const BUILTIN_GLOBALS_EVENTS = {
 	// INIT/DICTS FATAL ERRORS
 	globalsMissingDraft: {
 		name: 'core.globals.missing.draft',
-		level: CoreEventLevel.fatal,
+		level: CoreLevel.fatal,
 		kind: CoreEventKind.signal,
 		phase: CoreEventPhase.globals,
 		scope: CoreEventScope.app
 	},
 	globalsAlreadyResolved: {
 		name: 'core.globals.already.resolved',
-		level: CoreEventLevel.fatal,
+		level: CoreLevel.fatal,
 		kind: CoreEventKind.signal,
 		phase: CoreEventPhase.globals,
 		scope: CoreEventScope.app
 	},
 	globalsMissingResolved: {
 		name: 'core.globals.missing.resolved',
-		level: CoreEventLevel.fatal,
+		level: CoreLevel.fatal,
 		kind: CoreEventKind.signal,
 		phase: CoreEventPhase.globals,
 		scope: CoreEventScope.app
@@ -40,21 +40,21 @@ export const BUILTIN_GLOBALS_EVENTS = {
 	// Globals Indexes Fatal & Error (have to be signals)
 	globalsDuplicateEnv: {
 		name: 'core.globals.duplicate.env',
-		level: CoreEventLevel.fatal,
+		level: CoreLevel.fatal,
 		kind: CoreEventKind.signal,
 		phase: CoreEventPhase.globals,
 		scope: CoreEventScope.app
 	},
 	globalsConflictEnv: {
 		name: 'core.globals.conflict.env',
-		level: CoreEventLevel.fatal,
+		level: CoreLevel.fatal,
 		kind: CoreEventKind.signal,
 		phase: CoreEventPhase.globals,
 		scope: CoreEventScope.app
 	},
 	globalsDuplicateFlag: {
 		name: 'core.globals.duplicate.flag',
-		level: CoreEventLevel.fatal,
+		level: CoreLevel.fatal,
 		kind: CoreEventKind.signal,
 		phase: CoreEventPhase.globals,
 		scope: CoreEventScope.app
@@ -62,22 +62,25 @@ export const BUILTIN_GLOBALS_EVENTS = {
 	// FLOW Signals
 	globalsInit: {
 		name: 'core.globals.init',
-		level: CoreEventLevel.trace,
+		level: CoreLevel.trace,
 		kind: CoreEventKind.message,
+		template: "Global Flags Manager Init",
 		phase: CoreEventPhase.globals,
 		scope: CoreEventScope.core
 	},
 	globalsHooking: {
 		name: 'core.globals.hooking',
-		level: CoreEventLevel.trace,
+		level: CoreLevel.trace,
 		kind: CoreEventKind.message,
+		template: "Global Flags Hooking",
 		phase: CoreEventPhase.globals,
 		scope: CoreEventScope.core
 	},
 	globalsReady: {
 		name: 'core.globals.ready',
-		level: CoreEventLevel.trace,
+		level: CoreLevel.trace,
 		kind: CoreEventKind.message,
+		template: "Global Flags Manager Ready",
 		phase: CoreEventPhase.globals,
 		scope: CoreEventScope.core,
 		trigger: true // Event Triggers are set up on runtime.init(for first flow event) and then ready phase

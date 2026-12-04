@@ -1,4 +1,3 @@
-import fs from "fs";
 import {
 	Context,
 	StageHook
@@ -7,13 +6,13 @@ import { BUILTIN_STAGES, FinalStages } from "@data";
 import {
 	BuiltinStageKey,
 	BuiltinStageOptions,
-	CoreEventsChannelsShape,
+	CoreChannelsShape,
 	CoreEventsShape,
 	CoreGlobalsShape,
 	CoreModulesShape,
 	CoreStagesShape,
 	CoreStagesShapeDecl,
-	CoreTranslationsShape,
+	CoreTextsShape,
 	CustomStageKey,
 	CustomStageOptions,
 	DefaultStageOptions,
@@ -77,15 +76,15 @@ import {
  */
 export class StagesManager<
 	TEvents extends CoreEventsShape,
-	TChannels extends CoreEventsChannelsShape,
+	TChannels extends CoreChannelsShape,
 	TStages extends CoreStagesShape,
 	TGlobals extends CoreGlobalsShape,
 	TModules extends CoreModulesShape,
-	TTranslations extends CoreTranslationsShape,
+	TTexts extends CoreTextsShape,
 	TApp extends RuntimeAppShape
 > {
 
-	private _ctx: Context<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp>;
+	private _ctx: Context<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>;
 	private _dict: CoreStagesShapeDecl<TStages>;
 	private _draft?: RuntimeStageFacts | undefined;
 	private _resolved?: RuntimeStageFacts;
@@ -99,6 +98,7 @@ export class StagesManager<
 	 */
 	private _builtinStageDefaults?: {
 		file?: string;
+		localesDir?: string;
 		options?: DefaultStageOptions;
 	};
 
@@ -110,7 +110,7 @@ export class StagesManager<
 	 */
 	private _builtinStageHooks: {
 		[S in BuiltinStageKey<TStages>]?: StageHook<
-			TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp,
+			TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp,
 			BuiltinStageOptions<TStages, S>
 		>
 	} = {};
@@ -122,7 +122,7 @@ export class StagesManager<
 	 */
 	private _customStageHooks: {
 		[S in CustomStageKey<TStages>]?: StageHook<
-			TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp,
+			TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp,
 			CustomStageOptions<TStages, S>
 		>
 	} = {};
@@ -136,7 +136,7 @@ export class StagesManager<
 	 * @param stageDict - Fully resolved stage definitions
 	 */
 	private constructor(
-		ctx: Context<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp>,
+		ctx: Context<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>,
 		stages: FinalStages<TStages>
 	) {
 		this._ctx = ctx;
@@ -153,16 +153,16 @@ export class StagesManager<
 
 	public static create<
 		TEvents extends CoreEventsShape,
-		TChannels extends CoreEventsChannelsShape,
+		TChannels extends CoreChannelsShape,
 		TStages extends CoreStagesShape,
 		TGlobals extends CoreGlobalsShape,
 		TModules extends CoreModulesShape,
-		TTranslations extends CoreTranslationsShape,
+		TTexts extends CoreTextsShape,
 		TApp extends RuntimeAppShape
 	>(
-		ctx: Context<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp>,
+		ctx: Context<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>,
 		stages: FinalStages<TStages>
-	): StagesManager<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp> {
+	): StagesManager<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp> {
 		return new StagesManager(ctx, stages);
 	}
 
@@ -224,7 +224,7 @@ export class StagesManager<
 		if (!this._resolved) {
 			this._ctx.events.throw('stagesMissingResolved');
 		}
-		return this._resolved!;
+		return this._resolved;
 	}
 
 	/**
@@ -330,6 +330,10 @@ export class StagesManager<
 			stage.file = values.file;
 		}
 
+		if (values.localesDir !== undefined) {
+			stage.localesDir = values.localesDir;
+		}
+
 		if (values.options) {
 			for (const key of Object.keys(values.options) as Array<keyof typeof values.options>) {
 				const value = values.options[key];
@@ -355,6 +359,7 @@ export class StagesManager<
 	 */
 	public overrideDefaultStage(values: {
 		file?: string;
+		localesDir?: string;
 		options?: DefaultStageOptions
 	}) {
 		this._builtinStageDefaults = values;
@@ -371,7 +376,7 @@ export class StagesManager<
 	>(
 		stage: S,
 		hook: StageHook<
-			TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp,
+			TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp,
 			BuiltinStageOptions<TStages, S>
 		>
 	) {
@@ -389,7 +394,7 @@ export class StagesManager<
 	>(
 		stage: S,
 		hook: StageHook<
-			TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp,
+			TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp,
 			CustomStageOptions<TStages, S>
 		>
 	) {
@@ -409,7 +414,7 @@ export class StagesManager<
 	public getStageHook(
 		stage: string
 	): StageHook<
-		TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp
+		TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp
 	> | undefined {
 		const builtin = this._builtinStageHooks as Record<string, any>;
 		const custom = this._customStageHooks as Record<string, any>;
@@ -433,17 +438,17 @@ export class StagesManager<
 	) {
 
 		const lang = options.lang;
-		const workingDir = options.workingDir;
+		// const workingDir = options.workingDir;
 
-		if (!lang || typeof lang !== 'string' || lang.trim() === '') {
+		if (lang !== undefined && typeof lang !== 'string') {
 			this._ctx.events.throw('stageMissingLang', { details: [`Lang: ${lang}`] });
 		}
 
-		if (workingDir) {
-			if (typeof workingDir !== 'string' || !fs.existsSync(workingDir)) {
-				this._ctx.events.throw('stageMissingWorkingDir', { details: [`Path: ${workingDir}`] });
-			}
-		}
+		// if (workingDir) {
+		// 	if (typeof workingDir !== 'string' || !fs.existsSync(workingDir)) {
+		// 		this._ctx.events.throw('stageMissingWorkingDir', { details: [`Path: ${workingDir}`] });
+		// 	}
+		// }
 	}
 
 	/**
@@ -505,6 +510,7 @@ export class StagesManager<
 		const facts: RuntimeStageFacts = {
 			name: stageName,
 			file: stage.file,
+			...(stage.localesDir !== undefined ? { localesDir: stage.localesDir } : {}),
 			options: resolvedOptions
 		};
 

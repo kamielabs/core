@@ -134,6 +134,7 @@ export type ActionFlag<
 export type CoreErrorName =
 	| 'CORE_CLI_DUPLICATE_INSTANCE'
 	| 'CORE_EVENTS_RESERVED_NAMESPACE'
+	| 'CORE_EVENTS_TERMINAL_DISPATCH_FAILED'
 	| 'CORE_EVENTS_INVALID_KEY'
 	| 'CORE_EVENTS_DUPLICATE_KEY'
 	| 'CORE_EVENTS_DUPLICATE_NAME'
@@ -158,6 +159,7 @@ export type CoreErrorCode =
 	| 'F00102' // EVENT_DUPLICATE_KEY
 	| 'F00103' // EVENT_DUPLICATE_NAME
 	| 'F00104' // CHANNEL_DUPLICATE_NAME
+	| 'F00105' // TERMINAL_DISPATCH_FAILED
 	| 'F00300' // STAGE_FILE_DUPLICATE
 	| 'F00301' // STAGE_PROP_DUPLICATE
 	| 'F00302' // STAGE_FILE_MISSING
@@ -223,3 +225,25 @@ export interface ResolvePathOptions {
 	env?: Record<string, string | undefined>;
 	strict?: boolean;
 }
+
+export enum CoreLevel {
+	trace,
+	debug,
+	info,
+	warning,
+	error,
+	fatal
+}
+export type LevelRecords = Record<string, CoreLevel>;
+
+/**
+ * String-to-enum lookup for event levels.
+ */
+export const CoreLevelLabel = {
+	trace: CoreLevel.trace,
+	debug: CoreLevel.debug,
+	info: CoreLevel.info,
+	warning: CoreLevel.warning,
+	error: CoreLevel.error,
+	fatal: CoreLevel.fatal,
+} as const satisfies LevelRecords;

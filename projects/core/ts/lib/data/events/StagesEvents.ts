@@ -1,6 +1,6 @@
 import {
 	CoreEventKind,
-	CoreEventLevel,
+	CoreLevel,
 	CoreEventPhase,
 	CoreEventScope,
 	CoreEventsShape
@@ -18,21 +18,21 @@ export const BUILTIN_STAGES_EVENTS = {
 	// INIT/DICTS FATAL ERRORS
 	stagesMissingDraft: {
 		name: 'core.stages.missing.draft',
-		level: CoreEventLevel.fatal,
+		level: CoreLevel.fatal,
 		kind: CoreEventKind.signal,
 		phase: CoreEventPhase.stage,
 		scope: CoreEventScope.app
 	},
 	stagesAlreadyResolved: {
 		name: 'core.stages.already.resolved',
-		level: CoreEventLevel.fatal,
+		level: CoreLevel.fatal,
 		kind: CoreEventKind.signal,
 		phase: CoreEventPhase.stage,
 		scope: CoreEventScope.app
 	},
 	stagesMissingResolved: {
 		name: 'core.stages.missing.resolved',
-		level: CoreEventLevel.fatal,
+		level: CoreLevel.fatal,
 		kind: CoreEventKind.signal,
 		phase: CoreEventPhase.stage,
 		scope: CoreEventScope.app
@@ -40,22 +40,23 @@ export const BUILTIN_STAGES_EVENTS = {
 	// FLOW Signals
 	stageInit: {
 		name: 'core.stage.init',
-		level: CoreEventLevel.trace,
+		level: CoreLevel.trace,
 		kind: CoreEventKind.signal,
 		phase: CoreEventPhase.stage,
 		scope: CoreEventScope.core
 	},
 	stageHooking: {
 		name: 'core.stage.hooking',
-		level: CoreEventLevel.trace,
+		level: CoreLevel.trace,
 		kind: CoreEventKind.signal,
 		phase: CoreEventPhase.stage,
 		scope: CoreEventScope.core
 	},
 	stageReady: {
 		name: 'core.stage.ready',
-		level: CoreEventLevel.trace,
+		level: CoreLevel.trace,
 		kind: CoreEventKind.message,
+		template: 'Stage {stage} Ready!',
 		phase: CoreEventPhase.stage,
 		scope: CoreEventScope.core,
 		trigger: true // Event Triggers are set up on runtime.init(for first flow event) and then ready phase
@@ -63,35 +64,42 @@ export const BUILTIN_STAGES_EVENTS = {
 	// Stage Resolution Fatal Errors
 	stageDuplicateEnv: {
 		name: 'core.stage.duplicate.env',
-		level: CoreEventLevel.fatal,
+		level: CoreLevel.fatal,
 		kind: CoreEventKind.signal,
 		phase: CoreEventPhase.stage,
 		scope: CoreEventScope.app
 	},
 	stageMissing: {
 		name: 'core.stage.missing',
-		level: CoreEventLevel.fatal,
+		level: CoreLevel.fatal,
 		kind: CoreEventKind.signal,
 		phase: CoreEventPhase.stage,
 		scope: CoreEventScope.app
 	},
 	stageMissingFile: {
 		name: 'core.stage.missing.file',
-		level: CoreEventLevel.fatal,
+		level: CoreLevel.fatal,
+		kind: CoreEventKind.signal,
+		phase: CoreEventPhase.stage,
+		scope: CoreEventScope.app
+	},
+	stageMissingLocalesDir: {
+		name: 'core.stage.missing.locales.dir',
+		level: CoreLevel.fatal,
 		kind: CoreEventKind.signal,
 		phase: CoreEventPhase.stage,
 		scope: CoreEventScope.app
 	},
 	stageMissingLang: {
 		name: 'core.stage.missing.lang',
-		level: CoreEventLevel.fatal,
+		level: CoreLevel.fatal,
 		kind: CoreEventKind.signal,
 		phase: CoreEventPhase.stage,
 		scope: CoreEventScope.app
 	},
 	stageMissingWorkingDir: {
 		name: 'core.stage.missing.working.dir',
-		level: CoreEventLevel.fatal,
+		level: CoreLevel.fatal,
 		kind: CoreEventKind.signal,
 		phase: CoreEventPhase.stage,
 		scope: CoreEventScope.app

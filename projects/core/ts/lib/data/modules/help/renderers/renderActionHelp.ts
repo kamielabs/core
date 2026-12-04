@@ -1,7 +1,8 @@
 import { Snapshot } from "@data/modules/help";
 import { renderSections } from "@data/modules/help/shared";
+import { helpActionPath, type HelpDescription } from "../shared/helpDescriptions";
 
-export function renderActionHelp(snapshot: Snapshot, helpCli: string, moduleName: string, actionName: string) {
+export function renderActionHelp(snapshot: Snapshot, helpCli: string, moduleName: string, actionName: string, describe: HelpDescription) {
 
 	const actionLabel = actionName === "__defaultAction__" ? "Default" : actionName;
 
@@ -9,7 +10,9 @@ export function renderActionHelp(snapshot: Snapshot, helpCli: string, moduleName
 	const sections: string[] = [];
 	let header = `Action Help: ${actionLabel} (Module: ${moduleName})`;
 	if (action.aliases) header += `\nAliases: ${action.aliases.join(', ')}`;
-	if (action.description) header += `\nDescription: ${action.description}`;
+	const actionPath = helpActionPath(moduleName, actionName, snapshot.modules.moduleIndex.byName[moduleName]!);
+	const description = describe(actionPath, action);
+	if (description) header += `\nDescription: ${description}`;
 
 	const details = `Details:\n  Flag: ${helpCli} ${moduleName}${actionName === '__defaultAction__' ? '' : ` ${actionName}`} <-f/--flag/--alias>`;
 

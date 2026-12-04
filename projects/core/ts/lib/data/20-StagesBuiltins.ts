@@ -13,6 +13,7 @@ const LangOption: Option<typeof LANG_ENV, string> = {
 export const BUILTIN_STAGES = {
 	'default': {
 		file: ".env",
+		localesDir: "locales/",
 		options: {
 			lang: LangOption
 		}

@@ -1,11 +1,10 @@
 import { SnapshotFullContext } from "@contexts";
 import {
-	CoreEventsChannelsShape,
+	CoreChannelsShape,
 	CoreEventsShape,
 	CoreGlobalsShape,
 	CoreModulesShape,
 	CoreStagesShape,
-	CoreTranslationsShape
 } from "@types";
 
 export type HelpRoute =
@@ -32,9 +31,8 @@ export type HelpRoute =
 
 export type Snapshot = SnapshotFullContext<
 	CoreEventsShape,
-	CoreEventsChannelsShape,
+	CoreChannelsShape,
 	CoreStagesShape,
 	CoreGlobalsShape,
-	CoreModulesShape,
-	CoreTranslationsShape
+	CoreModulesShape
 >;

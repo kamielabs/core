@@ -9,12 +9,12 @@
 // - No direct mutation of runtime state is allowed
 
 import {
-	CoreEventsChannelsShape,
+	CoreChannelsShape,
 	CoreEventsShape,
 	CoreGlobalsShape,
 	CoreModulesShape,
 	CoreStagesShape,
-	CoreTranslationsShape,
+	CoreTextsShape,
 	ParsedOptionValue,
 	RuntimeAppShape,
 	RuntimeCoreEvent,
@@ -28,16 +28,19 @@ import {
 	MessageThrowHookMethod,
 	MessageTraceHookMethod,
 	MessageWarnHookMethod,
+	ResetOutputListenersMethod,
 	ResolvePathHelperMethod,
+	SetOutputListenerMethod,
 	SignalDebugHookMethod,
 	SignalInfoHookMethod,
 	SignalThrowHookMethod,
 	SignalTraceHookMethod,
 	SignalWarnHookMethod,
-	SnapshotFullContext
+	SnapshotFullContext,
+	UnsetOutputListenerMethod
 } from "@contexts";
 
-import { ModulesManager } from "@managers";
+import { ChannelsManager, I18nManager, ModulesManager } from "@managers";
 
 /**
  * ModulesActionHookMethod
@@ -48,36 +51,36 @@ import { ModulesManager } from "@managers";
  */
 export type ModulesActionHookMethod<
 	TEvents extends CoreEventsShape,
-	TChannels extends CoreEventsChannelsShape,
+	TChannels extends CoreChannelsShape,
 	TStages extends CoreStagesShape,
 	TGlobals extends CoreGlobalsShape,
 	TModules extends CoreModulesShape,
-	TTranslations extends CoreTranslationsShape,
+	TTexts extends CoreTextsShape,
 	TApp extends RuntimeAppShape
 > =
-	ModulesManager<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp>["registerCustomActionHook"];
+	ModulesManager<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>["registerCustomActionHook"];
 
 export type BeforeActionHookMethod<
 	TEvents extends CoreEventsShape,
-	TChannels extends CoreEventsChannelsShape,
+	TChannels extends CoreChannelsShape,
 	TStages extends CoreStagesShape,
 	TGlobals extends CoreGlobalsShape,
 	TModules extends CoreModulesShape,
-	TTranslations extends CoreTranslationsShape,
+	TTexts extends CoreTextsShape,
 	TApp extends RuntimeAppShape
 > =
-	ModulesManager<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp>["registerBeforeActionHook"]
+	ModulesManager<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>["registerBeforeActionHook"]
 
 export type AfterActionHookMethod<
 	TEvents extends CoreEventsShape,
-	TChannels extends CoreEventsChannelsShape,
+	TChannels extends CoreChannelsShape,
 	TStages extends CoreStagesShape,
 	TGlobals extends CoreGlobalsShape,
 	TModules extends CoreModulesShape,
-	TTranslations extends CoreTranslationsShape,
+	TTexts extends CoreTextsShape,
 	TApp extends RuntimeAppShape
 > =
-	ModulesManager<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp>["registerAfterActionHook"]
+	ModulesManager<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>["registerAfterActionHook"]
 
 /**
  * RuntimeFullContext
@@ -121,38 +124,55 @@ export type RuntimeFullContext<TApp extends RuntimeAppShape> = RuntimeFullFacts 
 // }
 export type ToolsActionContext<
 	TEvents extends CoreEventsShape,
-	TChannels extends CoreEventsChannelsShape,
+	TChannels extends CoreChannelsShape,
 	TStages extends CoreStagesShape,
 	TGlobals extends CoreGlobalsShape,
 	TModules extends CoreModulesShape,
-	TTranslations extends CoreTranslationsShape,
+	TTexts extends CoreTextsShape,
 	TApp extends RuntimeAppShape
 > = {
 	/**
 	 * Emit a signal event.
 	 */
 	signal: {
-		trace: SignalTraceHookMethod<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp>;
-		debug: SignalDebugHookMethod<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp>;
-		info: SignalInfoHookMethod<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp>;
-		warn: SignalWarnHookMethod<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp>;
-		throw: SignalThrowHookMethod<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp>;
+		trace: SignalTraceHookMethod<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>;
+		debug: SignalDebugHookMethod<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>;
+		info: SignalInfoHookMethod<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>;
+		warn: SignalWarnHookMethod<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>;
+		throw: SignalThrowHookMethod<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>;
 	};
 	/**
 	 * Emit a user-facing message.
 	 */
 	message: {
-		trace: MessageTraceHookMethod<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp>;
-		debug: MessageDebugHookMethod<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp>;
-		info: MessageInfoHookMethod<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp>;
-		warn: MessageWarnHookMethod<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp>;
-		throw: MessageThrowHookMethod<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp>;
+		trace: MessageTraceHookMethod<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>;
+		debug: MessageDebugHookMethod<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>;
+		info: MessageInfoHookMethod<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>;
+		warn: MessageWarnHookMethod<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>;
+		throw: MessageThrowHookMethod<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>;
 	};
 	events: {
-		get: GetFilteredEventsMethod<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp>;
+		get: GetFilteredEventsMethod<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>;
+	};
+	outputs: {
+		set: SetOutputListenerMethod<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>;
+		unset: UnsetOutputListenerMethod<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>;
+		reset: ResetOutputListenersMethod<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>;
 	};
 	paths: {
 		resolve: ResolvePathHelperMethod;
+	}
+	i18n: {
+		description: I18nManager<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>["trDeclarations"];
+		text: I18nManager<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>["trText"];
+	};
+	console: {
+		trace: ChannelsManager<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>["consoleTrace"];
+		debug: ChannelsManager<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>["consoleDebug"];
+		info: ChannelsManager<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>["consoleInfo"];
+		log: ChannelsManager<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>["consoleLog"];
+		error: ChannelsManager<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>["consoleError"];
+		fatal: ChannelsManager<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>["consoleFatal"];
 	}
 }
 
@@ -180,11 +200,11 @@ export type LiveActionContext = {
  */
 export type ActionHook<
 	TEvents extends CoreEventsShape,
-	TChannels extends CoreEventsChannelsShape,
+	TChannels extends CoreChannelsShape,
 	TStages extends CoreStagesShape,
 	TGlobals extends CoreGlobalsShape,
 	TModules extends CoreModulesShape,
-	TTranslations extends CoreTranslationsShape,
+	TTexts extends CoreTextsShape,
 	TApp extends RuntimeAppShape,
 	TOptions = Record<string, ParsedOptionValue>
 > = (ctx: {
@@ -197,7 +217,7 @@ export type ActionHook<
 	/**
 	 * Controlled tools for side-effects.
 	 */
-	tools: ToolsActionContext<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp>;
+	tools: ToolsActionContext<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>;
 
 	/**
 	 * Full runtime facts (read-only).
@@ -207,23 +227,23 @@ export type ActionHook<
 	/**
 	 * Full system snapshot.
 	 */
-	snapshot: SnapshotFullContext<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations>;
+	snapshot: SnapshotFullContext<TEvents, TChannels, TStages, TGlobals, TModules>;
 
 	live: LiveActionContext;
 }) => void | Promise<void>;
 
 export type RuntimeHook<
 	TEvents extends CoreEventsShape,
-	TChannels extends CoreEventsChannelsShape,
+	TChannels extends CoreChannelsShape,
 	TStages extends CoreStagesShape,
 	TGlobals extends CoreGlobalsShape,
 	TModules extends CoreModulesShape,
-	TTranslations extends CoreTranslationsShape,
+	TTexts extends CoreTextsShape,
 	TApp extends RuntimeAppShape,
 > = (ctx: {
-	tools: ToolsActionContext<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp>;
+	tools: ToolsActionContext<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>;
 	runtime: RuntimeFullContext<TApp>;
-	snapshot: SnapshotFullContext<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations>;
+	snapshot: SnapshotFullContext<TEvents, TChannels, TStages, TGlobals, TModules>;
 	live: LiveActionContext;
 }) => void | Promise<void>;
 
@@ -236,11 +256,11 @@ export type RuntimeHook<
  */
 export type RuntimeActionHook<
 	TEvents extends CoreEventsShape,
-	TChannels extends CoreEventsChannelsShape,
+	TChannels extends CoreChannelsShape,
 	TStages extends CoreStagesShape,
 	TGlobals extends CoreGlobalsShape,
 	TModules extends CoreModulesShape,
-	TTranslations extends CoreTranslationsShape,
+	TTexts extends CoreTextsShape,
 	TApp extends RuntimeAppShape
 > = ActionHook<
 	TEvents,
@@ -248,7 +268,7 @@ export type RuntimeActionHook<
 	TStages,
 	TGlobals,
 	TModules,
-	TTranslations,
+	TTexts,
 	TApp,
 	Record<string, ParsedOptionValue>
 >;

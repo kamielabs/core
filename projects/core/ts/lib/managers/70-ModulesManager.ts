@@ -15,7 +15,6 @@ import {
 	RuntimeModuleFacts,
 	ModuleInfos,
 	CLIFlag,
-	CoreTranslationsShape,
 	BuiltinActions,
 	CustomActions,
 	BuiltinActionFlags,
@@ -36,7 +35,8 @@ import {
 	ModuleFlagIndexEntry,
 	ActionFlagIndexEntry,
 	RuntimeAppShape,
-	CoreEventsChannelsShape
+	CoreChannelsShape,
+	CoreTextsShape
 } from "@types";
 
 import { BUILTIN_MODULES, FinalModules } from "@data";
@@ -44,9 +44,9 @@ import { BUILTIN_MODULES, FinalModules } from "@data";
 import { helpAction, versionAction } from "@data/modules";
 
 /**
- * TODO: V0.1: Setup runner() real behavior with ignoring parserIssues and sending to help
+ * NOTE: V0.1: Setup runner() real behavior with ignoring parserIssues and sending to help: OK
  *
- * TODO: V0.1: write a real usable help module which should show at least a good usage, and details for module/action
+ * NOTE: V0.1: write a real usable help module which should show at least a good usage, and details for module/action: OK
  *
  * TODO: V0.1: Polish the entire class
  *
@@ -101,19 +101,19 @@ import { helpAction, versionAction } from "@data/modules";
  * @template TStages
  * @template TGlobals
  * @template TModules
- * @template TTranslations
+ * @template TTexts
  */
 export class ModulesManager<
 	TEvents extends CoreEventsShape,
-	TChannels extends CoreEventsChannelsShape,
+	TChannels extends CoreChannelsShape,
 	TStages extends CoreStagesShape,
 	TGlobals extends CoreGlobalsShape,
 	TModules extends CoreModulesShape,
-	TTranslations extends CoreTranslationsShape,
+	TTexts extends CoreTextsShape,
 	TApp extends RuntimeAppShape
 > {
 
-	private _ctx: Context<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp>;
+	private _ctx: Context<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>;
 	private _dict: CoreModulesShapeDecl<TModules>;
 	private _draft?: RuntimeModuleFacts | undefined;
 	private _resolved?: RuntimeModuleFacts;
@@ -124,7 +124,7 @@ export class ModulesManager<
 	 */
 	private _builtinModuleHooks: {
 		[M in BuiltinModuleWithOptionsKey<TModules>]?: ModuleHook<
-			TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp,
+			TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp,
 			BuiltinModuleFlags<TModules, M>
 		>
 	} = {};
@@ -134,7 +134,7 @@ export class ModulesManager<
 	 */
 	private _customModuleHooks: {
 		[M in CustomModuleWithOptionsKey<TModules>]?: ModuleHook<
-			TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp,
+			TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp,
 			CustomModuleFlags<TModules, M>
 		>
 	} = {};
@@ -148,7 +148,7 @@ export class ModulesManager<
 		TStages,
 		TGlobals,
 		TModules,
-		TTranslations,
+		TTexts,
 		TApp
 	>;
 
@@ -161,7 +161,7 @@ export class ModulesManager<
 		TStages,
 		TGlobals,
 		TModules,
-		TTranslations,
+		TTexts,
 		TApp
 	>;
 
@@ -171,7 +171,7 @@ export class ModulesManager<
 	private _builtinActionHooks: {
 		[M in BuiltinModuleKey<TModules>]?: {
 			[A in keyof BuiltinActions<TModules, M>]?: ActionHook<
-				TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp,
+				TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp,
 				BuiltinActionFlags<TModules, M, A>
 			>
 		}
@@ -183,7 +183,7 @@ export class ModulesManager<
 	private _customActionHooks: {
 		[M in CustomModuleKey<TModules>]?: {
 			[A in keyof CustomActions<TModules, M>]?: ActionHook<
-				TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp,
+				TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp,
 				CustomActionFlags<TModules, M, A>
 			>
 		}
@@ -201,7 +201,7 @@ export class ModulesManager<
 	 * @param modulesDict - Final modules declaration
 	 */
 	private constructor(
-		ctx: Context<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp>,
+		ctx: Context<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>,
 		modules: FinalModules<TModules>
 	) {
 
@@ -217,16 +217,16 @@ export class ModulesManager<
 
 	public static create<
 		TEvents extends CoreEventsShape,
-		TChannels extends CoreEventsChannelsShape,
+		TChannels extends CoreChannelsShape,
 		TStages extends CoreStagesShape,
 		TGlobals extends CoreGlobalsShape,
 		TModules extends CoreModulesShape,
-		TTranslations extends CoreTranslationsShape,
+		TTexts extends CoreTextsShape,
 		TApp extends RuntimeAppShape
 	>(
-		ctx: Context<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp>,
+		ctx: Context<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>,
 		modules: FinalModules<TModules>
-	): ModulesManager<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp> {
+	): ModulesManager<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp> {
 		return new ModulesManager(ctx, modules);
 	}
 	/**
@@ -880,6 +880,7 @@ export class ModulesManager<
 		const actionName = resolved.actionName;
 		const hook = this._ctx.modules.getActionHook(moduleName, actionName);
 
+
 		if (!hook) {
 			this._ctx.events.throw('modulesMissingActionHook', {
 				values: { module: moduleName, action: actionName }
@@ -928,7 +929,7 @@ export class ModulesManager<
 			TStages,
 			TGlobals,
 			TModules,
-			TTranslations,
+			TTexts,
 			TApp,
 			BuiltinModuleFlags<TModules, M>
 		>
@@ -949,7 +950,7 @@ export class ModulesManager<
 			TStages,
 			TGlobals,
 			TModules,
-			TTranslations,
+			TTexts,
 			TApp,
 			CustomModuleFlags<TModules, M>
 		>
@@ -971,20 +972,20 @@ export class ModulesManager<
 		TStages,
 		TGlobals,
 		TModules,
-		TTranslations,
+		TTexts,
 		TApp
 	> | undefined {
 
 		const builtin = this._builtinModuleHooks as Partial<
 			Record<string, ModuleHook<
-				TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp,
+				TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp,
 				Record<string, ParsedOptionValue>
 			>>
 		>;
 
 		const custom = this._customModuleHooks as Partial<
 			Record<string, ModuleHook<
-				TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp,
+				TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp,
 				Record<string, ParsedOptionValue>
 			>>
 		>;
@@ -1025,7 +1026,7 @@ export class ModulesManager<
 			TStages,
 			TGlobals,
 			TModules,
-			TTranslations,
+			TTexts,
 			TApp
 		>
 	): void {
@@ -1042,7 +1043,7 @@ export class ModulesManager<
 			TStages,
 			TGlobals,
 			TModules,
-			TTranslations,
+			TTexts,
 			TApp
 		>
 	): void {
@@ -1070,7 +1071,7 @@ export class ModulesManager<
 			TStages,
 			TGlobals,
 			TModules,
-			TTranslations,
+			TTexts,
 			TApp,
 			BuiltinActionFlags<TModules, M, A>
 		>
@@ -1097,7 +1098,7 @@ export class ModulesManager<
 			TStages,
 			TGlobals,
 			TModules,
-			TTranslations,
+			TTexts,
 			TApp,
 			CustomActionFlags<TModules, M, A>
 		>
@@ -1115,14 +1116,14 @@ export class ModulesManager<
 	public getActionHook(
 		module: string,
 		action: string
-	): RuntimeActionHook<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp> | undefined {
+	): RuntimeActionHook<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp> | undefined {
 
 		const builtin = this._builtinActionHooks as Partial<
-			Record<string, Record<string, RuntimeActionHook<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp>>>
+			Record<string, Record<string, RuntimeActionHook<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>>>
 		>;
 
 		const custom = this._customActionHooks as Partial<
-			Record<string, Record<string, RuntimeActionHook<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp>>>
+			Record<string, Record<string, RuntimeActionHook<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>>>
 		>;
 
 		return (

@@ -11,9 +11,9 @@ import {
 	ParsedCliContextResult,
 	ModuleIndex,
 	ActionIndex,
-	CoreTranslationsShape,
 	RuntimeAppShape,
-	CoreEventsChannelsShape
+	CoreChannelsShape,
+	CoreTextsShape
 } from "@types";
 
 /**
@@ -80,15 +80,15 @@ import {
  */
 export class ParserManager<
 	TEvents extends CoreEventsShape,
-	TChannels extends CoreEventsChannelsShape,
+	TChannels extends CoreChannelsShape,
 	TStages extends CoreStagesShape,
 	TGlobals extends CoreGlobalsShape,
 	TModules extends CoreModulesShape,
-	TTranslations extends CoreTranslationsShape,
+	TTexts extends CoreTextsShape,
 	TApp extends RuntimeAppShape
 > {
 
-	private _ctx: Context<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp>;
+	private _ctx: Context<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>;
 	/**
 	 * Accumulated parsing result.
 	 *
@@ -129,22 +129,22 @@ export class ParserManager<
 	 * @param ctx - Global execution context
 	 */
 	private constructor(
-		ctx: Context<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp>
+		ctx: Context<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>
 	) {
 		this._ctx = ctx;
 	}
 
 	public static create<
 		TEvents extends CoreEventsShape,
-		TChannels extends CoreEventsChannelsShape,
+		TChannels extends CoreChannelsShape,
 		TStages extends CoreStagesShape,
 		TGlobals extends CoreGlobalsShape,
 		TModules extends CoreModulesShape,
-		TTranslations extends CoreTranslationsShape,
+		TTexts extends CoreTextsShape,
 		TApp extends RuntimeAppShape
 	>(
-		ctx: Context<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp>,
-	): ParserManager<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp> {
+		ctx: Context<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>,
+	): ParserManager<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp> {
 		return new ParserManager(ctx);
 	}
 

@@ -7,11 +7,11 @@ import {
 	CoreGlobalsShape,
 	CoreModulesShape,
 	RuntimeGlobalsFacts,
-	CoreTranslationsShape,
 	ExtractGlobals,
 	RuntimeStageFacts,
 	RuntimeAppShape,
-	CoreEventsChannelsShape
+	CoreChannelsShape,
+	CoreTextsShape
 } from "@types";
 
 
@@ -64,19 +64,19 @@ import {
  * @template TStages
  * @template TGlobals
  * @template TModules
- * @template TTranslations
+ * @template TTexts
  */
 export class GlobalsManager<
 	TEvents extends CoreEventsShape,
-	TChannels extends CoreEventsChannelsShape,
+	TChannels extends CoreChannelsShape,
 	TStages extends CoreStagesShape,
 	TGlobals extends CoreGlobalsShape,
 	TModules extends CoreModulesShape,
-	TTranslations extends CoreTranslationsShape,
+	TTexts extends CoreTextsShape,
 	TApp extends RuntimeAppShape
 > {
 
-	private _ctx: Context<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp>;
+	private _ctx: Context<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>;
 	private _dict: CoreGlobalsDecl<TGlobals>;
 	private _draft?: RuntimeGlobalsFacts | undefined;
 	private _resolved?: RuntimeGlobalsFacts;
@@ -90,7 +90,7 @@ export class GlobalsManager<
 	 * - tools access
 	 * - snapshot access
 	 */
-	private _customGlobalsHook: GlobalsHook<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp> | undefined = undefined;
+	private _customGlobalsHook: GlobalsHook<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp> | undefined = undefined;
 
 	/**
 	 * Constructor.
@@ -103,7 +103,7 @@ export class GlobalsManager<
 	 * @param GlobalsDict - Final globals declaration
 	 */
 	private constructor(
-		ctx: Context<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp>,
+		ctx: Context<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>,
 		globals: FinalGlobals<TGlobals>
 	) {
 		this._ctx = ctx;
@@ -116,16 +116,16 @@ export class GlobalsManager<
 
 	public static create<
 		TEvents extends CoreEventsShape,
-		TChannels extends CoreEventsChannelsShape,
+		TChannels extends CoreChannelsShape,
 		TStages extends CoreStagesShape,
 		TGlobals extends CoreGlobalsShape,
 		TModules extends CoreModulesShape,
-		TTranslations extends CoreTranslationsShape,
+		TTexts extends CoreTextsShape,
 		TApp extends RuntimeAppShape
 	>(
-		ctx: Context<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp>,
+		ctx: Context<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>,
 		globals: FinalGlobals<TGlobals>
-	): GlobalsManager<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp> {
+	): GlobalsManager<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp> {
 		return new GlobalsManager(ctx, globals);
 	}
 
@@ -245,7 +245,7 @@ export class GlobalsManager<
 		await this._ctx.events.emit("globalsHooking");
 
 		if (this._customGlobalsHook) {
-			this._customGlobalsHook({
+			await this._customGlobalsHook({
 				options: this._draft as ExtractGlobals<TGlobals>,
 				runtime: this._ctx.services.runtime.globalsContext(this._ctx),
 				tools: this._ctx.services.tools.globalsContext(this._ctx),
@@ -493,7 +493,7 @@ export class GlobalsManager<
 	 *
 	 * @param hook - GlobalsHook implementation
 	 */
-	public customHook(hook: GlobalsHook<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp, ExtractGlobals<TGlobals>>) {
+	public customHook(hook: GlobalsHook<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp, ExtractGlobals<TGlobals>>) {
 		this._customGlobalsHook = hook;
 	}
 }

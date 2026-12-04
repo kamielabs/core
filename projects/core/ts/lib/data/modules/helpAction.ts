@@ -3,14 +3,15 @@ import {
 	CoreGlobalsShape,
 	CoreModulesShape,
 	CoreStagesShape,
-	CoreTranslationsShape,
 	BuiltinActionFlags,
 	RuntimeAppShape,
-	CoreEventsChannelsShape
+	CoreChannelsShape,
+	CoreTextsShape
 } from "@types";
 
 import { ActionHook } from "@contexts";
 import { HelpRoute } from "@data/modules/help";
+import type { HelpDescription } from "./help/shared/helpDescriptions";
 import {
 	renderActionFlagHelp,
 	renderActionHelp,
@@ -28,15 +29,15 @@ import {
 
 export const helpAction = <
 	TEvents extends CoreEventsShape,
-	TChannels extends CoreEventsChannelsShape,
+	TChannels extends CoreChannelsShape,
 	TStages extends CoreStagesShape,
 	TGlobals extends CoreGlobalsShape,
 	TModules extends CoreModulesShape,
-	TTranslations extends CoreTranslationsShape,
+	TTexts extends CoreTextsShape,
 	TApp extends RuntimeAppShape
->(): ActionHook<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp, BuiltinActionFlags<TModules, 'help', "__defaultAction__">> => {
+>(): ActionHook<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp, BuiltinActionFlags<TModules, 'help', "__defaultAction__">> => {
 
-	return async ({ options, args, snapshot, runtime }) => {
+	return async ({ options, args, snapshot, runtime, tools }) => {
 		const ignored = [...args];
 		const [arg1, arg2, arg3] = args;
 
@@ -216,18 +217,26 @@ export const helpAction = <
 			? `${script} --help`
 			: `${script} help`;
 
+		const describe: HelpDescription = (path, declaration) => {
+			if (typeof declaration.description !== "string") return undefined;
+
+			// These paths come from canonical snapshot keys, not from argv.
+			const key = `${path}.description` as Parameters<typeof tools.i18n.description>[0];
+			return tools.i18n.description(key);
+		};
+
 		switch (help.route) {
 			case "normalHelp": return renderNormalHelp(snapshot, helpCli);
-			case "fullHelp": return renderFullHelp(snapshot, help.stage);
-			case "allStageEnvsHelp": return renderAllStagesHelp(snapshot, helpCli, help.stage);
-			case "allGlobalsHelp": return renderAllGlobalsHelp(snapshot, helpCli);
-			case "allModulesHelp": return renderAllModulesHelp(snapshot, helpCli);
-			case "globalFlagHelp": return renderGlobalFlagHelp(snapshot, help.group, help.flag);
-			case "stageEnvHelp": return renderStageEnvHelp(snapshot, help.stage, help.env);
-			case "moduleHelp": return renderModuleHelp(snapshot, helpCli, help.module);
-			case "moduleFlagHelp": return renderModuleFlagHelp(snapshot, help.module, help.flag);
-			case "actionHelp": return renderActionHelp(snapshot, helpCli, help.module, help.action);
-			case "actionFlagHelp": return renderActionFlagHelp(snapshot, help.module, help.action, help.flag);
+			case "fullHelp": return renderFullHelp(snapshot, help.stage, describe);
+			case "allStageEnvsHelp": return renderAllStagesHelp(snapshot, helpCli, help.stage, describe);
+			case "allGlobalsHelp": return renderAllGlobalsHelp(snapshot, helpCli, describe);
+			case "allModulesHelp": return renderAllModulesHelp(snapshot, helpCli, describe);
+			case "globalFlagHelp": return renderGlobalFlagHelp(snapshot, help.group, help.flag, describe);
+			case "stageEnvHelp": return renderStageEnvHelp(snapshot, help.stage, help.env, describe);
+			case "moduleHelp": return renderModuleHelp(snapshot, helpCli, help.module, describe);
+			case "moduleFlagHelp": return renderModuleFlagHelp(snapshot, help.module, help.flag, describe);
+			case "actionHelp": return renderActionHelp(snapshot, helpCli, help.module, help.action, describe);
+			case "actionFlagHelp": return renderActionFlagHelp(snapshot, help.module, help.action, help.flag, describe);
 
 			case "stageEnvNotFound": return renderHelpError(helpCli, help);
 			case "globalFlagNotFound": return renderHelpError(helpCli, help);
@@ -241,4 +250,3 @@ export const helpAction = <
 		}
 	}
 };
-

@@ -1,6 +1,6 @@
 import { I18nTrMethod } from "@contexts";
-import { FinalEvents, FinalEventsChannels } from "@data";
-import { CoreStagesShape, CoreGlobalsShape, CoreModulesShape, CoreTranslationsShape, RuntimeAppShape } from "@types";
+import { FinalEvents, FinalChannels } from "@data";
+import { CoreLevel, CoreLevelLabel, CoreChannelsShape, CoreStagesShape, CoreGlobalsShape, CoreModulesShape, CoreTextsShape, RuntimeAppShape } from "@types";
 
 /**
  * Declarative event kind.
@@ -33,14 +33,6 @@ export enum CoreEventPhase {
  *
  * `error` and `fatal` are terminal levels at runtime.
  */
-export enum CoreEventLevel {
-	trace,
-	debug,
-	info,
-	warning,
-	error,
-	fatal
-}
 
 export enum CoreEventScope {
 	core,
@@ -60,7 +52,6 @@ export enum CoreEventReplayPolicy {
 
 export type EventKindRecords = Record<string, CoreEventKind>;
 export type EventPhaseRecords = Record<string, CoreEventPhase>;
-export type EventLevelRecords = Record<string, CoreEventLevel>;
 export type EventScopeRecords = Record<string, CoreEventScope>;
 export type EventOriginRecords = Record<string, CoreEventOrigin>;
 export type EventReplayPolicyRecords = Record<string, CoreEventReplayPolicy>;
@@ -88,17 +79,7 @@ export const CoreEventPhaseLabel = {
 	runtime: CoreEventPhase.runtime,
 } as const satisfies EventPhaseRecords;
 
-/**
- * String-to-enum lookup for event levels.
- */
-export const CoreEventLevelLabel = {
-	trace: CoreEventLevel.trace,
-	debug: CoreEventLevel.debug,
-	info: CoreEventLevel.info,
-	warning: CoreEventLevel.warning,
-	error: CoreEventLevel.error,
-	fatal: CoreEventLevel.fatal,
-} as const satisfies EventLevelRecords;
+
 
 export const CoreEventScopeLabel = {
 	core: CoreEventScope.core,
@@ -133,7 +114,7 @@ export const CoreEventReplayPolicyLabel = {
 export type CoreEventBase<
 	Name extends string,
 	Kind extends CoreEventKind,
-	Level extends CoreEventLevel,
+	Level extends CoreLevel,
 	Phase extends CoreEventPhase,
 	Scope extends CoreEventScope
 > = {
@@ -155,7 +136,12 @@ export type CoreEventBase<
  */
 export type CoreEvent<
 	Name extends string,
-> = CoreEventBase<Name, CoreEventKind, CoreEventLevel, CoreEventPhase, CoreEventScope>;
+> = CoreEventBase<Name, CoreEventKind, CoreLevel, CoreEventPhase, CoreEventScope>;
+
+export type CoreEventDeclaration<Name extends string> = CoreEvent<Name> & (
+	| { kind: CoreEventKind.message; template: string }
+	| { kind: CoreEventKind.signal; template?: never }
+);
 
 /**
  * Generic event dictionary shape.
@@ -164,10 +150,16 @@ export type CoreEvent<
  * `event.name` remains the canonical runtime identifier.
  */
 export type CoreEventsShape = {
-	[Key: string]: CoreEvent<
+	[Key: string]: CoreEventDeclaration<
 		string
 	>;
-};
+}
+
+// export type CoreEventsShape = {
+// 	[Key: string]: CoreEvent<
+// 		string
+// 	>;
+// };
 
 export type CoreEventsShapeDecl<TEvents extends CoreEventsShape> = {
 	list: FinalEvents<TEvents>;
@@ -175,17 +167,8 @@ export type CoreEventsShapeDecl<TEvents extends CoreEventsShape> = {
 		byName: Record<string, string>,
 		byKind: Record<CoreEventKind, string[]>,
 		byPhase: Record<CoreEventPhase, string[]>,
-		byLevel: Record<CoreEventLevel, string[]>
+		byLevel: Record<CoreLevel, string[]>
 	}
-}
-
-
-export type CoreEventsChannel = {
-	description?: string;
-}
-
-export type CoreEventsChannelsShape = {
-	[C in string]: CoreEventsChannel
 }
 
 /* -------------------------------------------------------------------------- */
@@ -199,7 +182,8 @@ export type CoreEventsChannelsShape = {
  */
 export type RuntimeCoreSignalEvent<
 	Name extends string,
-> = CoreEventBase<Name, CoreEventKind.signal, CoreEventLevel, CoreEventPhase, CoreEventScope> & {
+> = CoreEventBase<Name, CoreEventKind.signal, CoreLevel, CoreEventPhase, CoreEventScope> & {
+	count: number;
 	id: string;
 	ts: number;
 	origin: CoreEventOrigin;
@@ -215,11 +199,13 @@ export type RuntimeCoreSignalEvent<
  */
 export type RuntimeCoreMessageEvent<
 	Name extends string,
-> = CoreEventBase<Name, CoreEventKind.message, CoreEventLevel, CoreEventPhase, CoreEventScope> & {
+> = CoreEventBase<Name, CoreEventKind.message, CoreLevel, CoreEventPhase, CoreEventScope> & {
+	count: number;
 	id: string;
 	ts: number;
 	origin: CoreEventOrigin;
 	dispatched: Partial<Record<string, true>>;
+	readonly message: string;
 	values?: Record<string, string>;
 	details?: never;
 };
@@ -247,14 +233,14 @@ export type LiveCoreEventsDict = {
 	index: {
 		byKind: Partial<Record<CoreEventKind, string[]>>;
 		byPhase: Partial<Record<CoreEventPhase, string[]>>;
-		byLevel: Partial<Record<CoreEventLevel, string[]>>;
+		byLevel: Partial<Record<CoreLevel, string[]>>;
 		byScope: Partial<Record<CoreEventScope, string[]>>;
 		byOrigin: Partial<Record<CoreEventOrigin, string[]>>;
 	};
 };
 
 export type RuntimeEventFilters<
-	TChannels extends CoreEventsChannelsShape
+	TChannels extends CoreChannelsShape
 > = {
 	kind?: keyof typeof CoreEventKindLabel | null;
 	phase?: keyof typeof CoreEventPhaseLabel | null;
@@ -262,12 +248,12 @@ export type RuntimeEventFilters<
 	/**
 	 * Exact level match.
 	 */
-	level?: keyof typeof CoreEventLevelLabel | null;
+	level?: keyof typeof CoreLevelLabel | null;
 
 	/**
 	 * Minimum accepted level.
 	 */
-	minLevel?: keyof typeof CoreEventLevelLabel | null;
+	minLevel?: keyof typeof CoreLevelLabel | null;
 
 	/**
 	 * Exact scope match.
@@ -282,7 +268,7 @@ export type RuntimeEventFilters<
 	origin?: keyof typeof CoreEventOriginLabel | null;
 	nameContains?: string | null;
 
-	channel?: keyof FinalEventsChannels<TChannels> & string | null;
+	channel?: keyof FinalChannels<TChannels> & string | null;
 	dispatched?: boolean | null;
 };
 /* -------------------------------------------------------------------------- */
@@ -306,7 +292,7 @@ export type EventKeysByKind<
  */
 export type EventKeysByLevel<
 	TEvents extends CoreEventsShape,
-	TLevel extends CoreEventLevel
+	TLevel extends CoreLevel
 > = keyof {
 	[K in keyof TEvents as
 	TEvents[K]["level"] extends TLevel ? K : never
@@ -331,7 +317,7 @@ export type EventKeysByPhase<
 export type EventKeysByKindAndLevel<
 	TEvents extends CoreEventsShape,
 	TKind extends CoreEventKind,
-	TLevel extends CoreEventLevel
+	TLevel extends CoreLevel
 > = keyof {
 	[K in keyof TEvents as
 	TEvents[K]["kind"] extends TKind
@@ -359,13 +345,13 @@ export type MessageEventKeys<TEvents extends CoreEventsShape> =
  * Convenience alias for all `error` level keys.
  */
 export type ErrorEventKeys<TEvents extends CoreEventsShape> =
-	EventKeysByLevel<TEvents, CoreEventLevel.error>;
+	EventKeysByLevel<TEvents, CoreLevel.error>;
 
 /**
  * Convenience alias for all `fatal` level keys.
  */
 export type FatalEventKeys<TEvents extends CoreEventsShape> =
-	EventKeysByLevel<TEvents, CoreEventLevel.fatal>;
+	EventKeysByLevel<TEvents, CoreLevel.fatal>;
 
 /**
  * Terminal signal keys (`error` or `fatal`).
@@ -374,7 +360,7 @@ export type TerminalSignalKeys<TEvents extends CoreEventsShape> =
 	EventKeysByKindAndLevel<
 		TEvents,
 		CoreEventKind.signal,
-		CoreEventLevel.error | CoreEventLevel.fatal
+		CoreLevel.error | CoreLevel.fatal
 	>;
 
 /**
@@ -384,7 +370,7 @@ export type TerminalMessageKeys<TEvents extends CoreEventsShape> =
 	EventKeysByKindAndLevel<
 		TEvents,
 		CoreEventKind.message,
-		CoreEventLevel.error | CoreEventLevel.fatal
+		CoreLevel.error | CoreLevel.fatal
 	>;
 
 /**
@@ -393,7 +379,7 @@ export type TerminalMessageKeys<TEvents extends CoreEventsShape> =
 export type TerminalEventKeys<TEvents extends CoreEventsShape> =
 	EventKeysByLevel<
 		TEvents,
-		CoreEventLevel.error | CoreEventLevel.fatal
+		CoreLevel.error | CoreLevel.fatal
 	>;
 
 /* -------------------------------------------------------------------------- */
@@ -455,15 +441,15 @@ export type EventFlowListener = {
 
 export type EventOutputListenerContext<
 	TEvents extends CoreEventsShape,
-	TChannels extends CoreEventsChannelsShape,
+	TChannels extends CoreChannelsShape,
 	TStages extends CoreStagesShape,
 	TGlobals extends CoreGlobalsShape,
 	TModules extends CoreModulesShape,
-	TTranslations extends CoreTranslationsShape,
+	TTexts extends CoreTextsShape,
 	TApp extends RuntimeAppShape
 
 > = {
-	translate: I18nTrMethod<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp>
+	translate: I18nTrMethod<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>
 }
 
 /**
@@ -474,20 +460,20 @@ export type EventOutputListenerContext<
  */
 export type EventOutputListener<
 	TEvents extends CoreEventsShape,
-	TChannels extends CoreEventsChannelsShape,
+	TChannels extends CoreChannelsShape,
 	TStages extends CoreStagesShape,
 	TGlobals extends CoreGlobalsShape,
 	TModules extends CoreModulesShape,
-	TTranslations extends CoreTranslationsShape,
+	TTexts extends CoreTextsShape,
 	TApp extends RuntimeAppShape
 
 > = {
 	handler: (
 		event: RuntimeCoreEvent<string>,
-		ctx: EventOutputListenerContext<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp>
+		ctx: EventOutputListenerContext<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>
 	) => Promise<string | undefined> | string | undefined;
-	channel?: keyof FinalEventsChannels<TChannels> & string;
-	level?: CoreEventLevel;
+	channel?: keyof FinalChannels<TChannels> & string;
+	level?: CoreLevel;
 	scope?: CoreEventScope;
 };
 
@@ -505,11 +491,11 @@ export type EventOutputResult =
  */
 export type EventListener<
 	TEvents extends CoreEventsShape = {},
-	TChannels extends CoreEventsChannelsShape = {},
+	TChannels extends CoreChannelsShape = {},
 	TStages extends CoreStagesShape = {},
 	TGlobals extends CoreGlobalsShape = {},
 	TModules extends CoreModulesShape = {},
-	TTranslations extends CoreTranslationsShape = {},
+	TTexts extends CoreTextsShape = {},
 	TApp extends RuntimeAppShape = {}
 
-> = EventFlowListener | EventOutputListener<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp>
+> = EventFlowListener | EventOutputListener<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>
