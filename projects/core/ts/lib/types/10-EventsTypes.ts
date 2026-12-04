@@ -43,17 +43,11 @@ export enum CoreEventOrigin {
 	app
 }
 
-export enum CoreEventReplayPolicy {
-	none,
-	missing,
-	full
-}
 
 export type EventKindRecords = Record<string, CoreEventKind>;
 export type EventPhaseRecords = Record<string, CoreEventPhase>;
 export type EventScopeRecords = Record<string, CoreEventScope>;
 export type EventOriginRecords = Record<string, CoreEventOrigin>;
-export type EventReplayPolicyRecords = Record<string, CoreEventReplayPolicy>;
 
 /**
  * String-to-enum lookup for event kinds.
@@ -90,11 +84,6 @@ export const CoreEventOriginLabel = {
 	app: CoreEventOrigin.app
 } as const satisfies EventOriginRecords;
 
-export const CoreEventReplayPolicyLabel = {
-	none: CoreEventReplayPolicy.none,
-	missing: CoreEventReplayPolicy.missing,
-	full: CoreEventReplayPolicy.full
-} as const satisfies EventReplayPolicyRecords;
 
 /* -------------------------------------------------------------------------- */
 /* Declarative events                                                         */
@@ -437,4 +426,3 @@ export type EventFlowListener = {
 	handler: (event: RuntimeCoreEvent<string>) => Promise<void> | void;
 	channel?: never;
 };
-

@@ -116,15 +116,20 @@ export type CoreTextI18nKey<
 // STAGE DECLARATIVE KEYS
 // -----------------------------------------------------
 
+// -----------------------------------------------------
+// STAGE DECLARATIVE KEYS
+// -----------------------------------------------------
+
 type StageOptionsI18nKeys<
-	TStages extends CoreStagesShape,
+	TStage,
+	TStageName extends string,
 > =
-	FinalStages<TStages> extends {
+	TStage extends {
 		readonly options: infer TOptions;
 	}
 	? OptionsI18nKeys<
 		TOptions,
-		"stages.options"
+		`stages.${TStageName}.options`
 	>
 	: never;
 
@@ -133,8 +138,14 @@ type StageOptionsI18nKeys<
  */
 export type CoreStageI18nKey<
 	TStages extends CoreStagesShape,
-> =
-	StageOptionsI18nKeys<TStages>;
+> = {
+	[S in StringKeyOf<FinalStages<TStages>>]:
+	StageOptionsI18nKeys<
+		FinalStages<TStages>[S],
+		S
+	>;
+}[StringKeyOf<FinalStages<TStages>>];
+
 
 
 // -----------------------------------------------------
@@ -169,11 +180,12 @@ type CLIFlagsI18nKeys<
 
 type GlobalI18nKeys<
 	TGlobal,
+	TGroupName extends string,
 	TGlobalName extends string,
 > =
 	| DescriptionI18nKey<
 		TGlobal,
-		`globals.${TGlobalName}`
+		`globals.${TGroupName}.${TGlobalName}`
 	>
 	| (
 		TGlobal extends {
@@ -181,24 +193,36 @@ type GlobalI18nKeys<
 		}
 		? CLIFlagsI18nKeys<
 			TFlags,
-			`globals.${TGlobalName}.cli`
+			`globals.${TGroupName}.${TGlobalName}.cli`
 		>
 		: never
 	);
+
+type GlobalGroupI18nKeys<
+	TGroup,
+	TGroupName extends string,
+> = {
+	[K in StringKeyOf<TGroup>]:
+	GlobalI18nKeys<
+		TGroup[K],
+		TGroupName,
+		K
+	>;
+}[StringKeyOf<TGroup>];
 
 /**
  * Core-owned global declaration keys.
  *
  * This includes both the option description and every explicitly declared
- * CLI-flag description.
+ * CLI-flag description within each global group.
  */
 export type CoreGlobalI18nKey<
 	TGlobals extends CoreGlobalsShape,
 > = {
-	[K in StringKeyOf<FinalGlobals<TGlobals>>]:
-	GlobalI18nKeys<
-		FinalGlobals<TGlobals>[K],
-		K
+	[G in StringKeyOf<FinalGlobals<TGlobals>>]:
+	GlobalGroupI18nKeys<
+		FinalGlobals<TGlobals>[G],
+		G
 	>;
 }[StringKeyOf<FinalGlobals<TGlobals>>];
 

@@ -8,7 +8,6 @@
 // - Unknown engines result in a fatal error
 // - Runner is resolved from ModulesManager and injected into the engine
 
-// TODO: V0.x — Refactor into EngineManager to align with core architecture (Managers pattern)
 // TODO: V2.0 — Make engines fully generic with global core shape
 
 import {

@@ -152,8 +152,7 @@ export class I18nHelpers {
 		return text.replace(
 			I18nHelpers._PLACEHOLDER_PATTERN,
 			(_match, key) => {
-
-				if (key in values) {
+				if (Object.hasOwn(values, key)) {
 					return values[key]!;
 				}
 

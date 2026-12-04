@@ -2,7 +2,6 @@ import { FinalChannels, FinalEvents } from "@data";
 import {
 	CoreLevel,
 	CoreLevelLabel,
-	CoreEventReplayPolicyLabel,
 	CoreEventScope,
 	CoreEventScopeLabel,
 	CoreEventsShape,
@@ -100,6 +99,22 @@ export type RegisterOutputListenerOptions<
 	events?: OutputEventSelection<TEvents> | undefined;
 };
 
+// -----------------------------------------------------
+// Event Replay Options
+// -----------------------------------------------------
+export enum CoreEventReplayPolicy {
+	none,
+	missing,
+	full
+}
+
+export type EventReplayPolicyRecords = Record<string, CoreEventReplayPolicy>;
+
+export const CoreEventReplayPolicyLabel = {
+	none: CoreEventReplayPolicy.none,
+	missing: CoreEventReplayPolicy.missing,
+	full: CoreEventReplayPolicy.full
+} as const satisfies EventReplayPolicyRecords;
 // -----------------------------------------------------
 // TOOLS API OPTIONS
 // -----------------------------------------------------
