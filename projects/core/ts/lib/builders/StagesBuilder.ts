@@ -142,6 +142,7 @@ export function buildStages<TCustomStages extends CoreStagesShape = {}>(
 			 */
 			validatedBuiltins[stageName] = {
 				file: builtin.file,
+				localesDir: builtin.localesDir,
 				options: {
 					...builtin.options,
 					...customStage.options

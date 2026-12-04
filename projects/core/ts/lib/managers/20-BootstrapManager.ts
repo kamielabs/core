@@ -3,8 +3,8 @@ import { BootstrapManagerContext } from "@contexts";
 import {
 	CoreEventsShape,
 	RuntimeCoreFacts,
-	CoreTranslationsShape,
-	CoreEventsChannelsShape,
+	CoreTextsShape,
+	CoreChannelsShape,
 	CoreStagesShape,
 	CoreGlobalsShape,
 	CoreModulesShape,
@@ -43,32 +43,32 @@ import {
  */
 export class BootstrapManager<
 	TEvents extends CoreEventsShape,
-	TChannels extends CoreEventsChannelsShape,
+	TChannels extends CoreChannelsShape,
 	TStages extends CoreStagesShape,
 	TGlobals extends CoreGlobalsShape,
 	TModules extends CoreModulesShape,
-	TTranslations extends CoreTranslationsShape,
+	TTexts extends CoreTextsShape,
 	TApp extends RuntimeAppShape
 > {
 
-	private _ctx: BootstrapManagerContext<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp>;
+	private _ctx: BootstrapManagerContext<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>;
 	private _resolved?: RuntimeCoreFacts
 
-	private constructor(ctx: BootstrapManagerContext<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp>) {
+	private constructor(ctx: BootstrapManagerContext<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>) {
 		this._ctx = ctx;
 	}
 
 	public static create<
 		TEvents extends CoreEventsShape,
-		TChannels extends CoreEventsChannelsShape,
+		TChannels extends CoreChannelsShape,
 		TStages extends CoreStagesShape,
 		TGlobals extends CoreGlobalsShape,
 		TModules extends CoreModulesShape,
-		TTranslations extends CoreTranslationsShape,
+		TTexts extends CoreTextsShape,
 		TApp extends RuntimeAppShape
 	>(
-		ctx: BootstrapManagerContext<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp>
-	): BootstrapManager<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp> {
+		ctx: BootstrapManagerContext<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>
+	): BootstrapManager<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp> {
 		return new BootstrapManager(ctx);
 	}
 

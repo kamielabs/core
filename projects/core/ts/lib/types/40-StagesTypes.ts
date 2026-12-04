@@ -35,6 +35,7 @@ export type StageOptions = Record<string, StageOption>;
  */
 export type StageShape = {
 	file?: string;
+	localesDir?: string;
 	options: StageOptions;
 };
 
@@ -155,6 +156,11 @@ export type RuntimeStageFacts = {
 	 */
 	file: string;
 
+	/**
+	 * Optional locales directory configured for the active stage.
+	 * I18n only uses it when an external process locale is requested.
+	 */
+	localesDir?: string;
 	/**
 	 * Final resolved stage options.
 	 *

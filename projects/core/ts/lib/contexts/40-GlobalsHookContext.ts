@@ -9,15 +9,16 @@
 // - Runtime data is read-only and reflects resolved state
 
 import {
-	GlobalsManager
+	GlobalsManager,
+	I18nManager
 } from "@managers";
 import {
-	CoreEventsChannelsShape,
+	CoreChannelsShape,
 	CoreEventsShape,
 	CoreGlobalsShape,
 	CoreModulesShape,
 	CoreStagesShape,
-	CoreTranslationsShape,
+	CoreTextsShape,
 	ExtractGlobals,
 	RuntimeAppShape,
 	RuntimeCoreFacts,
@@ -38,7 +39,9 @@ import {
 	MessageWarnHookMethod,
 	MessageThrowHookMethod,
 	ResolvePathHelperMethod,
-	GetFilteredEventsMethod
+	GetFilteredEventsMethod,
+	UnsetOutputListenerMethod,
+	ResetOutputListenersMethod
 } from "@contexts";
 
 /**
@@ -50,13 +53,13 @@ import {
  */
 export type GlobalsHookMethod<
 	TEvents extends CoreEventsShape,
-	TChannels extends CoreEventsChannelsShape,
+	TChannels extends CoreChannelsShape,
 	TStages extends CoreStagesShape,
 	TGlobals extends CoreGlobalsShape,
 	TModules extends CoreModulesShape,
-	TTranslations extends CoreTranslationsShape,
+	TTexts extends CoreTextsShape,
 	TApp extends RuntimeAppShape
-> = GlobalsManager<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp>["customHook"]
+> = GlobalsManager<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>["customHook"]
 
 /**
  * RuntimeGlobalsContext
@@ -96,11 +99,11 @@ export type RuntimeGlobalsContext<TApp extends RuntimeAppShape> = {
  */
 export type ToolsGlobalsContext<
 	TEvents extends CoreEventsShape,
-	TChannels extends CoreEventsChannelsShape,
+	TChannels extends CoreChannelsShape,
 	TStages extends CoreStagesShape,
 	TGlobals extends CoreGlobalsShape,
 	TModules extends CoreModulesShape,
-	TTranslations extends CoreTranslationsShape,
+	TTexts extends CoreTextsShape,
 	TApp extends RuntimeAppShape
 > = {
 
@@ -108,21 +111,21 @@ export type ToolsGlobalsContext<
 	 * Emit a signal event.
 	 */
 	signal: {
-		trace: SignalTraceHookMethod<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp>;
-		debug: SignalDebugHookMethod<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp>;
-		info: SignalInfoHookMethod<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp>;
-		warn: SignalWarnHookMethod<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp>;
-		throw: SignalThrowHookMethod<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp>;
+		trace: SignalTraceHookMethod<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>;
+		debug: SignalDebugHookMethod<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>;
+		info: SignalInfoHookMethod<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>;
+		warn: SignalWarnHookMethod<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>;
+		throw: SignalThrowHookMethod<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>;
 	};
 	/**
 	 * Emit a user-facing message.
 	 */
 	message: {
-		trace: MessageTraceHookMethod<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp>;
-		debug: MessageDebugHookMethod<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp>;
-		info: MessageInfoHookMethod<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp>;
-		warn: MessageWarnHookMethod<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp>;
-		throw: MessageThrowHookMethod<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp>;
+		trace: MessageTraceHookMethod<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>;
+		debug: MessageDebugHookMethod<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>;
+		info: MessageInfoHookMethod<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>;
+		warn: MessageWarnHookMethod<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>;
+		throw: MessageThrowHookMethod<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>;
 	};
 	/**
 	 * Register an output listener.
@@ -132,12 +135,19 @@ export type ToolsGlobalsContext<
 	 * - Registers passive output listeners only, never flow listeners
 	 */
 	events: {
-		get: GetFilteredEventsMethod<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp>;
-		addListener: SetOutputListenerMethod<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp>;
+		get: GetFilteredEventsMethod<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>;
+	};
+	outputs: {
+		set: SetOutputListenerMethod<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>;
+		unset: UnsetOutputListenerMethod<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>;
+		reset: ResetOutputListenersMethod<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>;
 	};
 	paths: {
 		resolve: ResolvePathHelperMethod;
-	}
+	};
+	i18n: {
+		text: I18nManager<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>["trText"];
+	};
 }
 
 /**
@@ -153,11 +163,11 @@ export type ToolsGlobalsContext<
  */
 export type GlobalsHookContext<
 	TEvents extends CoreEventsShape,
-	TChannels extends CoreEventsChannelsShape,
+	TChannels extends CoreChannelsShape,
 	TStages extends CoreStagesShape,
 	TGlobals extends CoreGlobalsShape,
 	TModules extends CoreModulesShape,
-	TTranslations extends CoreTranslationsShape,
+	TTexts extends CoreTextsShape,
 	TApp extends RuntimeAppShape,
 	TGlobalOptions = ExtractGlobals<TGlobals>
 > = {
@@ -174,12 +184,12 @@ export type GlobalsHookContext<
 	/**
 	 * Controlled tools for side-effects.
 	 */
-	tools: ToolsGlobalsContext<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp>;
+	tools: ToolsGlobalsContext<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>;
 
 	/**
 	 * Full system snapshot.
 	 */
-	snapshot: SnapshotFullContext<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations>;
+	snapshot: SnapshotFullContext<TEvents, TChannels, TStages, TGlobals, TModules>;
 };
 
 /**
@@ -200,11 +210,11 @@ export type GlobalsHookContext<
  */
 export type GlobalsHook<
 	TEvents extends CoreEventsShape,
-	TChannels extends CoreEventsChannelsShape,
+	TChannels extends CoreChannelsShape,
 	TStages extends CoreStagesShape,
 	TGlobals extends CoreGlobalsShape,
 	TModules extends CoreModulesShape,
-	TTranslations extends CoreTranslationsShape,
+	TTexts extends CoreTextsShape,
 	TApp extends RuntimeAppShape,
 	TGlobalOtions = ExtractGlobals<TGlobals>
 > = (
@@ -214,7 +224,7 @@ export type GlobalsHook<
 		TStages,
 		TGlobals,
 		TModules,
-		TTranslations,
+		TTexts,
 		TApp,
 		TGlobalOtions
 	>

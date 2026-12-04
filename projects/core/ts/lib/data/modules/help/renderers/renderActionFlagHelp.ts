@@ -1,7 +1,8 @@
 import { Snapshot } from "@data/modules/help";
 import { renderFlag, renderSections } from "@data/modules/help/shared";
+import { helpActionPath, type HelpDescription } from "../shared/helpDescriptions";
 
-export function renderActionFlagHelp(snapshot: Snapshot, moduleName: string, actionName: string, flagName: string) {
+export function renderActionFlagHelp(snapshot: Snapshot, moduleName: string, actionName: string, flagName: string, describe: HelpDescription) {
 
 	const actionLabel = actionName === "__defaultAction__" ? "Default" : actionName;
 	const action = snapshot.modules.actionIndex.byModule[moduleName]!.byName[actionName]!;
@@ -10,7 +11,9 @@ export function renderActionFlagHelp(snapshot: Snapshot, moduleName: string, act
 
 	let flagHead = `Action Flag Help: ${flagName}`
 	flagHead += `\nAction: ${actionLabel} (Module:${moduleName})`
-	if (flag.description) flagHead += `\nDescription: ${flag.description}`;
+	const actionPath = helpActionPath(moduleName, actionName, snapshot.modules.moduleIndex.byName[moduleName]!);
+	const description = describe(`${actionPath}.options.${flagName}`, flag);
+	if (description) flagHead += `\nDescription: ${description}`;
 
 	const flagOutput = renderFlag(flag);
 	console.log(renderSections([flagHead, flagOutput]));

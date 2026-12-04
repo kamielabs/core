@@ -3,12 +3,12 @@
 // - setCwd() is exposed in hook context but not yet implemented
 // - Must provide controlled mutation via RuntimeService (no direct state mutation)
 import {
-	CoreEventsChannelsShape,
+	CoreChannelsShape,
 	CoreEventsShape,
 	CoreGlobalsShape,
 	CoreModulesShape,
 	CoreStagesShape,
-	CoreTranslationsShape,
+	CoreTextsShape,
 	ParsedOptionValue,
 	RuntimeAppShape,
 	RuntimeCoreFacts,
@@ -38,11 +38,11 @@ import { StagesManager } from "@managers";
  */
 export type ToolsStageContext<
 	TEvents extends CoreEventsShape,
-	TChannels extends CoreEventsChannelsShape,
+	TChannels extends CoreChannelsShape,
 	TStages extends CoreStagesShape,
 	TGlobals extends CoreGlobalsShape,
 	TModules extends CoreModulesShape,
-	TTranslations extends CoreTranslationsShape,
+	TTexts extends CoreTextsShape,
 	TApp extends RuntimeAppShape
 > = {
 	/**
@@ -54,14 +54,14 @@ export type ToolsStageContext<
 	 * - terminal errors (depending on event level)
 	 */
 	signal: {
-		trace: SignalTraceHookMethod<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp>;
-		debug: SignalDebugHookMethod<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp>;
-		info: SignalInfoHookMethod<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp>;
-		warn: SignalWarnHookMethod<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp>;
-		throw: SignalThrowHookMethod<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp>;
+		trace: SignalTraceHookMethod<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>;
+		debug: SignalDebugHookMethod<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>;
+		info: SignalInfoHookMethod<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>;
+		warn: SignalWarnHookMethod<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>;
+		throw: SignalThrowHookMethod<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>;
 	};
 	events: {
-		get: GetFilteredEventsMethod<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp>;
+		get: GetFilteredEventsMethod<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>;
 	};
 	paths: {
 		resolve: ResolvePathHelperMethod;
@@ -103,11 +103,11 @@ export type RuntimeStageContext<TApp extends RuntimeAppShape> = {
  */
 export type StageHookContext<
 	TEvents extends CoreEventsShape,
-	TChannels extends CoreEventsChannelsShape,
+	TChannels extends CoreChannelsShape,
 	TStages extends CoreStagesShape,
 	TGlobals extends CoreGlobalsShape,
 	TModules extends CoreModulesShape,
-	TTranslations extends CoreTranslationsShape,
+	TTexts extends CoreTextsShape,
 	TApp extends RuntimeAppShape,
 	TOptions = Record<string, ParsedOptionValue>
 > = {
@@ -122,7 +122,7 @@ export type StageHookContext<
 	/**
 	 * Controlled tools for emitting events and performing side-effects
 	 */
-	tools: ToolsStageContext<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp>;
+	tools: ToolsStageContext<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>;
 
 	/**
 	 * Runtime facts (read-only)
@@ -137,7 +137,7 @@ export type StageHookContext<
 	 * - debug
 	 * - cross-manager awareness
 	 */
-	snapshot: SnapshotFullContext<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations>;
+	snapshot: SnapshotFullContext<TEvents, TChannels, TStages, TGlobals, TModules>;
 };
 
 /**
@@ -155,11 +155,11 @@ export type StageHookContext<
  */
 export type StageHook<
 	TEvents extends CoreEventsShape,
-	TChannels extends CoreEventsChannelsShape,
+	TChannels extends CoreChannelsShape,
 	TStages extends CoreStagesShape,
 	TGlobals extends CoreGlobalsShape,
 	TModules extends CoreModulesShape,
-	TTranslations extends CoreTranslationsShape,
+	TTexts extends CoreTextsShape,
 	TApp extends RuntimeAppShape,
 	TOptions = Record<string, ParsedOptionValue>
 > = (
@@ -169,7 +169,7 @@ export type StageHook<
 		TStages,
 		TGlobals,
 		TModules,
-		TTranslations,
+		TTexts,
 		TApp,
 		TOptions
 	>
@@ -188,11 +188,11 @@ export type StageHook<
  */
 export type StagesDefaultHookMethod<
 	TEvents extends CoreEventsShape,
-	TChannels extends CoreEventsChannelsShape,
+	TChannels extends CoreChannelsShape,
 	TStages extends CoreStagesShape,
 	TGlobals extends CoreGlobalsShape,
 	TModules extends CoreModulesShape,
-	TTranslations extends CoreTranslationsShape,
+	TTexts extends CoreTextsShape,
 	TApp extends RuntimeAppShape
 > =
 	StagesManager<
@@ -201,7 +201,7 @@ export type StagesDefaultHookMethod<
 		TStages,
 		TGlobals,
 		TModules,
-		TTranslations,
+		TTexts,
 		TApp
 	>["overrideDefaultStage"];
 
@@ -214,11 +214,11 @@ export type StagesDefaultHookMethod<
  */
 export type StagesBuiltinHookMethod<
 	TEvents extends CoreEventsShape,
-	TChannels extends CoreEventsChannelsShape,
+	TChannels extends CoreChannelsShape,
 	TStages extends CoreStagesShape,
 	TGlobals extends CoreGlobalsShape,
 	TModules extends CoreModulesShape,
-	TTranslations extends CoreTranslationsShape,
+	TTexts extends CoreTextsShape,
 	TApp extends RuntimeAppShape
 > =
 	StagesManager<
@@ -227,7 +227,7 @@ export type StagesBuiltinHookMethod<
 		TStages,
 		TGlobals,
 		TModules,
-		TTranslations,
+		TTexts,
 		TApp
 	>["registerBuiltinStageHook"];
 
@@ -240,11 +240,11 @@ export type StagesBuiltinHookMethod<
  */
 export type StagesCustomHookMethod<
 	TEvents extends CoreEventsShape,
-	TChannels extends CoreEventsChannelsShape,
+	TChannels extends CoreChannelsShape,
 	TStages extends CoreStagesShape,
 	TGlobals extends CoreGlobalsShape,
 	TModules extends CoreModulesShape,
-	TTranslations extends CoreTranslationsShape,
+	TTexts extends CoreTextsShape,
 	TApp extends RuntimeAppShape
 > =
 	StagesManager<
@@ -253,6 +253,6 @@ export type StagesCustomHookMethod<
 		TStages,
 		TGlobals,
 		TModules,
-		TTranslations,
+		TTexts,
 		TApp
 	>["registerCustomStageHook"];

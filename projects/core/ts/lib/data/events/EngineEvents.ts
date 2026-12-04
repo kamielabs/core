@@ -1,6 +1,6 @@
 import {
 	CoreEventKind,
-	CoreEventLevel,
+	CoreLevel,
 	CoreEventPhase,
 	CoreEventScope,
 	CoreEventsShape
@@ -18,14 +18,14 @@ export const BUILTIN_ENGINE_EVENTS = {
 	// INIT/DICTS FATAL ERRORS
 	engineUnknown: {
 		name: 'core.engine.unknown',
-		level: CoreEventLevel.fatal,
+		level: CoreLevel.fatal,
 		kind: CoreEventKind.signal,
 		phase: CoreEventPhase.runtime,
 		scope: CoreEventScope.app
 	},
 	engineUnknownRunner: {
 		name: 'core.engine.unknown.runner',
-		level: CoreEventLevel.fatal,
+		level: CoreLevel.fatal,
 		kind: CoreEventKind.signal,
 		phase: CoreEventPhase.runtime,
 		scope: CoreEventScope.app

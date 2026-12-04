@@ -1,5 +1,5 @@
 import { CLI } from "@kamie-oss/core";
-import { CLIOptions, CoreEventsChannelsShape, CoreEventsShape, CoreGlobalsShape, CoreModulesShape, CoreStagesShape, CoreTranslationsShape, RuntimeAppShape } from "@types";
+import { CLIOptions, CoreChannelsShape, CoreEventsShape, CoreGlobalsShape, CoreModulesShape, CoreStagesShape, CoreTextsShape, RuntimeAppShape } from "@types";
 
 export type RuntimeTest<TSetup = unknown> = {
 	name: string;
@@ -17,11 +17,11 @@ export type RuntimeTest<TSetup = unknown> = {
 
 export type RuntimeTestSuite<
 	TEvents extends CoreEventsShape,
-	TChannels extends CoreEventsChannelsShape,
+	TChannels extends CoreChannelsShape,
 	TStages extends CoreStagesShape,
 	TGlobals extends CoreGlobalsShape,
 	TModules extends CoreModulesShape,
-	TTranslations extends CoreTranslationsShape,
+	TTexts extends CoreTextsShape,
 	TApp extends RuntimeAppShape,
 	TSetup = unknown
 > = {
@@ -33,7 +33,7 @@ export type RuntimeTestSuite<
 		TStages,
 		TGlobals,
 		TModules,
-		TTranslations,
+		TTexts,
 		TApp
 	>;
 
@@ -44,7 +44,7 @@ export type RuntimeTestSuite<
 			TStages,
 			TGlobals,
 			TModules,
-			TTranslations,
+			TTexts,
 			TApp
 		>
 	) => TSetup;

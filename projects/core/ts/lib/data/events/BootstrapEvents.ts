@@ -1,6 +1,6 @@
 import {
 	CoreEventKind,
-	CoreEventLevel,
+	CoreLevel,
 	CoreEventPhase,
 	CoreEventScope,
 	CoreEventsShape
@@ -15,14 +15,14 @@ export const BUILTIN_BOOTSTRAP_EVENTS = {
 	// INIT/DICTS FATAL ERRORS
 	bootstrapAlreadyResolved: {
 		name: 'core.bootstrap.already.resolved',
-		level: CoreEventLevel.fatal,
+		level: CoreLevel.fatal,
 		kind: CoreEventKind.signal,
 		phase: CoreEventPhase.bootstrap,
 		scope: CoreEventScope.app
 	},
 	bootstrapMissingResolved: {
 		name: 'core.bootstrap.missing.resolved',
-		level: CoreEventLevel.fatal,
+		level: CoreLevel.fatal,
 		kind: CoreEventKind.signal,
 		phase: CoreEventPhase.bootstrap,
 		scope: CoreEventScope.app
@@ -30,14 +30,14 @@ export const BUILTIN_BOOTSTRAP_EVENTS = {
 	// FLOW Signals
 	bootstrapInit: {
 		name: 'core.bootstrap.init',
-		level: CoreEventLevel.trace,
+		level: CoreLevel.trace,
 		kind: CoreEventKind.signal,
 		phase: CoreEventPhase.bootstrap,
 		scope: CoreEventScope.core
 	},
 	bootstrapReady: {
 		name: 'core.bootstrap.ready',
-		level: CoreEventLevel.trace,
+		level: CoreLevel.trace,
 		kind: CoreEventKind.signal,
 		phase: CoreEventPhase.bootstrap,
 		scope: CoreEventScope.core,

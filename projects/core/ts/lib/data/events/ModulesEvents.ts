@@ -1,6 +1,6 @@
 import {
 	CoreEventKind,
-	CoreEventLevel,
+	CoreLevel,
 	CoreEventPhase,
 	CoreEventScope,
 	CoreEventsShape
@@ -18,21 +18,21 @@ export const BUILTIN_MODULES_EVENTS = {
 	// INIT/DICTS FATAL ERRORS
 	modulesMissingDraft: {
 		name: 'core.modules.missing.draft',
-		level: CoreEventLevel.fatal,
+		level: CoreLevel.fatal,
 		kind: CoreEventKind.signal,
 		phase: CoreEventPhase.modules,
 		scope: CoreEventScope.app
 	},
 	modulesAlreadyResolved: {
 		name: 'core.modules.already.resolved',
-		level: CoreEventLevel.fatal,
+		level: CoreLevel.fatal,
 		kind: CoreEventKind.signal,
 		phase: CoreEventPhase.modules,
 		scope: CoreEventScope.app
 	},
 	modulesMissingResolved: {
 		name: 'core.modules.missing.resolved',
-		level: CoreEventLevel.fatal,
+		level: CoreLevel.fatal,
 		kind: CoreEventKind.signal,
 		phase: CoreEventPhase.modules,
 		scope: CoreEventScope.app
@@ -40,28 +40,28 @@ export const BUILTIN_MODULES_EVENTS = {
 	// Globals Indexes Fatal & Error (have to be signals)
 	modulesConflictModule: {
 		name: 'core.modules.conflict.module',
-		level: CoreEventLevel.fatal,
+		level: CoreLevel.fatal,
 		kind: CoreEventKind.signal,
 		phase: CoreEventPhase.modules,
 		scope: CoreEventScope.app
 	},
 	modulesConflictAction: {
 		name: 'core.modules.conflict.action',
-		level: CoreEventLevel.fatal,
+		level: CoreLevel.fatal,
 		kind: CoreEventKind.signal,
 		phase: CoreEventPhase.modules,
 		scope: CoreEventScope.app
 	},
 	moduleDuplicateFlag: {
 		name: 'core.module.duplicate.flag',
-		level: CoreEventLevel.fatal,
+		level: CoreLevel.fatal,
 		kind: CoreEventKind.signal,
 		phase: CoreEventPhase.modules,
 		scope: CoreEventScope.app
 	},
 	actionDuplicateFlag: {
 		name: 'core.action.duplicate.flag',
-		level: CoreEventLevel.fatal,
+		level: CoreLevel.fatal,
 		kind: CoreEventKind.signal,
 		phase: CoreEventPhase.modules,
 		scope: CoreEventScope.app
@@ -69,30 +69,34 @@ export const BUILTIN_MODULES_EVENTS = {
 	// FLOW messages
 	modulesInit: {
 		name: 'core.modules.init',
-		level: CoreEventLevel.trace,
+		level: CoreLevel.trace,
 		kind: CoreEventKind.message,
+		template: "Module Parsing Init",
 		phase: CoreEventPhase.modules,
 		scope: CoreEventScope.core
 	},
 	modulesHooking: {
 		name: 'core.modules.hooking',
-		level: CoreEventLevel.trace,
+		level: CoreLevel.trace,
 		kind: CoreEventKind.message,
+		template: "Module Flags Hooking",
 		phase: CoreEventPhase.modules,
 		scope: CoreEventScope.core
 	},
 	modulesReady: {
 		name: 'core.modules.ready',
-		level: CoreEventLevel.trace,
+		level: CoreLevel.trace,
 		kind: CoreEventKind.message,
+		template: "Module Parsing Ready",
 		phase: CoreEventPhase.modules,
 		scope: CoreEventScope.core,
 		trigger: true // Event Triggers are set up on runtime.init(for first flow event) and then ready phase
 	},
 	modulesMissingActionHook: {
 		name: 'core.modules.missing.action.hook',
-		level: CoreEventLevel.fatal,
+		level: CoreLevel.fatal,
 		kind: CoreEventKind.message,
+		template: "hook for module/action {module}/{action} doesn't exit",
 		phase: CoreEventPhase.modules,
 		scope: CoreEventScope.core
 	},

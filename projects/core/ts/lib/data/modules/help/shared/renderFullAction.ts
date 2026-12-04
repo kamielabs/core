@@ -1,16 +1,16 @@
 import { ActionInfos } from "@types";
 
-export function renderFullAction(name: string, action: ActionInfos, padding = 2): string {
+export function renderFullAction(name: string, action: ActionInfos, description: string | undefined, padding = 2): string {
 	const indent = " ".repeat(padding);
 	const indentCat = " ".repeat(padding * 2);
 	const indentFlag = " ".repeat(padding * 3);
 	const indentFlagDetails = " ".repeat(padding * 4);
 
 	let output = name === '' ? '' : `${indent}${name}`;
-	if (action.description) {
+	if (description) {
 		output += output !== '' ? '\n' : '';
 
-		output += `${indentCat}Description: ${action.description}`;
+		output += `${indentCat}Description: ${description}`;
 	}
 	if (action.options) {
 		output += output !== '' ? '\n' : '';

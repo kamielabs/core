@@ -1,4 +1,4 @@
-import { CoreEngineName, FinalEventsChannels, FinalGlobals, FinalModules, FinalStages, FinalTranslations } from "@data";
+import { CoreEngineName, FinalChannels, FinalGlobals, FinalModules, FinalStages, FinalTexts } from "@data";
 import {
 	CoreEventsShape,
 	CoreStagesShape,
@@ -6,13 +6,13 @@ import {
 	ParsedOptionValue,
 	RuntimeGlobalsFacts,
 	CoreModulesShape,
-	CoreTranslationsShape,
-	CoreEventLevelLabel,
+	CoreLevelLabel,
 	CoreMetaShape,
 	CoreEventsShapeDecl,
 	RuntimeAppShape,
 	CoreEventScopeLabel,
-	CoreEventsChannelsShape
+	CoreChannelsShape,
+	CoreTextsShape
 } from "@types";
 
 /**
@@ -36,7 +36,7 @@ export interface ParsedCliContextResult {
 }
 
 export type CoreConsoleSettings = {
-	level?: keyof typeof CoreEventLevelLabel;
+	level?: keyof typeof CoreLevelLabel;
 	scope?: keyof typeof CoreEventScopeLabel;
 	showScope?: boolean;
 	showOrigin?: boolean;
@@ -54,19 +54,19 @@ export type CLISettings = {
 
 export type CLIUserSettings<
 	TCustomEvents extends CoreEventsShape,
-	TCustomChannels extends CoreEventsChannelsShape,
+	TCustomChannels extends CoreChannelsShape,
 	TCustomStages extends CoreStagesShape,
 	TCustomGlobals extends CoreGlobalsShape,
 	TCustomModules extends CoreModulesShape,
-	TCustomTranslations extends CoreTranslationsShape,
+	TCustomTexts extends CoreTextsShape,
 	TCustomApp extends RuntimeAppShape
 > = {
 	meta?: Partial<CoreMetaShape["cli"]> | undefined;
 	settings?: CLISettings | undefined;
 	events: CoreEventsShapeDecl<TCustomEvents>;
-	channels: FinalEventsChannels<TCustomChannels>;
+	channels: FinalChannels<TCustomChannels>;
 	stages: FinalStages<TCustomStages>;
-	translations: FinalTranslations<TCustomTranslations>;
+	texts: FinalTexts<TCustomTexts>;
 	globals: FinalGlobals<TCustomGlobals>;
 	modules: FinalModules<TCustomModules>;
 	app?: TCustomApp;
@@ -74,11 +74,11 @@ export type CLIUserSettings<
 
 export type CLIOptions<
 	TCustomEvents extends CoreEventsShape = {},
-	TCustomChannels extends CoreEventsChannelsShape = {},
+	TCustomChannels extends CoreChannelsShape = {},
 	TCustomStages extends CoreStagesShape = {},
 	TCustomGlobals extends CoreGlobalsShape = {},
 	TCustomModules extends CoreModulesShape = {},
-	TCustomTranslations extends CoreTranslationsShape = {},
+	TCustomTexts extends CoreTextsShape = {},
 	TCustomApp extends RuntimeAppShape = {}
 > = {
 	meta?: Partial<CoreMetaShape["cli"]> | undefined;
@@ -86,7 +86,7 @@ export type CLIOptions<
 	events?: TCustomEvents;
 	channels?: TCustomChannels;
 	stages?: TCustomStages;
-	translations?: TCustomTranslations;
+	texts?: TCustomTexts;
 	globals?: TCustomGlobals;
 	modules?: TCustomModules;
 	app?: TCustomApp

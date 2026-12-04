@@ -28,11 +28,11 @@
 		"package": "pnpm check && pnpm pack"
 	},
 	"devDependencies": {
-		"@types/node": "^24.12.2",
+		"@types/node": "^24.13.3",
 		"tsup": "^8.5.1",
-		"tsx": "^4.21.0",
+		"tsx": "^4.23.12",
 		"typescript": "^5.9.3",
-		"vitest": "^4.1.4"
+		"vitest": "^4.1.10"
 	},
 	"dependencies": {
 		"ulid": "3.0.2"

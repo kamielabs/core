@@ -64,6 +64,11 @@ export class CoreError extends Error {
 			code: 'F00104',
 			source: 'Builders.buildChannels'
 		},
+		terminalEventDispatchFailed: {
+			name: 'CORE_EVENTS_TERMINAL_DISPATCH_FAILED',
+			code: 'F00105',
+			source: 'CLI.handleCoreError'
+		},
 		stageFileDuplicated: {
 			name: 'CORE_STAGE_FILE_DUPLICATE',
 			code: 'F00300',

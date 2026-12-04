@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 
 import type { RuntimeTestSuite } from "./types";
-import { CoreEventsChannelsShape, CoreEventsShape, CoreGlobalsShape, CoreModulesShape, CoreStagesShape, CoreTranslationsShape, RuntimeAppShape } from "@types";
+import { CoreChannelsShape, CoreEventsShape, CoreGlobalsShape, CoreModulesShape, CoreStagesShape, CoreTextsShape, RuntimeAppShape } from "@types";
 
 import {
 	captureOutput,
@@ -14,11 +14,11 @@ import {
 
 export function createRuntimeTests<
 	TEvents extends CoreEventsShape,
-	TChannels extends CoreEventsChannelsShape,
+	TChannels extends CoreChannelsShape,
 	TStages extends CoreStagesShape,
 	TGlobals extends CoreGlobalsShape,
 	TModules extends CoreModulesShape,
-	TTranslations extends CoreTranslationsShape,
+	TTexts extends CoreTextsShape,
 	TApp extends RuntimeAppShape,
 	TSetup = unknown
 >(
@@ -28,7 +28,7 @@ export function createRuntimeTests<
 		TStages,
 		TGlobals,
 		TModules,
-		TTranslations,
+		TTexts,
 		TApp,
 		TSetup
 	>

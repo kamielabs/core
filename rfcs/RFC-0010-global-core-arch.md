@@ -16,7 +16,7 @@ Tout le reste est extensible.
 
 ---
 
-# Hiérarchie
+## Hiérarchie
 
 ```txt
 Core Vanilla
@@ -33,7 +33,7 @@ Application (WSC, Bot, ...)
 
 ---
 
-# Core Vanilla
+## Core Vanilla
 
 Responsabilité unique :
 
@@ -53,7 +53,7 @@ Il fournit uniquement les mécanismes nécessaires à leur implémentation.
 
 ---
 
-# Feature Plugin
+## Feature Plugin
 
 Définition :
 
@@ -61,7 +61,7 @@ Définition :
 
 Exemples :
 
-```
+```text
 ConsolePlugin
 LoggerPlugin
 StatsPlugin
@@ -90,7 +90,7 @@ Autrement dit :
 
 ---
 
-# AddOn
+## AddOn
 
 Définition :
 
@@ -98,7 +98,7 @@ Définition :
 
 Exemples :
 
-```
+```text
 ConfigModule
 DoctorModule
 InitModule
@@ -123,7 +123,7 @@ Il utilise celles déjà présentes.
 
 ---
 
-# PluginManager
+## PluginManager
 
 Le PluginManager devient une brique du Core.
 
@@ -145,7 +145,7 @@ validate(...);
 
 ---
 
-## Chargement
+### Chargement
 
 Ordonnancement obligatoire :
 
@@ -189,11 +189,11 @@ Le code du développeur voit donc un Core déjà "augmenté".
 
 ---
 
-# Dépendances
+## Dépendances
 
 Autorisées :
 
-```
+```text
 Feature → Core
 
 AddOn → Core
@@ -203,7 +203,7 @@ AddOn → Feature(s)
 
 Interdites :
 
-```
+```text
 Feature → Feature
 
 AddOn → AddOn
@@ -215,7 +215,7 @@ On obtient naturellement un graphe acyclique.
 
 ---
 
-# Philosophie
+## Philosophie
 
 Le PluginManager ne repose sur aucune magie.
 
@@ -234,7 +234,7 @@ dependencies: [
 
 Au chargement :
 
-```
+```text
 PluginManager
 
 ↓
@@ -251,7 +251,7 @@ Erreur explicite.
 
 ---
 
-# Cycle d'évolution du Core
+## Cycle d'évolution du Core
 
 Je pense qu'on a aussi trouvé la méthode officielle d'évolution.
 
@@ -259,25 +259,25 @@ Je pense qu'on a aussi trouvé la méthode officielle d'évolution.
 
 Exemple :
 
-```
+```text
 WSC
 ```
 
 ↓
 
-2. L'implémentation est éprouvée.
+1. L'implémentation est éprouvée.
 
 ↓
 
-3. Les invariants apparaissent.
+1. Les invariants apparaissent.
 
 ↓
 
-4. On extrait.
+1. On extrait.
 
 ↓
 
-5. Cela devient :
+1. Cela devient :
 
 * un Feature Plugin ;
 * ou un AddOn.
@@ -288,13 +288,13 @@ Il évolue uniquement à partir de besoins validés.
 
 ---
 
-# Ce que ça implique pour la roadmap
+## Ce que ça implique pour la roadmap
 
 Je pense que tu as raison : on vient d'identifier le dernier gros chantier architectural du Core.
 
 Les étapes deviennent assez claires :
 
-```
+```text
 ✔ Runtime
 ✔ Hooks
 ✔ Tools
@@ -327,5 +327,3 @@ Une fois qu'il sera en place, tu n'auras plus besoin de te demander *"est-ce que
 * si elle ajoute une nouvelle capacité réutilisable → Feature Plugin ;
 * si elle assemble des capacités existantes pour fournir une fonctionnalité prête à l'emploi → AddOn ;
 * si elle répond à un besoin spécifique d'une application → métier.
-
-

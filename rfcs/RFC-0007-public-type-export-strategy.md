@@ -1,8 +1,32 @@
 # RFC-0007 Public Type Export Strategy
 
-## Status
+## Implementation Status
 
-Proposed
+**Status:** Implemented in v0.4-rc4
+**Confirmed milestone:** 20261204.1.v0.1-prep-rc.5
+
+The public type export strategy is implemented.
+
+The Core exposes its public TypeScript contracts through
+the dedicated `ts/publicTypes.ts` file, which is re-exported
+by the generated package entrypoint.
+
+The final implementation supports both:
+
+- type-only exports
+- runtime exports, including public enums
+
+The generated entrypoint architecture remains unchanged.
+
+Package declaration generation is operational, and
+TypeScript declarations are exposed through the package
+exports configuration.
+
+The public export inventory will continue to be maintained
+as part of API stabilization and future Core development.
+
+A final public API review and consumer validation through
+WSC are planned before the v0.1.0 release.
 
 ## Context
 
@@ -32,17 +56,17 @@ As a result, TypeScript cannot always generate valid declarations for consumers.
 
 ## Goals
 
-* Define a stable public TypeScript API.
-* Separate internal and public type contracts.
-* Keep the generated `index.ts` architecture unchanged.
-* Allow consumer projects to export and share typed Core instances.
-* Support advanced generic inference provided by `CLI.init()`.
+- Define a stable public TypeScript API.
+- Separate internal and public type contracts.
+- Keep the generated `index.ts` architecture unchanged.
+- Allow consumer projects to export and share typed Core instances.
+- Support advanced generic inference provided by `CLI.init()`.
 
 ## Non Goals
 
-* Export all internal Core types.
-* Expose implementation details of managers, services or providers.
-* Modify the generated index strategy.
+- Export all internal Core types.
+- Expose implementation details of managers, services or providers.
+- Modify the generated index strategy.
 
 ## Decision
 
@@ -66,26 +90,26 @@ export type * from "./publicTypes";
 
 A type should be exported if:
 
-* it appears in the public type signature of `CLI`
-* it appears in `CLI.init()`
-* it appears in `cli.run()`
-* it appears in `cli.hooks()`
-* it appears in public snapshots or public contracts
+- it appears in the public type signature of `CLI`
+- it appears in `CLI.init()`
+- it appears in `cli.run()`
+- it appears in `cli.hooks()`
+- it appears in public snapshots or public contracts
 
 A type should remain internal if:
 
-* it is implementation-specific
-* it is only consumed by internal services
-* it is only consumed by internal managers
+- it is implementation-specific
+- it is only consumed by internal services
+- it is only consumed by internal managers
 
 ## Initial Categories
 
-* Events
-* Runtime
-* Options
-* Modules
-* Snapshots
-* Configuration
+- Events
+- Runtime
+- Options
+- Modules
+- Snapshots
+- Configuration
 
 ## Migration Strategy
 
@@ -96,7 +120,7 @@ A type should remain internal if:
 
 ## Expected Benefits
 
-* Stable public TypeScript API.
-* Clear separation between internal and public contracts.
-* Better support for multi-file CLI definitions.
-* Foundation for future plugin architecture.
+- Stable public TypeScript API.
+- Clear separation between internal and public contracts.
+- Better support for multi-file CLI definitions.
+- Foundation for future plugin architecture.

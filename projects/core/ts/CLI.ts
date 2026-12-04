@@ -1,10 +1,10 @@
 import { ApiService, CoreConsoleService } from "@api";
 import {
 	buildEvents,
+	buildTexts,
 	buildStages,
 	buildGlobals,
 	buildModules,
-	buildTranslations,
 	buildChannels
 } from "@builders";
 import { Context } from "@contexts";
@@ -12,6 +12,7 @@ import { CoreEngine } from "@engines";
 import { CoreError, CoreEventError, CoreHelpers, ModulesHelpers, ParserHelpers } from "@helpers";
 import {
 	BootstrapManager,
+	ChannelsManager,
 	EventsManager,
 	GlobalsManager,
 	I18nManager,
@@ -33,15 +34,15 @@ import {
 } from "@services";
 import {
 	CLIOptions,
+	CLISettings,
+	CLIUserSettings,
 	CoreEventsShape,
+	CoreChannelsShape,
 	CoreStagesShape,
 	CoreGlobalsShape,
 	CoreModulesShape,
-	CLISettings,
-	CoreTranslationsShape,
-	CLIUserSettings,
 	RuntimeAppShape,
-	CoreEventsChannelsShape
+	CoreTextsShape,
 } from "@types";
 
 /**
@@ -115,11 +116,11 @@ import {
  */
 export class CLI<
 	const TEvents extends CoreEventsShape,
-	const TChannels extends CoreEventsChannelsShape,
+	const TChannels extends CoreChannelsShape,
 	const TStages extends CoreStagesShape,
 	const TGlobals extends CoreGlobalsShape,
 	const TModules extends CoreModulesShape,
-	const TTranslations extends CoreTranslationsShape,
+	const TTexts extends CoreTextsShape,
 	const TApp extends RuntimeAppShape
 > {
 
@@ -143,7 +144,7 @@ export class CLI<
 		helpers: { core: {} },
 		services: { snapshot: {}, tools: {}, runtime: {} },
 		api: { console: {}, devapi: {} }
-	} as Context<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp>;
+	} as Context<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>;
 
 	/**
 	 * Private constructor.
@@ -156,7 +157,7 @@ export class CLI<
 	 * - `EventsManager` is created immediately
 	 * - all other managers/services are only instantiated here and initialized later
 	 */
-	private constructor(options: CLIUserSettings<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp>) {
+	private constructor(options: CLIUserSettings<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>) {
 
 		// Basic CLI settings ovverriding
 		this._overrideSettings(options.settings);
@@ -169,8 +170,12 @@ export class CLI<
 		this._ctx.helpers.parser = ParserHelpers.create();
 		this._ctx.helpers.modules = ModulesHelpers.create();
 
+		// the channels are transverse to the core, it defines the output policies and capabilities
+		this._ctx.channels = ChannelsManager.create(this._ctx, options.channels);
+
 		// Eventually the real first class, the events, everything else is based on it
-		this._ctx.events = EventsManager.create(this._ctx, options.events, options.channels);
+		// this._ctx.events = EventsManager.create(this._ctx, options.events, options.channels);
+		this._ctx.events = EventsManager.create(this._ctx, options.events);
 
 		// Now Managers/Services car be instanciate
 		this._setupContext(options);
@@ -183,7 +188,7 @@ export class CLI<
 	 * At this stage components are only constructed, not fully initialized.
 	 * Their async `init()` methods are executed later by `_initContext()`.
 	 */
-	private _setupContext(options: CLIUserSettings<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp>) {
+	private _setupContext(options: CLIUserSettings<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>) {
 
 		// Start all APIs
 		this._ctx.api.console = CoreConsoleService.create(this._ctx);
@@ -201,7 +206,15 @@ export class CLI<
 		this._ctx.meta = MetaManager.create(this._ctx, options.meta);
 		this._ctx.bootstrap = BootstrapManager.create(this._ctx);
 		this._ctx.stages = StagesManager.create(this._ctx, options.stages);
-		this._ctx.i18n = I18nManager.create(this._ctx, options.translations);
+		this._ctx.i18n = I18nManager.create(
+			this._ctx,
+			options.events.list,
+			options.channels,
+			options.stages,
+			options.globals,
+			options.modules,
+			options.texts,
+		);
 		this._ctx.parser = ParserManager.create(this._ctx);
 		this._ctx.globals = GlobalsManager.create(this._ctx, options.globals);
 		this._ctx.modules = ModulesManager.create(this._ctx, options.modules);
@@ -287,22 +300,62 @@ export class CLI<
 	 *
 	 * @throws never
 	 */
-	private static handleCoreError(err: unknown, desc?: string): never {
+	private static handleCoreError(
+		err: unknown,
+		desc?: string
+	): never {
+
 		if (err instanceof CoreError) {
 			CoreError.panic(err.key, err.desc);
 		}
 
-		if (err instanceof CoreEventError) {
-			console.error(err.message);
-			process.exit(err.exitCode);
+		if (desc) {
+			console.error(desc);
 		}
 
-		if (desc) console.error(desc);
 		throw err;
-		// CoreError.panic("unknownError", desc);
-
 
 	}
+	private static async handleRuntimeError(
+		err: unknown,
+		desc?: string
+	): Promise<never> {
+
+		if (err instanceof CoreEventError) {
+
+			try {
+				await err.dispatch();
+			}
+			catch (dispatchError) {
+				CoreError.panic(
+					'terminalEventDispatchFailed',
+					`Event: ${err.message}\nCause: ${String(dispatchError)}`
+				);
+			}
+
+			process.exit(err.exitCode);
+
+		}
+
+		return CLI.handleCoreError(err, desc);
+
+	}
+	// private static handleCoreError(err: unknown, desc?: string): never {
+	// 	if (err instanceof CoreError) {
+	// 		CoreError.panic(err.key, err.desc);
+	// 	}
+	//
+	// 	if (err instanceof CoreEventError) {
+	// 		console.error(err.message);
+	// 		process.exit(err.exitCode);
+	// 	}
+	//
+	// 	if (desc) console.error(desc);
+	// 	throw err;
+	// 	// CoreError.panic("unknownError", desc);
+	//
+	//
+	// }
 
 	/**
 	 * Build the public CLI instance from declarative user options.
@@ -316,22 +369,22 @@ export class CLI<
 	 */
 	static init<
 		const TEvents extends CoreEventsShape,
-		const TChannels extends CoreEventsChannelsShape,
+		const TChannels extends CoreChannelsShape,
 		const TStages extends CoreStagesShape,
 		const TGlobals extends CoreGlobalsShape,
 		const TModules extends CoreModulesShape,
-		const TTranslations extends CoreTranslationsShape,
+		const TTexts extends CoreTextsShape,
 		TApp extends RuntimeAppShape
 	>(
-		options?: CLIOptions<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp>,
-	): CLI<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp> {
+		options?: CLIOptions<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>,
+	): CLI<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp> {
 
 		try {
 
 			const instance = new CLI({
 				meta: options?.meta,
 				settings: options?.settings,
-				translations: buildTranslations(options?.translations),
+				texts: buildTexts(options?.texts),
 				events: buildEvents(options?.events),
 				channels: buildChannels(options?.channels),
 				stages: buildStages(options?.stages),
@@ -352,7 +405,7 @@ export class CLI<
 	 *
 	 * @returns ApiService (readonly)
 	 */
-	public hooks(): Readonly<ApiService<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp>> {
+	public hooks(): Readonly<ApiService<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>> {
 		return this._ctx.api.devapi;
 	}
 
@@ -362,7 +415,7 @@ export class CLI<
 	 * This remains a low-level surface intended mostly for internal work and
 	 * advanced debugging; the stable developer-facing API is `hooks()`.
 	 */
-	public ctx(): Readonly<Context<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp>> {
+	public ctx(): Readonly<Context<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>> {
 		return this._ctx;
 	}
 
@@ -381,7 +434,7 @@ export class CLI<
 			await this._ctx.engine.run();
 		}
 		catch (err) {
-			CLI.handleCoreError(err);
+			await CLI.handleRuntimeError(err);
 		}
 	}
 }

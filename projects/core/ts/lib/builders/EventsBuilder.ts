@@ -15,7 +15,7 @@
 
 import { BUILTIN_EVENTS } from "@data";
 import { CoreError, CoreHelpers } from "@helpers";
-import { CoreEventKind, CoreEventPhase, CoreEventLevel, CoreEventsShape, CoreEventsShapeDecl } from "@types";
+import { CoreEventKind, CoreEventPhase, CoreLevel, CoreEventsShape, CoreEventsShapeDecl } from "@types";
 
 /**
  * buildEvents
@@ -84,7 +84,7 @@ export function buildEvents<TCustom extends CoreEventsShape = {}>(custom?: TCust
 			3: [],
 			4: [],
 			5: []
-		} as Record<CoreEventLevel, string[]>
+		} as Record<CoreLevel, string[]>
 	}
 	// 1. index builtins
 	for (const [key, evt] of Object.entries(BUILTIN_EVENTS) as [

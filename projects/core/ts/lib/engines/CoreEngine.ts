@@ -12,12 +12,12 @@
 // TODO: V2.0 — Make engines fully generic with global core shape
 
 import {
-	CoreEventsChannelsShape,
+	CoreChannelsShape,
 	CoreEventsShape,
 	CoreGlobalsShape,
 	CoreModulesShape,
 	CoreStagesShape,
-	CoreTranslationsShape,
+	CoreTextsShape,
 	RuntimeAppShape
 } from "@types";
 import { Context } from "@contexts";
@@ -64,20 +64,20 @@ import { FedEngine } from "./FedEngine";
  */
 export class CoreEngine<
 	TEvents extends CoreEventsShape,
-	TChannels extends CoreEventsChannelsShape,
+	TChannels extends CoreChannelsShape,
 	TStages extends CoreStagesShape,
 	TGlobals extends CoreGlobalsShape,
 	TModules extends CoreModulesShape,
-	TTranslations extends CoreTranslationsShape,
+	TTexts extends CoreTextsShape,
 	TApp extends RuntimeAppShape
 > {
 
-	private _ctx: Context<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp>;
+	private _ctx: Context<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>;
 	/**
 	 * Selected engine instance.
 	 */
-	private engine!: StandardEngine<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp>
-		| FedEngine<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp>;
+	private engine!: StandardEngine<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>
+		| FedEngine<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>;
 
 	/**
 	 * Execution runner resolved from ModulesManager.
@@ -87,21 +87,21 @@ export class CoreEngine<
 	 */
 	private runner!: () => Promise<void> | void;
 
-	private constructor(ctx: Context<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp>) {
+	private constructor(ctx: Context<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>) {
 		this._ctx = ctx;
 	}
 
 	public static create<
 		TEvents extends CoreEventsShape,
-		TChannels extends CoreEventsChannelsShape,
+		TChannels extends CoreChannelsShape,
 		TStages extends CoreStagesShape,
 		TGlobals extends CoreGlobalsShape,
 		TModules extends CoreModulesShape,
-		TTranslations extends CoreTranslationsShape,
+		TTexts extends CoreTextsShape,
 		TApp extends RuntimeAppShape
 	>(
-		ctx: Context<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp>,
-	): CoreEngine<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp> {
+		ctx: Context<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>,
+	): CoreEngine<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp> {
 		return new CoreEngine(ctx);
 	}
 

@@ -1,8 +1,9 @@
 import { Snapshot } from "@data/modules/help";
 import { renderFlagInline, renderFullAction, renderSections } from "@data/modules/help/shared";
 import { ModuleInfos } from "@types";
+import type { HelpDescription } from "../shared/helpDescriptions";
 
-export function renderFullHelp(snapshot: Snapshot, stageName: string) {
+export function renderFullHelp(snapshot: Snapshot, stageName: string, describe: HelpDescription) {
 
 
 	const sections: string[] = [];
@@ -24,7 +25,8 @@ export function renderFullHelp(snapshot: Snapshot, stageName: string) {
 		if (!firstOpt) stageOutput += "\n";
 		firstOpt = false;
 		stageOutput += `    ${optionName}`;
-		stageOutput += option.description ? `: ${option.description} ->` : " ->";
+		const description = describe(`stages.${stageName}.options.${optionName}`, option);
+		stageOutput += description ? `: ${description} ->` : " ->";
 		stageOutput += `\n      Env: ${option.env}`;
 		stageOutput += `\n      Default value: '${option.default}'`
 	}
@@ -44,7 +46,9 @@ export function renderFullHelp(snapshot: Snapshot, stageName: string) {
 
 			globalsOutput += `\n    ${optionName}:`;
 
-			if (option.description) globalsOutput += `\n      Description: ${option.description}`;
+			const optionPath = `globals.${groupName}.${optionName}` as const;
+			const description = describe(optionPath, option);
+			if (description) globalsOutput += `\n      Description: ${description}`;
 
 			globalsOutput += `\n      env: ${option.env}`;
 
@@ -53,7 +57,8 @@ export function renderFullHelp(snapshot: Snapshot, stageName: string) {
 				globalsOutput += `\n      flags:`;
 
 				for (const flag of option.cli) {
-					globalsOutput += `\n${renderFlagInline(flag, 8)}`;
+					const flagDescription = describe(`${optionPath}.cli.${flag.long}`, flag);
+					globalsOutput += `\n${renderFlagInline(flag, 8, flagDescription)}`;
 				}
 			}
 		}
@@ -70,16 +75,20 @@ export function renderFullHelp(snapshot: Snapshot, stageName: string) {
 	for (const moduleEntry of Object.entries(modules)) {
 		const [moduleName, module]: [string, ModuleInfos] = moduleEntry;
 		modulesOutput += `\n  ${moduleName}:`
-		if (module.description) modulesOutput += `\n    Description: ${module.description}`
+		const modulePath = `modules.${moduleName}` as const;
+		const description = describe(modulePath, module);
+		if (description) modulesOutput += `\n    Description: ${description}`;
 		if (module.defaultAction) {
 			const action = module.defaultAction["__defaultAction__"];
 			modulesOutput += `\n    Type: Default Action Module`;
-			modulesOutput += `\n${renderFullAction('', action)}`
+			const actionDescription = describe(`${modulePath}.defaultAction.__defaultAction__`, action);
+			modulesOutput += `\n${renderFullAction('', action, actionDescription)}`;
 		}
 		if (module.actions) {
 			for (const [actionName, action] of Object.entries(module.actions)) {
 				modulesOutput += `\n    Type: Multi Actions Module`;
-				modulesOutput += `\n${renderFullAction(actionName, action)}`
+				const actionDescription = describe(`${modulePath}.actions.${actionName}`, action);
+				modulesOutput += `\n${renderFullAction(actionName, action, actionDescription)}`;
 			}
 		}
 	}
@@ -89,4 +98,3 @@ export function renderFullHelp(snapshot: Snapshot, stageName: string) {
 	console.log(renderSections(sections))
 
 }
-

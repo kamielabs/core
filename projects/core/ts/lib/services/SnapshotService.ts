@@ -3,12 +3,12 @@ import {
 	SnapshotFullContext
 } from "@contexts";
 import {
-	CoreEventsChannelsShape,
+	CoreChannelsShape,
 	CoreEventsShape,
 	CoreGlobalsShape,
 	CoreModulesShape,
 	CoreStagesShape,
-	CoreTranslationsShape,
+	CoreTextsShape,
 	RuntimeAppShape,
 } from "@types";
 
@@ -85,23 +85,23 @@ export class SnapshotService {
 	 */
 	public snapshotContext<
 		TEvents extends CoreEventsShape,
-		TChannels extends CoreEventsChannelsShape,
+		TChannels extends CoreChannelsShape,
 		TStages extends CoreStagesShape,
 		TGlobals extends CoreGlobalsShape,
 		TModules extends CoreModulesShape,
-		TTranslations extends CoreTranslationsShape,
+		TTexts extends CoreTextsShape,
 		TApp extends RuntimeAppShape
 	>(
-		ctx: Context<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp>
-	): SnapshotFullContext<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations> {
+		ctx: Context<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>
+	): SnapshotFullContext<TEvents, TChannels, TStages, TGlobals, TModules> {
 
-		const snap: SnapshotFullContext<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations> = {
+		const snap: SnapshotFullContext<TEvents, TChannels, TStages, TGlobals, TModules> = {
 			meta: ctx.meta.getMeta(),
 			settings: ctx.settings,
 			events: ctx.events.getDict(),
-			channels: ctx.events.getChannels(),
+			channels: ctx.channels.get(),
 			stages: ctx.stages.getDict(),
-			i18n: ctx.i18n.getDict(),
+			i18n: {},
 			globals: ctx.globals.getDict(),
 			modules: ctx.modules.getDict(),
 		}

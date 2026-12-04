@@ -2,15 +2,16 @@ import {
 	Context,
 	ToolsActionContext,
 	ToolsGlobalsContext,
+	ToolsModuleContext,
 	ToolsStageContext
 } from "@contexts";
 import {
-	CoreEventsChannelsShape,
+	CoreChannelsShape,
 	CoreEventsShape,
 	CoreGlobalsShape,
 	CoreModulesShape,
 	CoreStagesShape,
-	CoreTranslationsShape,
+	CoreTextsShape,
 	RuntimeAppShape,
 } from "@types";
 
@@ -87,15 +88,15 @@ export class ToolsService {
 	 */
 	public stageContext<
 		TEvents extends CoreEventsShape,
-		TChannels extends CoreEventsChannelsShape,
+		TChannels extends CoreChannelsShape,
 		TStages extends CoreStagesShape,
 		TGlobals extends CoreGlobalsShape,
 		TModules extends CoreModulesShape,
-		TTranslations extends CoreTranslationsShape,
+		TTexts extends CoreTextsShape,
 		TApp extends RuntimeAppShape
 	>(
-		ctx: Context<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp>
-	): ToolsStageContext<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp> {
+		ctx: Context<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>
+	): ToolsStageContext<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp> {
 		return {
 			signal: {
 				trace: (key, options) => ctx.events.signalTrace(key, options),
@@ -126,15 +127,15 @@ export class ToolsService {
 	 */
 	public globalsContext<
 		TEvents extends CoreEventsShape,
-		TChannels extends CoreEventsChannelsShape,
+		TChannels extends CoreChannelsShape,
 		TStages extends CoreStagesShape,
 		TGlobals extends CoreGlobalsShape,
 		TModules extends CoreModulesShape,
-		TTranslations extends CoreTranslationsShape,
+		TTexts extends CoreTextsShape,
 		TApp extends RuntimeAppShape
 	>(
-		ctx: Context<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp>
-	): ToolsGlobalsContext<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp> {
+		ctx: Context<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>
+	): ToolsGlobalsContext<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp> {
 		return {
 			signal: {
 				trace: (key, options) => ctx.events.signalTrace(key, options),
@@ -152,10 +153,17 @@ export class ToolsService {
 			},
 			events: {
 				get: (filter) => ctx.events.getFilteredEvents(filter),
-				addListener: (handler, options) => ctx.events.setOutputListener(handler, options),
+			},
+			outputs: {
+				set: (handler, options) => ctx.channels.setOutputListener(handler, options),
+				unset: (channel) => ctx.channels.unsetOutputListener(channel),
+				reset: () => ctx.channels.resetOutputListeners(),
 			},
 			paths: {
 				resolve: (input, options) => ctx.helpers.core.resolvePath(input, options)
+			},
+			i18n: {
+				text: ctx.i18n.trText.bind(ctx.i18n),
 			}
 		};
 	}
@@ -172,15 +180,15 @@ export class ToolsService {
 	 */
 	public moduleContext<
 		TEvents extends CoreEventsShape,
-		TChannels extends CoreEventsChannelsShape,
+		TChannels extends CoreChannelsShape,
 		TStages extends CoreStagesShape,
 		TGlobals extends CoreGlobalsShape,
 		TModules extends CoreModulesShape,
-		TTranslations extends CoreTranslationsShape,
+		TTexts extends CoreTextsShape,
 		TApp extends RuntimeAppShape
 	>(
-		ctx: Context<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp>
-	): ToolsActionContext<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp> {
+		ctx: Context<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>
+	): ToolsModuleContext<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp> {
 		return {
 			signal: {
 				trace: (key, options) => ctx.events.signalTrace(key, options),
@@ -199,8 +207,16 @@ export class ToolsService {
 			events: {
 				get: (filter) => ctx.events.getFilteredEvents(filter),
 			},
+			outputs: {
+				set: (handler, options) => ctx.channels.setOutputListener(handler, options),
+				unset: (channel) => ctx.channels.unsetOutputListener(channel),
+				reset: () => ctx.channels.resetOutputListeners(),
+			},
 			paths: {
 				resolve: (input, options) => ctx.helpers.core.resolvePath(input, options)
+			},
+			i18n: {
+				text: ctx.i18n.trText.bind(ctx.i18n),
 			}
 		};
 	}
@@ -216,15 +232,15 @@ export class ToolsService {
 	 */
 	public actionContext<
 		TEvents extends CoreEventsShape,
-		TChannels extends CoreEventsChannelsShape,
+		TChannels extends CoreChannelsShape,
 		TStages extends CoreStagesShape,
 		TGlobals extends CoreGlobalsShape,
 		TModules extends CoreModulesShape,
-		TTranslations extends CoreTranslationsShape,
+		TTexts extends CoreTextsShape,
 		TApp extends RuntimeAppShape
 	>(
-		ctx: Context<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp>
-	): ToolsActionContext<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp> {
+		ctx: Context<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>
+	): ToolsActionContext<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp> {
 		return {
 			signal: {
 				trace: (key, options) => ctx.events.signalTrace(key, options),
@@ -243,8 +259,25 @@ export class ToolsService {
 			events: {
 				get: (filter) => ctx.events.getFilteredEvents(filter),
 			},
+			outputs: {
+				set: (handler, options) => ctx.channels.setOutputListener(handler, options),
+				unset: (channel) => ctx.channels.unsetOutputListener(channel),
+				reset: () => ctx.channels.resetOutputListeners(),
+			},
 			paths: {
 				resolve: (input, options) => ctx.helpers.core.resolvePath(input, options)
+			},
+			i18n: {
+				description: ctx.i18n.trDeclarations.bind(ctx.i18n),
+				text: ctx.i18n.trText.bind(ctx.i18n),
+			},
+			console: {
+				trace: ctx.channels.consoleTrace.bind(ctx.channels),
+				debug: ctx.channels.consoleDebug.bind(ctx.channels),
+				info: ctx.channels.consoleInfo.bind(ctx.channels),
+				log: ctx.channels.consoleLog.bind(ctx.channels),
+				error: ctx.channels.consoleError.bind(ctx.channels),
+				fatal: ctx.channels.consoleFatal.bind(ctx.channels)
 			}
 		};
 	}

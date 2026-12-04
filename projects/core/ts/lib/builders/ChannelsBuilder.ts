@@ -13,9 +13,9 @@
 //    - Managers become pure consumers
 // → Trade-off to evaluate: separation of concerns vs faster init & simpler Managers
 
-import { BUILTIN_EVENTS_CHANNELS, FinalEventsChannels } from "@data";
+import { BUILTIN_CHANNELS, FinalChannels } from "@data";
 import { CoreError } from "@helpers";
-import { CoreEventsChannelsShape } from "@types";
+import { CoreChannelsShape } from "@types";
 
 /**
  * buildEvents
@@ -47,7 +47,7 @@ import { CoreEventsChannelsShape } from "@types";
  *
  * @returns Merged channels dictionary (builtins + custom)
  */
-export function buildChannels<TCustom extends CoreEventsChannelsShape = {}>(custom?: TCustom): FinalEventsChannels<TCustom> {
+export function buildChannels<TCustom extends CoreChannelsShape = {}>(custom?: TCustom): FinalChannels<TCustom> {
 	/**
 	 * Prevent override of built-in channels.
 	 *
@@ -61,7 +61,7 @@ export function buildChannels<TCustom extends CoreEventsChannelsShape = {}>(cust
 			const channel = custom[key];
 			if (!channel) continue;
 
-			if (key in BUILTIN_EVENTS_CHANNELS) {
+			if (key in BUILTIN_CHANNELS) {
 				throw new CoreError(
 					'channelDuplicateName',
 					`Channel name "${key}" already exists`
@@ -77,8 +77,8 @@ export function buildChannels<TCustom extends CoreEventsChannelsShape = {}>(cust
 	 * NOTE: Custom events extend built-ins, Order ensures built-ins cannot be overridden
 	 */
 	return {
-		...BUILTIN_EVENTS_CHANNELS,
+		...BUILTIN_CHANNELS,
 		...(custom ?? {}),
-	} as FinalEventsChannels<TCustom>;
+	} as FinalChannels<TCustom>;
 }
 

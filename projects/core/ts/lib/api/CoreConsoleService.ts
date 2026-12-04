@@ -1,23 +1,22 @@
 import { Context } from "@contexts";
 import {
-	CoreMessage,
 	CoreEventKind,
-	CoreEventLevel,
+	CoreLevel,
 	CoreEventPhase,
 	CoreEventsShape,
 	CoreGlobalsShape,
 	CoreModulesShape,
 	CoreStagesShape,
-	CoreTranslationsShape,
 	RuntimeCoreEvent,
 	CoreConsoleSettings,
-	CoreEventLevelLabel,
+	CoreLevelLabel,
 	RuntimeAppShape,
-	EventOutputListenerContext,
 	CoreEventOrigin,
 	CoreEventScopeLabel,
 	CoreEventScope,
-	CoreEventsChannelsShape
+	CoreChannelsShape,
+	CoreTextsShape,
+	OutputContent
 } from "@types";
 
 /**
@@ -83,19 +82,19 @@ import {
  */
 export class CoreConsoleService<
 	TEvents extends CoreEventsShape,
-	TChannels extends CoreEventsChannelsShape,
+	TChannels extends CoreChannelsShape,
 	TStages extends CoreStagesShape,
 	TGlobals extends CoreGlobalsShape,
 	TModules extends CoreModulesShape,
-	TTranslations extends CoreTranslationsShape,
+	TTexts extends CoreTextsShape,
 	TApp extends RuntimeAppShape
 > {
 
-	private _ctx: Context<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp>;
+	private _ctx: Context<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>;
 	/**
 	 * Minimum event level required for display.
 	 */
-	private _displayLevel: CoreEventLevel;
+	private _displayLevel: CoreLevel;
 	private _displayScope: CoreEventScope;
 	private _settings: CoreConsoleSettings;
 
@@ -106,27 +105,27 @@ export class CoreConsoleService<
 	 *
 	 * @param ctx - Global execution context
 	 */
-	private constructor(ctx: Context<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp>) {
+	private constructor(ctx: Context<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>) {
 		this._ctx = ctx;
 
 		this._settings = this._ctx.settings.console!;
-		this._displayLevel = CoreEventLevelLabel[this._settings.level!]
+		this._displayLevel = CoreLevelLabel[this._settings.level!]
 		this._displayScope = CoreEventScopeLabel[this._settings.scope!]
-		this._ctx.events.registerSystemListener("*", { handler: this.printEvent, channel: "default", level: this._displayLevel, scope: this._displayScope });
+		this._ctx.channels.registerSystemListener(this.print, { channel: "default", level: this._displayLevel, scope: this._displayScope, events: "*" });
 	}
 
 	public static create<
 		TEvents extends CoreEventsShape,
-		TChannels extends CoreEventsChannelsShape,
+		TChannels extends CoreChannelsShape,
 		TStages extends CoreStagesShape,
 		TGlobals extends CoreGlobalsShape,
 		TModules extends CoreModulesShape,
-		TTranslations extends CoreTranslationsShape,
+		TTexts extends CoreTextsShape,
 		TApp extends RuntimeAppShape
 	>(
-		ctx: Context<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp>
-	): CoreConsoleService<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp> {
-		return new CoreConsoleService<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp>(ctx);
+		ctx: Context<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>
+	): CoreConsoleService<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp> {
+		return new CoreConsoleService<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>(ctx);
 	}
 
 	public init: () => Promise<void> = async (): Promise<void> => { };
@@ -155,7 +154,7 @@ export class CoreConsoleService<
 		const time = this._settings.showTS ? `[${this._formatTimestamp(event.ts)}] ` : "";
 		const origin = this._formatOrigin(event.origin);
 		const scope = this._formatScope(event.scope);
-		const level = this._settings.showLevel ? `${this._pad(CoreEventLevel[event.level].toUpperCase(), 7)} ` : "";
+		const level = this._settings.showLevel ? `${this._pad(CoreLevel[event.level].toUpperCase(), 7)} ` : "";
 		const phase = this._settings.showPhase ? `${this._pad(CoreEventPhase[event.phase].toUpperCase(), 10)} ` : "";
 
 
@@ -215,42 +214,45 @@ export class CoreConsoleService<
 	 */
 	private _formatMessage(
 		event: RuntimeCoreEvent<string>,
-		msg: CoreMessage<string>
+		msg: string
 	): string {
 		const base = this._formatBase(event, false);
+		return `${base}${msg}`;
 
-		if ("content" in msg) {
-			const content = base === "" ? `${msg.content}` : `${base}${msg.content}`;
-			return content;
-		}
+		// return base === "" ? `${msg}` : `${base}{msg}`;
 
-		let fullMessage = base === "" ? `${base} ` : "";
-		fullMessage += msg.title;
-		if (msg.description && msg.description.trim() !== "") {
-			fullMessage += `\n→ ${msg.description}`;
-			return fullMessage
-		}
-
-		return fullMessage;
+		// if ("content" in msg) {
+		// 	const content = base === "" ? `${msg.content}` : `${base}${msg.content}`;
+		// 	return content;
+		// }
+		//
+		// let fullMessage = base === "" ? `${base} ` : "";
+		// fullMessage += msg.title;
+		// if (msg.description && msg.description.trim() !== "") {
+		// 	fullMessage += `\n→ ${msg.description}`;
+		// 	return fullMessage
+		// }
+		//
+		// return fullMessage;
 	}
 
 	/**
 	 * Dispatch signal printing based on level.
 	 */
-	private async _printSignal(event: RuntimeCoreEvent<string>) {
+	private _printSignal(event: RuntimeCoreEvent<string>): string | undefined {
 
 		switch (event.level) {
-			case CoreEventLevel.trace:
+			case CoreLevel.trace:
 				return this._formatSignal(event);
-			case CoreEventLevel.debug:
+			case CoreLevel.debug:
 				return this._formatSignal(event);
-			case CoreEventLevel.info:
+			case CoreLevel.info:
 				return this._formatSignal(event);
-			case CoreEventLevel.warning:
+			case CoreLevel.warning:
 				return `\x1b[33m${this._formatSignal(event)}\x1b[0m`;
-			case CoreEventLevel.error:
+			case CoreLevel.error:
 				return `\x1b[31m${this._formatSignal(event)}\x1b[0m`;
-			case CoreEventLevel.fatal:
+			case CoreLevel.fatal:
 				return `\x1b[41m\x1b[37m${this._formatSignal(event)}\x1b[0m`;
 			default:
 				return;
@@ -262,26 +264,25 @@ export class CoreConsoleService<
 	 *
 	 * Performs translation before formatting.
 	 */
-	private async _printMessage(
-		event: RuntimeCoreEvent<string>,
-		ctx: EventOutputListenerContext<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp>
-	): Promise<string | undefined> {
+	private _printMessage(
+		event: RuntimeCoreEvent<string>
+	): string | undefined {
 		if (event.kind !== CoreEventKind.message) return;
 
-		const msg = await ctx.translate(event.name, event.values);
+		const msg = event.message;
 
 		switch (event.level) {
-			case CoreEventLevel.trace:
+			case CoreLevel.trace:
 				return this._formatMessage(event, msg);
-			case CoreEventLevel.debug:
+			case CoreLevel.debug:
 				return this._formatMessage(event, msg);
-			case CoreEventLevel.info:
+			case CoreLevel.info:
 				return this._formatMessage(event, msg);
-			case CoreEventLevel.warning:
+			case CoreLevel.warning:
 				return `\x1b[33m${this._formatMessage(event, msg)}\x1b[0m`;
-			case CoreEventLevel.error:
+			case CoreLevel.error:
 				return `\x1b[31m${this._formatMessage(event, msg)}\x1b[0m`;
-			case CoreEventLevel.fatal:
+			case CoreLevel.fatal:
 				return `\x1b[41m\x1b[37m${this._formatMessage(event, msg)}\x1b[0m`;
 			default:
 				return;
@@ -301,32 +302,62 @@ export class CoreConsoleService<
 
 	/**
 	 * Main event handler.
-	 *
 	 * Behavior:
 	 * - Filters events by level
 	 * - Dispatches to signal or message handlers
 	 *
 	 * @param event - Runtime event
 	 */
-	public printEvent: (
-		event: RuntimeCoreEvent<string>,
-		ctx: { translate: (name: string, values?: Record<string, string>) => Promise<CoreMessage<string>> }
-	) => Promise<string | undefined> = async (event: RuntimeCoreEvent<string>, ctx) => {
-		if (!event) {
-			return;
-		}
-		// if (!this._shouldPrintScope(event.scope)) {
-		// 	return;
-		// }
+	// public printEvent: (
+	// 	event: RuntimeCoreEvent<string>
+	// ) => Promise<string | undefined> = async (event) => {
+	// 	if (!event) {
+	// 		return;
+	// 	}
+	//
+	// 	if (event.kind === CoreEventKind.signal) {
+	// 		return await this._printSignal(event);
+	// 	} else if (event.kind === CoreEventKind.message) {
+	// 		return await this._printMessage(event);
+	// 	}
+	// }
 
-		// if (event.level < this._displayLevel) {
-		// 	return;
-		// }
+	public printEvent = (
+		event: RuntimeCoreEvent<string>
+	): string | undefined => {
 
 		if (event.kind === CoreEventKind.signal) {
-			return await this._printSignal(event);
-		} else if (event.kind === CoreEventKind.message) {
-			return await this._printMessage(event, ctx);
+			return this._printSignal(event);
 		}
+
+		if (event.kind === CoreEventKind.message) {
+			return this._printMessage(event);
+		}
+	}
+	/**
+ * Format an event or a standard console output.
+ *
+ * Filtering and channel routing are handled by ChannelsManager.
+ * This method only returns the rendered content.
+ */
+	// public async print(
+	// 	content: OutputContent,
+	// ): Promise<string | undefined> {
+	//
+	// 	if ("kind" in content) {
+	// 		return this.printEvent(content);
+	// 	}
+	//
+	// 	return content.content;
+	// }
+	public print = (
+		content: OutputContent
+	): string | undefined => {
+
+		if ("kind" in content) {
+			return this.printEvent(content);
+		}
+
+		return content.content;
 	}
 }

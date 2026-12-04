@@ -10,12 +10,12 @@
 
 import { Context } from "@contexts";
 import {
-	CoreEventsChannelsShape,
+	CoreChannelsShape,
 	CoreEventsShape,
 	CoreGlobalsShape,
 	CoreModulesShape,
 	CoreStagesShape,
-	CoreTranslationsShape,
+	CoreTextsShape,
 	EngineState,
 	RuntimeAppShape
 } from "@types";
@@ -53,20 +53,20 @@ import {
  */
 export class FedEngine<
 	TEvents extends CoreEventsShape,
-	TChannels extends CoreEventsChannelsShape,
+	TChannels extends CoreChannelsShape,
 	TStages extends CoreStagesShape,
 	TGlobals extends CoreGlobalsShape,
 	TModules extends CoreModulesShape,
-	TTranslations extends CoreTranslationsShape,
+	TTexts extends CoreTextsShape,
 	TApp extends RuntimeAppShape
 > {
 
-	private _ctx: Context<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp>;
+	private _ctx: Context<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>;
 	private _state: EngineState = "idle";
 	private _runner: () => Promise<void> | void
 
 	constructor(
-		ctx: Context<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp>,
+		ctx: Context<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>,
 		runner: () => Promise<void> | void
 	) {
 		this._ctx = ctx;

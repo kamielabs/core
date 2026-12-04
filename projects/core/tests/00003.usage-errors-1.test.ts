@@ -8,7 +8,7 @@ createRuntimeTests({
 			test: {
 				description: "Test Module for VITESTS",
 				actions: {
-					test1: {
+					test: {
 						description: "First Test Action for VITESTS"
 					},
 					test2: {
@@ -22,7 +22,7 @@ createRuntimeTests({
 	tests: [
 		{
 			name: "should fallback to usage error on unknown global flag",
-			args: ["-u", "test", "test1"],
+			args: ["-u", "test", "test"],
 			expectedExitCode: 1,
 			expectOutput: [outputs.unknownGlobalFlagError, outputs.globalsHelpUsage]
 		}, {
@@ -32,7 +32,7 @@ createRuntimeTests({
 			expectOutput: [outputs.unknownModuleError, outputs.modulesHelpUsage]
 		}, {
 			name: "should fallback to usage error on unknown module flag",
-			args: ["test", "-u", "test1"],
+			args: ["test", "-u", "test"],
 			expectedExitCode: 1,
 			expectOutput: [outputs.unknownModuleFlagError, outputs.moduleHelpUsage]
 		}, {
@@ -42,7 +42,7 @@ createRuntimeTests({
 			expectOutput: [outputs.unknownActionError, outputs.moduleHelpUsage]
 		}, {
 			name: "should fallback to usage error on unknown action flag",
-			args: ["test", "test1", "-u"],
+			args: ["test", "test", "-u"],
 			expectedExitCode: 1,
 			expectOutput: [outputs.unknownActionFlagError, outputs.actionHelpUsage]
 		}

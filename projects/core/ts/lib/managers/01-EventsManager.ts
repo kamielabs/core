@@ -1,18 +1,16 @@
 import { EventsManagerContext } from "@contexts";
-import { BUILTIN_EVENTS, BuiltinEvents, FinalEvents, FinalEventsChannels } from "@data";
+import { BUILTIN_EVENTS, BuiltinEvents, FinalEvents } from "@data";
 import { CoreEventError } from "@helpers";
 import {
-	CoreEvent,
 	CoreEventKind,
 	CoreEventKindLabel,
-	CoreEventLevel,
-	CoreEventLevelLabel,
+	CoreLevel,
+	CoreLevelLabel,
 	CoreEventOrigin,
 	CoreEventOriginLabel,
 	CoreEventPhase,
 	CoreEventPhaseLabel,
-	CoreEventReplayPolicyLabel,
-	CoreEventsChannelsShape,
+	CoreChannelsShape,
 	CoreEventScope,
 	CoreEventScopeLabel,
 	CoreEventsShape,
@@ -20,7 +18,6 @@ import {
 	CoreGlobalsShape,
 	CoreModulesShape,
 	CoreStagesShape,
-	CoreTranslationsShape,
 	EmitOptionsForEvent,
 	EmitOptionsForKey,
 	EventDictKey,
@@ -28,8 +25,6 @@ import {
 	EventKeysByKindAndLevel,
 	EventKeysByLevel,
 	EventListener,
-	EventOutputListener,
-	EventOutputListenerContext,
 	EventSelector,
 	LiveCoreEventsDict,
 	RuntimeAppShape,
@@ -40,11 +35,20 @@ import {
 	TerminalEventKeys,
 	TerminalMessageKeys,
 	TerminalSignalKeys,
+	CoreTextsShape,
+	CoreEventI18nKey,
+	CoreEventDeclaration,
 } from "@types";
 
 // TODO: V0.1: Polish the entire class: remove the builtins hook methods for old builtin stages and their caller method
 // TODO: V0.1: ! Careful ! this class is complex it stores the full event capacity system with listeners, auto exec, auto quit on error/fatal
 // TODO: V0.1: Review the full class and deps for validating v0.1
+
+type RuntimeEventGeneratedFields = "count" | "id" | "ts" | "dispatched" | "origin";
+
+type RuntimeEventPayload<Name extends string> =
+	| Omit<RuntimeCoreSignalEvent<Name>, RuntimeEventGeneratedFields>
+	| Omit<RuntimeCoreMessageEvent<Name>, RuntimeEventGeneratedFields>;
 
 /**
  * EventsManager (internal layer)
@@ -61,9 +65,7 @@ import {
  * - Events are active runtime primitives, not passive logs
  *
  * Listener layers:
- * - system   → passive core-owned listeners registered by default
  * - flow     → runtime orchestration listeners used by FED engines
- * - runtime  → passive developer listeners registered at runtime
  *
  * Event model:
  * - `signal` events carry raw `details` and do not require i18n
@@ -87,32 +89,28 @@ import {
  */
 export class EventsManager<
 	TEvents extends CoreEventsShape,
-	TChannels extends CoreEventsChannelsShape,
+	TChannels extends CoreChannelsShape,
 	TStages extends CoreStagesShape,
 	TGlobals extends CoreGlobalsShape,
 	TModules extends CoreModulesShape,
-	TTranslations extends CoreTranslationsShape,
+	TTexts extends CoreTextsShape,
 	TApp extends RuntimeAppShape
 > {
 
-	private readonly _ctx: EventsManagerContext<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp>;
+	private readonly _ctx: EventsManagerContext<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>;
+	private _emitCounter: number = 0;
 	private _events: CoreEventsShapeDecl<TEvents>;
-	private _channels: FinalEventsChannels<TChannels>;
 	private _live: LiveCoreEventsDict;
 
 	/**
 	 * Listener stores by event.name
 	 */
-	private _systemListeners: Map<string, EventOutputListener<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp>[]> = new Map();
 	private _flowListeners: Map<string, EventFlowListener[]> = new Map();
-	private _runtimeListeners: Map<string, EventOutputListener<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp>[]> = new Map();
 
 	/**
 	 * Wildcard listeners ("*")
 	 */
-	private _systemWildcardListeners: EventOutputListener<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp>[] = [];
 	private _flowWildcardListeners: EventFlowListener[] = [];
-	private _runtimeWildcardListeners: EventOutputListener<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp>[] = [];
 
 	/**
 	 * Initialize EventsManager
@@ -122,13 +120,11 @@ export class EventsManager<
 	 * - Freezes event definitions
 	 */
 	private constructor(
-		ctx: EventsManagerContext<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp>,
+		ctx: EventsManagerContext<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>,
 		events: CoreEventsShapeDecl<TEvents>,
-		channels: FinalEventsChannels<TChannels>
 	) {
 		this._ctx = ctx;
 		this._events = events;
-		this._channels = channels;
 		this._live = {
 			list: [],
 			byId: {},
@@ -145,18 +141,17 @@ export class EventsManager<
 
 	public static create<
 		TEvents extends CoreEventsShape,
-		TChannels extends CoreEventsChannelsShape,
+		TChannels extends CoreChannelsShape,
 		TStages extends CoreStagesShape,
 		TGlobals extends CoreGlobalsShape,
 		TModules extends CoreModulesShape,
-		TTranslations extends CoreTranslationsShape,
+		TTexts extends CoreTextsShape,
 		TApp extends RuntimeAppShape
 	>(
-		ctx: EventsManagerContext<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp>,
+		ctx: EventsManagerContext<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>,
 		events: CoreEventsShapeDecl<TEvents>,
-		channels: FinalEventsChannels<TChannels>
-	): EventsManager<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp> {
-		return new EventsManager(ctx, events, channels);
+	): EventsManager<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp> {
+		return new EventsManager(ctx, events);
 	}
 
 	// This init is not async because it has to be executed during constructor phase
@@ -181,9 +176,9 @@ export class EventsManager<
 		return this._events;
 	}
 
-	public getChannels(): FinalEventsChannels<TChannels> {
-		return this._channels;
-	}
+	// public getChannels(): FinalChannels<TChannels> {
+	// 	return this._channels;
+	// }
 
 	public getEvents(): FinalEvents<TEvents> {
 		return this._events.list;
@@ -216,7 +211,7 @@ export class EventsManager<
 	/**
 	 * Push event ID into index bucket
 	 */
-	private _push<K extends CoreEventKind | CoreEventLevel | CoreEventPhase | CoreEventOrigin | CoreEventScope, Name extends string>(
+	private _push<K extends CoreEventKind | CoreLevel | CoreEventPhase | CoreEventOrigin | CoreEventScope, Name extends string>(
 		map: Partial<Record<K, string[]>>,
 		key: K,
 		event: RuntimeCoreEvent<Name>
@@ -245,13 +240,14 @@ export class EventsManager<
 	 */
 	private _createEvent<
 		Name extends string,
-	>(payload: CoreEvent<Name>): RuntimeCoreEvent<Name> {
+	>(payload: RuntimeEventPayload<Name>): RuntimeCoreEvent<Name> {
 
 		const isBuiltin = Object.values(BUILTIN_EVENTS).some(
 			(evt) => payload.name === evt.name,
 		);
 		const event: RuntimeCoreEvent<Name> = {
 			...payload,
+			count: this._emitCounter++,
 			id: this._ctx.providers.id.generate(),
 			ts: this._ctx.providers.datetime.now(),
 			dispatched: {},
@@ -282,7 +278,7 @@ export class EventsManager<
 	/**
 	 * Get event IDs by level
 	 */
-	private _getIdsByLevel(level: CoreEventLevel): string[] {
+	private _getIdsByLevel(level: CoreLevel): string[] {
 		return this._getLive().index.byLevel[level] ?? [];
 	}
 
@@ -330,7 +326,7 @@ export class EventsManager<
 
 		const kindKey = kind !== null ? CoreEventKindLabel[kind] : null;
 		const phaseKey = phase !== null ? CoreEventPhaseLabel[phase] : null;
-		const levelKey = level !== null ? CoreEventLevelLabel[level] : null;
+		const levelKey = level !== null ? CoreLevelLabel[level] : null;
 		const scopeKey = scope !== null ? CoreEventScopeLabel[scope] : null;
 		const originKey = origin !== null ? CoreEventOriginLabel[origin] : null;
 
@@ -375,7 +371,7 @@ export class EventsManager<
 				: this._resolveIds(ids);
 
 		if (minLevel !== null) {
-			const minimum = CoreEventLevelLabel[minLevel];
+			const minimum = CoreLevelLabel[minLevel];
 
 			events = events.filter(
 				(event) => event.level >= minimum,
@@ -408,6 +404,8 @@ export class EventsManager<
 			});
 		}
 
+		events.sort((a, b) => a.count - b.count);
+
 		return events;
 	}
 	/**
@@ -424,13 +422,22 @@ export class EventsManager<
 		return evt?.name ?? null;
 	}
 
+	public selectorToName(
+		key: EventSelector<TEvents>
+	): string | null {
+		if (key === "*") return null;
+
+		const evt = this.getEvents()[key];
+		return evt?.name ?? null;
+	}
+
 	/**
 	 * Register listener against a resolved event name or wildcard bucket.
 	 *
 	 * The listener family is preserved through the generic parameter so flow and
 	 * passive output listeners never get mixed in internal stores.
 	 */
-	private _registerResolvedListener<T extends EventListener<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp>>(
+	private _registerResolvedListener<T extends EventListener<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>>(
 		store: Map<string, T[]>,
 		wildcardStore: T[],
 		name: string | null,
@@ -454,7 +461,7 @@ export class EventsManager<
 	 * The listener family is preserved through the generic parameter so removal
 	 * stays aligned with the corresponding internal store.
 	 */
-	private _offResolvedListener<T extends EventListener<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp>>(
+	private _offResolvedListener<T extends EventListener<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>>(
 		store: Map<string, T[]>,
 		wildcardStore: T[],
 		name: string | null,
@@ -482,13 +489,13 @@ export class EventsManager<
 	 * original listener shape, including channel binding for passive output
 	 * listeners when one exists.
 	 */
-	private _onceResolvedListener<Listener extends EventListener<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp>>(
+	private _onceResolvedListener<Listener extends EventListener<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>>(
 		register: (name: string | null, handler: Listener) => void,
 		off: (name: string | null, handler: Listener) => void,
 		name: string | null,
 		handler: Listener
 	) {
-		const outputListenerCtx = { translate: this._ctx.i18n.tr.bind(this._ctx.i18n) }
+		const outputListenerCtx = { translate: this._ctx.i18n.trEvent.bind(this._ctx.i18n) }
 		const wrapper: Listener = {
 			handler: async (event: RuntimeCoreEvent<string>) => {
 				off(name, wrapper);
@@ -499,18 +506,6 @@ export class EventsManager<
 				: {})
 		} as Listener;
 		register(name, wrapper);
-	}
-
-	/**
-	 * Register system listener
-	 */
-	private _registerSystemResolvedListener(name: string | null, handler: EventOutputListener<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp>) {
-		this._registerResolvedListener(
-			this._systemListeners,
-			this._systemWildcardListeners,
-			name,
-			handler
-		);
 	}
 
 	/**
@@ -526,30 +521,6 @@ export class EventsManager<
 	}
 
 	/**
-	 * Register runtime listener
-	 */
-	private _registerRuntimeResolvedListener(name: string | null, handler: EventOutputListener<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp>) {
-		this._registerResolvedListener(
-			this._runtimeListeners,
-			this._runtimeWildcardListeners,
-			name,
-			handler
-		);
-	}
-
-	/**
-	 * Remove system listener
-	 */
-	private _offSystemResolvedListener(name: string | null, handler: EventOutputListener<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp>) {
-		this._offResolvedListener(
-			this._systemListeners,
-			this._systemWildcardListeners,
-			name,
-			handler
-		);
-	}
-
-	/**
 	 * Remove flow listener
 	 */
 	private _offFlowResolvedListener(name: string | null, handler: EventFlowListener) {
@@ -559,41 +530,6 @@ export class EventsManager<
 			name,
 			handler
 		);
-	}
-
-	/**
-	 * Remove runtime listener
-	 */
-	private _offRuntimeResolvedListener(name: string | null, handler: EventOutputListener<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp>) {
-		this._offResolvedListener(
-			this._runtimeListeners,
-			this._runtimeWildcardListeners,
-			name,
-			handler
-		);
-	}
-	/**
-	 * Register a system-level listener
-	 *
-	 * Used internally by the core.
-	 * Supports:
-	 * - specific event keys
-	 * - "*" wildcard
-	 */
-	public registerSystemListener<K extends EventDictKey<TEvents>>(
-		key: K,
-		handler: EventOutputListener<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp>
-	): void;
-	public registerSystemListener(
-		key: "*",
-		handler: EventOutputListener<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp>
-	): void;
-	public registerSystemListener(
-		key: EventSelector<TEvents>,
-		handler: EventOutputListener<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp>
-	): void {
-		const name = this._selectorToName(key);
-		this._registerSystemResolvedListener(name, handler);
 	}
 
 	/**
@@ -619,46 +555,6 @@ export class EventsManager<
 	}
 
 	/**
-	 * Register a runtime-level listener
-	 *
-	 * Used by developer layer (ToolsService).
-	 */
-	public registerRuntimeListener<K extends EventDictKey<TEvents>>(
-		key: K,
-		handler: EventOutputListener<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp>
-	): void;
-	public registerRuntimeListener(
-		key: "*",
-		handler: EventOutputListener<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp>
-	): void;
-	public registerRuntimeListener(
-		key: EventSelector<TEvents>,
-		handler: EventOutputListener<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp>
-	): void {
-		const name = this._selectorToName(key);
-		this._registerRuntimeResolvedListener(name, handler);
-	}
-
-	/**
-	 * Remove system-level listener
-	 */
-	public offSystemListener<K extends EventDictKey<TEvents>>(
-		key: K,
-		handler: EventOutputListener<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp>
-	): void;
-	public offSystemListener(
-		key: "*",
-		handler: EventOutputListener<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp>
-	): void;
-	public offSystemListener(
-		key: EventSelector<TEvents>,
-		handler: EventOutputListener<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp>
-	): void {
-		const name = this._selectorToName(key);
-		this._offSystemResolvedListener(name, handler);
-	}
-
-	/**
 	 * Remove flow-level listener
 	 */
 	public offFlowListener<K extends EventDictKey<TEvents>>(
@@ -675,164 +571,6 @@ export class EventsManager<
 	): void {
 		const name = this._selectorToName(key);
 		this._offFlowResolvedListener(name, handler);
-	}
-
-	/**
-	 * Remove runtime-level listener
-	 */
-	public offRuntimeListener<K extends EventDictKey<TEvents>>(
-		key: K,
-		handler: EventOutputListener<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp>
-	): void;
-	public offRuntimeListener(
-		key: "*",
-		handler: EventOutputListener<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp>
-	): void;
-	public offRuntimeListener(
-		key: EventSelector<TEvents>,
-		handler: EventOutputListener<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp>
-	): void {
-		const name = this._selectorToName(key);
-		this._offRuntimeResolvedListener(name, handler);
-	}
-
-	/**
-	 * Register a one-time system listener
-	 */
-	public onceSystemListener<K extends EventDictKey<TEvents>>(
-		key: K,
-		handler: EventOutputListener<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp>
-	): void;
-	public onceSystemListener(
-		key: "*",
-		handler: EventOutputListener<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp>
-	): void;
-	public onceSystemListener(
-		key: EventSelector<TEvents>,
-		handler: EventOutputListener<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp>
-	): void {
-		const name = this._selectorToName(key);
-		this._onceResolvedListener(
-			this._registerSystemResolvedListener.bind(this),
-			this._offSystemResolvedListener.bind(this),
-			name,
-			handler
-		);
-	}
-
-	/**
-	 * Register a runtime output listener (Tools API)
-	 *
-	 * Allows:
-	 * - custom logging
-	 * - event stream interception
-	 *
-	 * Default behavior:
-	 * - listens to all events ("*")
-	 * - channel = "default"
-	 * - overrides any system listener registered on the same channel
-	 */
-	public async setOutputListener(
-		handler: (
-			event: RuntimeCoreEvent<string>,
-			ctx: EventOutputListenerContext<
-				TEvents,
-				TChannels,
-				TStages,
-				TGlobals,
-				TModules,
-				TTranslations,
-				TApp
-			>,
-		) => string | undefined | Promise<string | undefined>,
-		options?: {
-			channel?: keyof FinalEventsChannels<TChannels> & string;
-			level?: keyof typeof CoreEventLevelLabel;
-			scope?: keyof typeof CoreEventScopeLabel;
-			events?: EventSelector<TEvents>[] | "*";
-			replayPastEvents?: keyof typeof CoreEventReplayPolicyLabel;
-		},
-	): Promise<void> {
-		const listener: EventOutputListener<
-			TEvents,
-			TChannels,
-			TStages,
-			TGlobals,
-			TModules,
-			TTranslations,
-			TApp
-		> = {
-			handler,
-		};
-
-		if (options?.channel) {
-			listener.channel = options.channel;
-		}
-
-		if (options?.level) {
-			listener.level =
-				CoreEventLevelLabel[options.level];
-		}
-
-		if (options?.scope) {
-			listener.scope =
-				CoreEventScopeLabel[options.scope];
-		}
-
-		const keys =
-			options?.events &&
-				options.events.length > 0
-				? options.events
-				: ["*"];
-
-		for (const key of keys) {
-			this.registerRuntimeListener(
-				key as any,
-				listener,
-			);
-		}
-
-		const replay =
-			options?.replayPastEvents ?? "none";
-
-		if (replay === "none") {
-			return;
-		}
-
-		const channel =
-			listener.channel ?? "default";
-
-		const outputListenerCtx = {
-			translate:
-				this._ctx.i18n.tr.bind(
-					this._ctx.i18n,
-				),
-		};
-
-		const historicalEvents =
-			this.getFilteredEvents(
-				{
-					level: options?.level ?? null,
-					scope: options?.scope ?? null,
-					channel:
-						replay === "missing"
-							? channel
-							: null,
-					dispatched:
-						replay === "missing"
-							? false
-							: null,
-				});
-
-
-		for (const runtimeEvent of historicalEvents) {
-			await this._dispatchOutputListener(
-				runtimeEvent,
-				listener,
-				channel,
-				outputListenerCtx,
-			);
-		}
 	}
 
 	/**
@@ -860,174 +598,6 @@ export class EventsManager<
 	}
 
 	/**
-	 * Register a one-time runtime listener
-	 */
-	public onceRuntimeListener<K extends EventDictKey<TEvents>>(
-		key: K,
-		handler: EventOutputListener<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp>
-	): void;
-	public onceRuntimeListener(
-		key: "*",
-		handler: EventOutputListener<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp>
-	): void;
-	public onceRuntimeListener(
-		key: EventSelector<TEvents>,
-		handler: EventOutputListener<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp>
-	): void {
-		const name = this._selectorToName(key);
-		this._onceResolvedListener(
-			this._registerRuntimeResolvedListener.bind(this),
-			this._offRuntimeResolvedListener.bind(this),
-			name,
-			handler
-		);
-	}
-
-	/**
-	 * Resolve handlers for an event
-	 *
-	 * Returns:
-	 * - specific handlers (event.name)
-	 * - wildcard handlers ("*")
-	 *
-	 * The listener family is preserved through the generic parameter so callers
-	 * receive either flow listeners or passive output listeners, never a mixed set.
-	 */
-	private _getHandlersForEvent<Listener extends EventListener<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp>>(
-		runtimeEvent: RuntimeCoreEvent<string>,
-		store: Map<string, Listener[]>,
-		wildcardStore: Listener[]
-	): Listener[] {
-		const handlers = store.get(runtimeEvent.name) ?? [];
-		return [...handlers, ...wildcardStore];
-	}
-
-	private async _dispatchOutputListener(
-		runtimeEvent: RuntimeCoreEvent<string>,
-		listener: EventOutputListener<
-			TEvents,
-			TChannels,
-			TStages,
-			TGlobals,
-			TModules,
-			TTranslations,
-			TApp
-		>,
-		channel: keyof FinalEventsChannels<TChannels> & string,
-		outputListenerCtx: EventOutputListenerContext<
-			TEvents,
-			TChannels,
-			TStages,
-			TGlobals,
-			TModules,
-			TTranslations,
-			TApp
-		>,
-	): Promise<void> {
-		const minLevel =
-			listener.level ?? CoreEventLevel.trace;
-
-		const minScope =
-			listener.scope ?? CoreEventScope.app;
-
-		if (runtimeEvent.level < minLevel) {
-			return;
-		}
-
-		if (runtimeEvent.scope < minScope) {
-			return;
-		}
-
-		const output = await listener.handler(
-			runtimeEvent,
-			outputListenerCtx,
-		);
-
-		this._printRuntimeEvent(
-			runtimeEvent,
-			output,
-			channel,
-		);
-	}
-	/**
-	 * Dispatch event with channel priority
-	 *
-	 * Rules:
-	 * - Handlers grouped by channel
-	 * - Runtime handlers override system handlers per channel
-	 * - Flow listeners are excluded from this passive dispatch path
-	 */
-	private async _dispatchWithChannels(
-		runtimeEvent: RuntimeCoreEvent<string>,
-	) {
-		const systemHandlers = this._getHandlersForEvent(
-			runtimeEvent,
-			this._systemListeners,
-			this._systemWildcardListeners,
-		);
-
-		const runtimeHandlers = this._getHandlersForEvent(
-			runtimeEvent,
-			this._runtimeListeners,
-			this._runtimeWildcardListeners,
-		);
-
-		const systemByChannel = new Map<
-			keyof FinalEventsChannels<TChannels> & string,
-			EventOutputListener<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp>[]
-		>();
-
-		const runtimeByChannel = new Map<
-			keyof FinalEventsChannels<TChannels> & string,
-			EventOutputListener<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp>[]
-		>();
-
-		const group = (
-			handlers: EventOutputListener<TEvents, TChannels, TStages, TGlobals, TModules, TTranslations, TApp>[],
-			target: typeof systemByChannel,
-		) => {
-			for (const listener of handlers) {
-				const channel = listener.channel ?? "default";
-
-				if (!target.has(channel)) {
-					target.set(channel, []);
-				}
-
-				target.get(channel)!.push(listener);
-			}
-		};
-
-		group(systemHandlers, systemByChannel);
-		group(runtimeHandlers, runtimeByChannel);
-
-		const outputListenerCtx = {
-			translate: this._ctx.i18n.tr.bind(this._ctx.i18n),
-		};
-
-		for (const channel of Object.keys(this._channels) as Array<
-			keyof FinalEventsChannels<TChannels> & string
-		>) {
-
-			const listeners =
-				runtimeByChannel.get(channel) ??
-				systemByChannel.get(channel);
-
-			if (!listeners?.length) {
-				continue;
-			}
-
-			for (const listener of listeners) {
-				await this._dispatchOutputListener(
-					runtimeEvent,
-					listener,
-					channel,
-					outputListenerCtx,
-				);
-			}
-		}
-	}
-
-	/**
 	 * Simple dispatch (no channel logic)
 	 *
 	 * Used for flow listeners only.
@@ -1048,40 +618,6 @@ export class EventsManager<
 		}
 	}
 
-	private _printRuntimeEvent(
-		event: RuntimeCoreEvent<string>,
-		output: string | undefined,
-		channel: keyof FinalEventsChannels<TChannels> & string,
-	): void | never {
-		switch (event.level) {
-			case CoreEventLevel.trace:
-			case CoreEventLevel.debug:
-				if (output !== undefined) {
-					console.debug(output);
-					event.dispatched[channel] = true;
-				}
-				return;
-
-			case CoreEventLevel.info:
-				if (output !== undefined) {
-					console.info(output);
-					event.dispatched[channel] = true;
-				}
-				return;
-
-			case CoreEventLevel.warning:
-				if (output !== undefined) {
-					console.warn(output);
-					event.dispatched[channel] = true;
-				}
-				return;
-
-			case CoreEventLevel.error:
-			case CoreEventLevel.fatal:
-				throw new CoreEventError(output ?? "", 1);
-		}
-	}
-
 	/**
 	 * Core emit pipeline
 	 *
@@ -1098,7 +634,7 @@ export class EventsManager<
 	private async _emit<K extends keyof FinalEvents<TEvents>>(
 		key: K,
 		options?: EmitOptionsForKey<FinalEvents<TEvents>, K>
-	): Promise<RuntimeCoreEvent<string> | undefined> | never {
+	): Promise<RuntimeCoreEvent<string> | undefined> {
 
 
 		const evt = this.getEvents()[key];
@@ -1106,23 +642,34 @@ export class EventsManager<
 			details: [`Unknown key: ${key as string}`]
 		});
 
-		const runtimeEvent = this._createEvent(evt);
+		const { template: _template, ...declaration } = evt as CoreEventDeclaration<string>;
+		const values = options?.values;
+		const details = options?.details;
 
-		if (evt.kind === CoreEventKind.signal) {
-			if (options && "details" in options) {
-				(runtimeEvent as RuntimeCoreSignalEvent<TEvents[K]["name"]>).details = options.details;
-			}
-		}
+		const runtimeEvent = this._createEvent(
+			declaration.kind === CoreEventKind.message
+				? {
+					...declaration,
+					message: this._ctx.i18n.trEvent(
+						String(key) as CoreEventI18nKey<TEvents>,
+						values === undefined ? undefined : { values }
+					),
+					...(values === undefined ? {} : { values })
+				}
+				: {
+					...declaration,
+					...(details === undefined ? {} : { details })
+				}
+		);
 
-		if (evt.kind === CoreEventKind.message) {
-			if (options && "values" in options) {
-				(runtimeEvent as RuntimeCoreMessageEvent<TEvents[K]["name"]>).values = options.values;
-			}
-		}
 
-		await this._dispatchWithChannels(runtimeEvent);
+		await this._ctx.channels.dispatchEvent(runtimeEvent);
 
-		if (this._ctx.settings.engine === "fed" && evt.trigger === true) {
+		const terminal =
+			runtimeEvent.level === CoreLevel.error
+			|| runtimeEvent.level === CoreLevel.fatal;
+
+		if (!terminal && this._ctx.settings.engine === "fed" && evt.trigger === true) {
 			await this._dispatchListeners(
 				runtimeEvent,
 				this._flowListeners,
@@ -1138,7 +685,7 @@ export class EventsManager<
 	 * Emit builtin non-terminal events reserved for the core.
 	 */
 	public async emit<
-		K extends EventKeysByLevel<BuiltinEvents, CoreEventLevel.trace | CoreEventLevel.debug | CoreEventLevel.info>
+		K extends EventKeysByLevel<BuiltinEvents, CoreLevel.trace | CoreLevel.debug | CoreLevel.info>
 	>(
 		key: K,
 		options?: EmitOptionsForKey<BuiltinEvents, K>
@@ -1146,7 +693,7 @@ export class EventsManager<
 		return await this._emit(key, options as EmitOptionsForKey<FinalEvents<TEvents>, K> | undefined);
 	}
 	public async warn<
-		K extends EventKeysByLevel<BuiltinEvents, CoreEventLevel.warning>
+		K extends EventKeysByLevel<BuiltinEvents, CoreLevel.warning>
 	>(
 		key: K,
 		options?: EmitOptionsForKey<BuiltinEvents, K>
@@ -1165,7 +712,15 @@ export class EventsManager<
 		key: K,
 		options?: EmitOptionsForKey<BuiltinEvents, K>
 	): never {
-		return this._emit(key, options as EmitOptionsForKey<FinalEvents<TEvents>, K> | undefined) as never;
+
+		throw new CoreEventError(
+			String(key),
+			async () => {
+				await this._emit(key, options as EmitOptionsForKey<FinalEvents<TEvents>, K> | undefined);
+			},
+			1
+		);
+
 	}
 
 	public signalThrow<
@@ -1174,7 +729,13 @@ export class EventsManager<
 		key: K,
 		options?: EmitOptionsForEvent<TEvents[K]> | undefined
 	): never {
-		return this._emit(key, options as EmitOptionsForEvent<TEvents[K]> | undefined) as never;
+		throw new CoreEventError(
+			String(key),
+			async () => {
+				await this._emit(key, options as EmitOptionsForEvent<TEvents[K]> | undefined);
+			},
+			1
+		);
 	}
 	public messageThrow<
 		K extends TerminalMessageKeys<TEvents>
@@ -1182,14 +743,20 @@ export class EventsManager<
 		key: K,
 		options?: EmitOptionsForEvent<TEvents[K]> | undefined
 	): never {
-		return this._emit(key, options as EmitOptionsForEvent<TEvents[K]> | undefined) as never
+		throw new CoreEventError(
+			String(key),
+			async () => {
+				await this._emit(key, options as EmitOptionsForEvent<TEvents[K]> | undefined);
+			},
+			1
+		);
 	}
 
 	/**
 	 * Emit custom non-terminal signal events.
 	 */
 	public async signalTrace<
-		K extends EventKeysByKindAndLevel<TEvents, CoreEventKind.signal, CoreEventLevel.trace>
+		K extends EventKeysByKindAndLevel<TEvents, CoreEventKind.signal, CoreLevel.trace>
 	>(
 		key: K,
 		options?: EmitOptionsForKey<TEvents, K>
@@ -1198,7 +765,7 @@ export class EventsManager<
 	}
 
 	public async signalDebug<
-		K extends EventKeysByKindAndLevel<TEvents, CoreEventKind.signal, CoreEventLevel.debug>
+		K extends EventKeysByKindAndLevel<TEvents, CoreEventKind.signal, CoreLevel.debug>
 	>(
 		key: K,
 		options?: EmitOptionsForKey<TEvents, K>
@@ -1207,7 +774,7 @@ export class EventsManager<
 	}
 
 	public async signalInfo<
-		K extends EventKeysByKindAndLevel<TEvents, CoreEventKind.signal, CoreEventLevel.info>
+		K extends EventKeysByKindAndLevel<TEvents, CoreEventKind.signal, CoreLevel.info>
 	>(
 		key: K,
 		options?: EmitOptionsForKey<TEvents, K>
@@ -1216,7 +783,7 @@ export class EventsManager<
 	}
 
 	public async signalWarn<
-		K extends EventKeysByKindAndLevel<TEvents, CoreEventKind.signal, CoreEventLevel.warning>
+		K extends EventKeysByKindAndLevel<TEvents, CoreEventKind.signal, CoreLevel.warning>
 	>(
 		key: K,
 		options?: EmitOptionsForKey<TEvents, K>
@@ -1227,7 +794,7 @@ export class EventsManager<
 	 * Emit custom non-terminal message events.
 	 */
 	public async messageTrace<
-		K extends EventKeysByKindAndLevel<TEvents, CoreEventKind.message, CoreEventLevel.trace>
+		K extends EventKeysByKindAndLevel<TEvents, CoreEventKind.message, CoreLevel.trace>
 	>(
 		key: K,
 		options?: EmitOptionsForKey<TEvents, K>
@@ -1236,7 +803,7 @@ export class EventsManager<
 	}
 
 	public async messageDebug<
-		K extends EventKeysByKindAndLevel<TEvents, CoreEventKind.message, CoreEventLevel.debug>
+		K extends EventKeysByKindAndLevel<TEvents, CoreEventKind.message, CoreLevel.debug>
 	>(
 		key: K,
 		options?: EmitOptionsForKey<TEvents, K>
@@ -1245,7 +812,7 @@ export class EventsManager<
 	}
 
 	public async messageInfo<
-		K extends EventKeysByKindAndLevel<TEvents, CoreEventKind.message, CoreEventLevel.info>
+		K extends EventKeysByKindAndLevel<TEvents, CoreEventKind.message, CoreLevel.info>
 	>(
 		key: K,
 		options?: EmitOptionsForKey<TEvents, K>
@@ -1254,7 +821,7 @@ export class EventsManager<
 	}
 
 	public async messageWarn<
-		K extends EventKeysByKindAndLevel<TEvents, CoreEventKind.message, CoreEventLevel.warning>
+		K extends EventKeysByKindAndLevel<TEvents, CoreEventKind.message, CoreLevel.warning>
 	>(
 		key: K,
 		options?: EmitOptionsForKey<TEvents, K>
@@ -1293,7 +860,7 @@ export class EventsManager<
 	/**
 	 * Get events by level
 	 */
-	public getEventsByLevel(level: keyof typeof CoreEventLevelLabel): RuntimeCoreEvent<string>[] {
-		return this._resolveIds(this._getIdsByLevel(CoreEventLevelLabel[level]));
+	public getEventsByLevel(level: keyof typeof CoreLevelLabel): RuntimeCoreEvent<string>[] {
+		return this._resolveIds(this._getIdsByLevel(CoreLevelLabel[level]));
 	}
 }

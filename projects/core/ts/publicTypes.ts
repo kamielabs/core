@@ -1,18 +1,17 @@
 export {
 	CoreEventKind,
 	CoreEventPhase,
-	CoreEventLevel,
+	CoreLevel,
 	CoreEventScope,
 	CoreEventKindLabel,
 	CoreEventPhaseLabel,
-	CoreEventLevelLabel,
+	CoreLevelLabel,
 	CoreEventScopeLabel
 } from "@types";
 export type {
 	GlobalOption,
 	Option,
 	CoreEvent,
-	RuntimeCoreEvent,
-	CoreMessage
+	RuntimeCoreEvent
 } from "@types";
 

@@ -1,7 +1,8 @@
 import { Snapshot } from "@data/modules/help";
 import { renderFlagInline, renderSections } from "@data/modules/help/shared";
+import type { HelpDescription } from "../shared/helpDescriptions";
 
-export function renderAllGlobalsHelp(snapshot: Snapshot, helpCli: string) {
+export function renderAllGlobalsHelp(snapshot: Snapshot, helpCli: string, describe: HelpDescription) {
 
 	const globals = snapshot.globals.options;
 
@@ -25,7 +26,8 @@ export function renderAllGlobalsHelp(snapshot: Snapshot, helpCli: string) {
 				groupOutput += `\n    flags:`;
 
 				for (const flag of option.cli) {
-					groupOutput += `\n${renderFlagInline(flag, 6)}`;
+					const description = describe(`globals.${groupName}.${optionName}.cli.${flag.long}`, flag);
+					groupOutput += `\n${renderFlagInline(flag, 6, description)}`;
 				}
 			}
 		}
