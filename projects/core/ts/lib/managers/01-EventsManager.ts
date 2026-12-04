@@ -24,7 +24,6 @@ import {
 	EventFlowListener,
 	EventKeysByKindAndLevel,
 	EventKeysByLevel,
-	EventListener,
 	EventSelector,
 	LiveCoreEventsDict,
 	RuntimeAppShape,
@@ -432,112 +431,11 @@ export class EventsManager<
 	}
 
 	/**
-	 * Register listener against a resolved event name or wildcard bucket.
-	 *
-	 * The listener family is preserved through the generic parameter so flow and
-	 * passive output listeners never get mixed in internal stores.
-	 */
-	private _registerResolvedListener<T extends EventListener<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>>(
-		store: Map<string, T[]>,
-		wildcardStore: T[],
-		name: string | null,
-		handler: T
-	) {
-		if (name === null) {
-			wildcardStore.push(handler);
-			return;
-		}
-
-		if (!store.has(name)) {
-			store.set(name, []);
-		}
-
-		store.get(name)!.push(handler);
-	}
-
-	/**
-	 * Remove listener from a resolved event name or wildcard bucket.
-	 *
-	 * The listener family is preserved through the generic parameter so removal
-	 * stays aligned with the corresponding internal store.
-	 */
-	private _offResolvedListener<T extends EventListener<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>>(
-		store: Map<string, T[]>,
-		wildcardStore: T[],
-		name: string | null,
-		handler: T
-	) {
-		if (name === null) {
-			const index = wildcardStore.indexOf(handler);
-			if (index !== -1) wildcardStore.splice(index, 1);
-			return;
-		}
-
-		const list = store.get(name);
-		if (!list) return;
-
-		const index = list.indexOf(handler);
-		if (index !== -1) {
-			list.splice(index, 1);
-		}
-	}
-
-	/**
-	 * Register one-time listener
-	 *
-	 * The listener unregisters itself on first execution while preserving the
-	 * original listener shape, including channel binding for passive output
-	 * listeners when one exists.
-	 */
-	private _onceResolvedListener<Listener extends EventListener<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>>(
-		register: (name: string | null, handler: Listener) => void,
-		off: (name: string | null, handler: Listener) => void,
-		name: string | null,
-		handler: Listener
-	) {
-		const outputListenerCtx = { translate: this._ctx.i18n.trEvent.bind(this._ctx.i18n) }
-		const wrapper: Listener = {
-			handler: async (event: RuntimeCoreEvent<string>) => {
-				off(name, wrapper);
-				await handler.handler(event, outputListenerCtx);
-			},
-			...(("channel" in handler && handler.channel !== undefined)
-				? { channel: handler.channel }
-				: {})
-		} as Listener;
-		register(name, wrapper);
-	}
-
-	/**
-	 * Register flow listener
-	 */
-	private _registerFlowResolvedListener(name: string | null, handler: EventFlowListener) {
-		this._registerResolvedListener(
-			this._flowListeners,
-			this._flowWildcardListeners,
-			name,
-			handler
-		);
-	}
-
-	/**
-	 * Remove flow listener
-	 */
-	private _offFlowResolvedListener(name: string | null, handler: EventFlowListener) {
-		this._offResolvedListener(
-			this._flowListeners,
-			this._flowWildcardListeners,
-			name,
-			handler
-		);
-	}
-
-	/**
-	 * Register a flow-level listener
-	 *
-	 * Used by FED engines to orchestrate runtime lifecycle from events carrying
-	 * `trigger: true`.
-	 */
+ * Register a flow-level listener.
+ *
+ * Used by FED engines to orchestrate runtime lifecycle from events carrying
+ * `trigger: true`.
+ */
 	public registerFlowListener<K extends EventDictKey<TEvents>>(
 		key: K,
 		handler: EventFlowListener
@@ -551,12 +449,22 @@ export class EventsManager<
 		handler: EventFlowListener
 	): void {
 		const name = this._selectorToName(key);
-		this._registerFlowResolvedListener(name, handler);
+
+		if (name === null) {
+			this._flowWildcardListeners.push(handler);
+			return;
+		}
+
+		if (!this._flowListeners.has(name)) {
+			this._flowListeners.set(name, []);
+		}
+
+		this._flowListeners.get(name)!.push(handler);
 	}
 
 	/**
-	 * Remove flow-level listener
-	 */
+ * Remove a flow-level listener.
+ */
 	public offFlowListener<K extends EventDictKey<TEvents>>(
 		key: K,
 		handler: EventFlowListener
@@ -570,12 +478,23 @@ export class EventsManager<
 		handler: EventFlowListener
 	): void {
 		const name = this._selectorToName(key);
-		this._offFlowResolvedListener(name, handler);
+
+		const listeners = name === null
+			? this._flowWildcardListeners
+			: this._flowListeners.get(name);
+
+		if (!listeners) return;
+
+		const index = listeners.indexOf(handler);
+
+		if (index !== -1) {
+			listeners.splice(index, 1);
+		}
 	}
 
 	/**
-	 * Register a one-time flow listener
-	 */
+ * Register a one-time flow listener.
+ */
 	public onceFlowListener<K extends EventDictKey<TEvents>>(
 		key: K,
 		handler: EventFlowListener
@@ -587,14 +506,19 @@ export class EventsManager<
 	public onceFlowListener(
 		key: EventSelector<TEvents>,
 		handler: EventFlowListener
+	): void;
+	public onceFlowListener(
+		key: EventSelector<TEvents>,
+		handler: EventFlowListener
 	): void {
-		const name = this._selectorToName(key);
-		this._onceResolvedListener<EventFlowListener>(
-			this._registerFlowResolvedListener.bind(this),
-			this._offFlowResolvedListener.bind(this),
-			name,
-			handler
-		);
+		const wrapper: EventFlowListener = {
+			handler: async (event: RuntimeCoreEvent<string>) => {
+				this.offFlowListener(key, wrapper);
+				await handler.handler(event);
+			},
+		};
+
+		this.registerFlowListener(key, wrapper);
 	}
 
 	/**

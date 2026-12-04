@@ -384,3 +384,30 @@ export type RuntimeI18nFacts = {
 };
 
 export type CoreTranslationsShape = Record<string, string>;
+
+export type CatalogRejection = {
+	ok: false;
+	code:
+	| "invalid_catalog_shape"
+	| "missing_translation_key"
+	| "unknown_translation_key"
+	| "invalid_translation_value"
+	| "invalid_translation_placeholders";
+	section?: keyof I18nTranslations;
+	key?: string;
+};
+
+export type LocaleCatalogValidation =
+	| {
+		ok: true;
+		translations: I18nTranslations;
+	}
+	| CatalogRejection;
+
+export type ExternalCatalogResult = LocaleCatalogValidation | {
+	ok: false;
+	code: "invalid_language_code" | "missing_locales_dir" | "catalog_not_found" | "catalog_unreadable" | "invalid_catalog_json";
+	section?: never;
+	key?: never;
+};
+

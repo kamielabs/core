@@ -8,8 +8,14 @@ import {
 	buildChannels
 } from "@builders";
 import { Context } from "@contexts";
-import { CoreEngine } from "@engines";
-import { CoreError, CoreEventError, CoreHelpers, ModulesHelpers, ParserHelpers } from "@helpers";
+import {
+	CoreError,
+	CoreEventError,
+	CoreHelpers,
+	ModulesHelpers,
+	ParserHelpers,
+	I18nHelpers
+} from "@helpers";
 import {
 	BootstrapManager,
 	ChannelsManager,
@@ -20,7 +26,8 @@ import {
 	ModulesManager,
 	ParserManager,
 	RuntimeManager,
-	StagesManager
+	StagesManager,
+	EnginesManager
 } from "@managers";
 import { CoreProviders } from "@providers";
 import { NodeDatetimeProvider } from "@providers/datetime";
@@ -61,7 +68,7 @@ import {
  * - Instantiate and wire all managers, services and providers
  * - Initialize execution context
  * - Expose developer API (hooks)
- * - Delegate execution to CoreEngine
+ * - Delegate execution to EnginesManager
  *
  * Architectural role:
  * - Acts as the core bootstrapper
@@ -169,6 +176,7 @@ export class CLI<
 		this._ctx.helpers.core = CoreHelpers.create(this._ctx);
 		this._ctx.helpers.parser = ParserHelpers.create();
 		this._ctx.helpers.modules = ModulesHelpers.create();
+		this._ctx.helpers.i18n = I18nHelpers.create();
 
 		// the channels are transverse to the core, it defines the output policies and capabilities
 		this._ctx.channels = ChannelsManager.create(this._ctx, options.channels);
@@ -220,7 +228,7 @@ export class CLI<
 		this._ctx.modules = ModulesManager.create(this._ctx, options.modules);
 
 		// And finally engine
-		this._ctx.engine = CoreEngine.create(this._ctx);
+		this._ctx.engine = EnginesManager.create(this._ctx);
 
 	}
 

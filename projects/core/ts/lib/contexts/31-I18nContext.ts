@@ -1,4 +1,4 @@
-import { CoreHelpers } from "@helpers";
+import { CoreHelpers, I18nHelpers } from "@helpers";
 import { EventsManager, I18nManager, StagesManager } from "@managers";
 import { CLISettings, CoreChannelsShape, CoreEventsShape, CoreGlobalsShape, CoreModulesShape, CoreStagesShape, CoreTextsShape, RuntimeAppShape } from "@types";
 
@@ -13,7 +13,10 @@ export type I18nManagerContext<
 > = {
 	settings: CLISettings;
 	events: EventsManager<TEvents, TChannels, TStages, TGlobals, TModules, TText, TApp>
-	helpers: { core: CoreHelpers },
+	helpers: {
+		core: CoreHelpers,
+		i18n: I18nHelpers
+	},
 	stages: {
 		getResolved: StagesManager<TEvents, TChannels, TStages, TGlobals, TModules, TText, TApp>["getResolved"]
 	}

@@ -1,6 +1,5 @@
-import { I18nTrMethod } from "@contexts";
 import { FinalEvents, FinalChannels } from "@data";
-import { CoreLevel, CoreLevelLabel, CoreChannelsShape, CoreStagesShape, CoreGlobalsShape, CoreModulesShape, CoreTextsShape, RuntimeAppShape } from "@types";
+import { CoreLevel, CoreLevelLabel, CoreChannelsShape } from "@types";
 
 /**
  * Declarative event kind.
@@ -439,63 +438,3 @@ export type EventFlowListener = {
 	channel?: never;
 };
 
-export type EventOutputListenerContext<
-	TEvents extends CoreEventsShape,
-	TChannels extends CoreChannelsShape,
-	TStages extends CoreStagesShape,
-	TGlobals extends CoreGlobalsShape,
-	TModules extends CoreModulesShape,
-	TTexts extends CoreTextsShape,
-	TApp extends RuntimeAppShape
-
-> = {
-	translate: I18nTrMethod<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>
-}
-
-/**
- * Listener shape dedicated to passive output dispatch.
- *
- * `channel` is used by the event dispatcher to isolate output streams and to
- * let runtime listeners override system listeners on the same channel.
- */
-export type EventOutputListener<
-	TEvents extends CoreEventsShape,
-	TChannels extends CoreChannelsShape,
-	TStages extends CoreStagesShape,
-	TGlobals extends CoreGlobalsShape,
-	TModules extends CoreModulesShape,
-	TTexts extends CoreTextsShape,
-	TApp extends RuntimeAppShape
-
-> = {
-	handler: (
-		event: RuntimeCoreEvent<string>,
-		ctx: EventOutputListenerContext<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>
-	) => Promise<string | undefined> | string | undefined;
-	channel?: keyof FinalChannels<TChannels> & string;
-	level?: CoreLevel;
-	scope?: CoreEventScope;
-};
-
-export type EventOutputResult =
-	| string
-	| undefined
-	| {
-		dispatched: true;
-	};
-/**
- * Any listener accepted by the core event system.
- *
- * Concrete registration APIs narrow this union depending on whether they deal
- * with flow listeners or passive output listeners.
- */
-export type EventListener<
-	TEvents extends CoreEventsShape = {},
-	TChannels extends CoreChannelsShape = {},
-	TStages extends CoreStagesShape = {},
-	TGlobals extends CoreGlobalsShape = {},
-	TModules extends CoreModulesShape = {},
-	TTexts extends CoreTextsShape = {},
-	TApp extends RuntimeAppShape = {}
-
-> = EventFlowListener | EventOutputListener<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>

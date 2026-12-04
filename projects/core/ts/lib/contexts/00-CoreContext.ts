@@ -18,7 +18,6 @@ import {
 	CoreGlobalsShape,
 	CoreModulesShape,
 	CLISettings,
-	HelpersContext,
 	RuntimeAppShape,
 	CoreChannelsShape,
 	CoreTextsShape
@@ -34,11 +33,15 @@ import {
 	ModulesManager,
 	RuntimeManager,
 	ChannelsManager,
+	EnginesManager,
 	// PluginManager
 } from "@managers";
-import { CoreEngine } from "@engines";
 import { CoreProviders } from "@providers";
-import { CoreAPIsContext, CoreServicesContext } from "@contexts";
+import {
+	CoreAPIsContext,
+	CoreServicesContext,
+	HelpersContext
+} from "@contexts";
 
 /**
  * Context
@@ -137,7 +140,7 @@ export type Context<
 	/**
 	 * Core execution engine.
 	 */
-	engine: CoreEngine<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>;
+	engine: EnginesManager<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>;
 
 	// ─────────────────────────────
 	// MANAGERS

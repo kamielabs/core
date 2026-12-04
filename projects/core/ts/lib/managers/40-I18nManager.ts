@@ -22,6 +22,7 @@ import {
 	CoreTextI18nKey,
 	CoreTextsShape,
 	CoreTranslationsShape,
+	ExternalCatalogResult,
 	I18nTranslations,
 	LoadJsonFileError,
 	type LoadJsonFileResult,
@@ -29,20 +30,9 @@ import {
 	RuntimeI18nFacts,
 } from "@types";
 
-import {
-	I18N_PLACEHOLDER_PATTERN,
-	validateLocaleCatalog,
-	type LocaleCatalogValidation
-} from "./I18nCatalogValidation";
 
 const DEFAULT_PROCESS_LANG = "en";
 
-type ExternalCatalogResult = LocaleCatalogValidation | {
-	ok: false;
-	code: "invalid_language_code" | "missing_locales_dir" | "catalog_not_found" | "catalog_unreadable" | "invalid_catalog_json";
-	section?: never;
-	key?: never;
-};
 
 export class I18nManager<
 	TEvents extends CoreEventsShape,
@@ -197,7 +187,7 @@ export class I18nManager<
 			}
 		}
 
-		return validateLocaleCatalog(result.data, source);
+		return this._ctx.helpers.i18n.validateLocaleCatalog(result.data, source);
 	}
 
 	private async _resolveEventTranslations(translations: CoreTranslationsShape) {
@@ -326,22 +316,22 @@ export class I18nManager<
 		 * @param values - Optional placeholder values
 		 * @returns Injected text
 		 */
-	private _inject(
-		text: string,
-		values?: Record<string, string>
-	): string {
-
-		if (!values) return text;
-
-		return text.replace(I18N_PLACEHOLDER_PATTERN, (_match, key) => {
-
-			if (key in values) {
-				return values[key]!;
-			}
-
-			return `{${key}}`;
-		});
-	}
+	// private _inject(
+	// 	text: string,
+	// 	values?: Record<string, string>
+	// ): string {
+	//
+	// 	if (!values) return text;
+	//
+	// 	return text.replace(I18N_PLACEHOLDER_PATTERN, (_match, key) => {
+	//
+	// 		if (key in values) {
+	// 			return values[key]!;
+	// 		}
+	//
+	// 		return `{${key}}`;
+	// 	});
+	// }
 
 	/**
 	 * Translate a statically declared key into its resolved runtime string.
@@ -381,7 +371,7 @@ export class I18nManager<
 			this._ctx.events.throw("i18nMissingTranslationKeys", { details: [key] });
 		}
 
-		return this._inject(template, options?.values);
+		return this._ctx.helpers.i18n.inject(template, options?.values);
 	}
 
 	public trEvent(
@@ -399,7 +389,7 @@ export class I18nManager<
 			this._ctx.events.throw("i18nMissingTranslationKeys", { details: [key] });
 		}
 
-		return this._inject(template, options?.values);
+		return this._ctx.helpers.i18n.inject(template, options?.values);
 	}
 
 	public trDeclarations(
@@ -414,7 +404,7 @@ export class I18nManager<
 	): string {
 		const template = this._readResolvedTranslation("texts", key);
 
-		return this._inject(template, options?.values);
+		return this._ctx.helpers.i18n.inject(template, options?.values);
 	}
 
 	private _readResolvedTranslation(
