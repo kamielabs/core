@@ -1,11 +1,20 @@
-import { FinalEvents, FinalChannels } from "@data";
-import { CoreLevel, CoreLevelLabel, CoreChannelsShape } from "@types";
+import { FinalEvents } from "@data";
+import {
+	ChannelName,
+	CoreLevel,
+	CoreLevelLabel,
+	CoreChannelsShape
+} from "@types";
+
+// -----------------------------------------------------
+// EVENT ENUMS
+// -----------------------------------------------------
 
 /**
  * Declarative event kind.
  *
- * - `signal` is a non-i18n event
- * - `message` is an i18n-capable event
+ * - `signal`: a non-translatable event.
+ * - `message`: an event carrying a translatable message.
  */
 export enum CoreEventKind {
 	signal,
@@ -13,7 +22,7 @@ export enum CoreEventKind {
 }
 
 /**
- * Canonical lifecycle phase labels used by declarative and runtime events.
+ * Canonical lifecycle phases used by declarative and runtime events.
  */
 export enum CoreEventPhase {
 	declarative,
@@ -28,21 +37,25 @@ export enum CoreEventPhase {
 }
 
 /**
- * Ordered event severity / nature levels used across the core.
+ * Declarative event scope used for event filtering.
  *
- * `error` and `fatal` are terminal levels at runtime.
+ * Scope is independent of the origin of the event declaration.
  */
-
 export enum CoreEventScope {
 	core,
 	app
 }
 
+/**
+ * Origin of a runtime event declaration.
+ *
+ * Builtin events originate from the core, while custom events
+ * originate from the application.
+ */
 export enum CoreEventOrigin {
 	core,
 	app
 }
-
 
 export type EventKindRecords = Record<string, CoreEventKind>;
 export type EventPhaseRecords = Record<string, CoreEventPhase>;
@@ -50,7 +63,7 @@ export type EventScopeRecords = Record<string, CoreEventScope>;
 export type EventOriginRecords = Record<string, CoreEventOrigin>;
 
 /**
- * String-to-enum lookup for event kinds.
+ * Canonical string-to-enum mapping for event kinds.
  */
 export const CoreEventKindLabel = {
 	signal: CoreEventKind.signal,
@@ -58,7 +71,7 @@ export const CoreEventKindLabel = {
 } as const satisfies EventKindRecords;
 
 /**
- * String-to-enum lookup for event phases.
+ * Canonical string-to-enum mapping for event phases.
  */
 export const CoreEventPhaseLabel = {
 	declarative: CoreEventPhase.declarative,
@@ -72,32 +85,32 @@ export const CoreEventPhaseLabel = {
 	runtime: CoreEventPhase.runtime,
 } as const satisfies EventPhaseRecords;
 
-
-
+/**
+ * Canonical string-to-enum mapping for event scopes.
+ */
 export const CoreEventScopeLabel = {
 	core: CoreEventScope.core,
 	app: CoreEventScope.app
 } as const satisfies EventScopeRecords;
 
+/**
+ * Canonical string-to-enum mapping for event origins.
+ */
 export const CoreEventOriginLabel = {
 	core: CoreEventOrigin.core,
 	app: CoreEventOrigin.app
 } as const satisfies EventOriginRecords;
 
-
-/* -------------------------------------------------------------------------- */
-/* Declarative events                                                         */
-/* -------------------------------------------------------------------------- */
+// -----------------------------------------------------
+// DECLARATIVE EVENTS
+// -----------------------------------------------------
 
 /**
- * Shared declarative event shape.
+ * Common metadata shared by declarative and runtime events.
  *
- * This is the common base used by:
- * - built-in event dictionaries
- * - custom event declarations
- *
- * `label` is an optional human-oriented hint for signal rendering.
- * `trigger` marks events that may be consumed by FED flow listeners.
+ * `name` is the canonical event identifier.
+ * `label` is an optional human-readable rendering hint.
+ * `trigger` marks events eligible for FED flow dispatch.
  */
 export type CoreEventBase<
 	Name extends string,
@@ -116,83 +129,128 @@ export type CoreEventBase<
 };
 
 /**
- * Important:
- * CoreEvent is intentionally NOT split into Signal | Message here.
+ * Generic event metadata without kind-specific payload constraints.
  *
- * Signal/message specialization is handled by extraction helpers,
- * emit options and runtime event typing.
+ * Declarative and runtime specializations are defined separately.
  */
 export type CoreEvent<
-	Name extends string,
-> = CoreEventBase<Name, CoreEventKind, CoreLevel, CoreEventPhase, CoreEventScope>;
+	Name extends string
+> = CoreEventBase<
+	Name,
+	CoreEventKind,
+	CoreLevel,
+	CoreEventPhase,
+	CoreEventScope
+>;
 
-export type CoreEventDeclaration<Name extends string> = CoreEvent<Name> & (
+/**
+ * Valid declarative event definition.
+ *
+ * Message events require a source translation template.
+ * Signal events do not accept a translation template.
+ */
+export type CoreEventDeclaration<
+	Name extends string
+> = CoreEvent<Name> & (
 	| { kind: CoreEventKind.message; template: string }
 	| { kind: CoreEventKind.signal; template?: never }
 );
 
 /**
- * Generic event dictionary shape.
+ * Dictionary of declarative events.
  *
- * Keys are ergonomic programmatic aliases.
+ * Keys are programmatic aliases.
  * `event.name` remains the canonical runtime identifier.
  */
 export type CoreEventsShape = {
-	[Key: string]: CoreEventDeclaration<
-		string
-	>;
-}
-
-// export type CoreEventsShape = {
-// 	[Key: string]: CoreEvent<
-// 		string
-// 	>;
-// };
-
-export type CoreEventsShapeDecl<TEvents extends CoreEventsShape> = {
-	list: FinalEvents<TEvents>;
-	indexes: {
-		byName: Record<string, string>,
-		byKind: Record<CoreEventKind, string[]>,
-		byPhase: Record<CoreEventPhase, string[]>,
-		byLevel: Record<CoreLevel, string[]>
-	}
-}
-
-/* -------------------------------------------------------------------------- */
-/* Runtime events                                                             */
-/* -------------------------------------------------------------------------- */
+	[Key: string]: CoreEventDeclaration<string>;
+};
 
 /**
- * Runtime instance of a `signal` event.
+ * Final declarative event registry produced by EventsBuilder.
  *
- * Signal events can carry `details`, but never `values`.
+ * Contains the merged builtin and custom event dictionary
+ * and its declarative lookup indexes.
+ *
+ * Index entries reference declaration keys, not runtime event IDs.
+ */
+export type CoreEventsShapeDecl<
+	TEvents extends CoreEventsShape
+> = {
+	list: FinalEvents<TEvents>;
+	indexes: {
+		byName: Record<string, string>;
+		byKind: Record<CoreEventKind, string[]>;
+		byPhase: Record<CoreEventPhase, string[]>;
+		byLevel: Record<CoreLevel, string[]>;
+	};
+};
+
+// -----------------------------------------------------
+// RUNTIME EVENTS
+// -----------------------------------------------------
+
+/**
+ * Runtime instance of a signal event.
+ *
+ * Signal events can carry details but cannot carry
+ * translation interpolation values.
  */
 export type RuntimeCoreSignalEvent<
-	Name extends string,
-> = CoreEventBase<Name, CoreEventKind.signal, CoreLevel, CoreEventPhase, CoreEventScope> & {
+	Name extends string
+> = CoreEventBase<
+	Name,
+	CoreEventKind.signal,
+	CoreLevel,
+	CoreEventPhase,
+	CoreEventScope
+> & {
 	count: number;
 	id: string;
 	ts: number;
 	origin: CoreEventOrigin;
+
+	/**
+	 * Historical delivery state indexed by channel name.
+	 *
+	 * A channel is marked as true after successful listener execution.
+	 * An absent entry indicates that no delivery has been recorded.
+	 */
 	dispatched: Partial<Record<string, true>>;
+
 	details?: string[];
 	values?: never;
 };
 
 /**
- * Runtime instance of a `message` event.
+ * Runtime instance of a message event.
  *
- * Message events can carry interpolation `values`, but never signal `details`.
+ * The message contains its resolved and interpolated translation.
+ * Message events may retain interpolation values but cannot carry
+ * signal details.
  */
 export type RuntimeCoreMessageEvent<
-	Name extends string,
-> = CoreEventBase<Name, CoreEventKind.message, CoreLevel, CoreEventPhase, CoreEventScope> & {
+	Name extends string
+> = CoreEventBase<
+	Name,
+	CoreEventKind.message,
+	CoreLevel,
+	CoreEventPhase,
+	CoreEventScope
+> & {
 	count: number;
 	id: string;
 	ts: number;
 	origin: CoreEventOrigin;
+
+	/**
+	 * Historical delivery state indexed by channel name.
+	 *
+	 * A channel is marked as true after successful listener execution.
+	 * An absent entry indicates that no delivery has been recorded.
+	 */
 	dispatched: Partial<Record<string, true>>;
+
 	readonly message: string;
 	values?: Record<string, string>;
 	details?: never;
@@ -203,18 +261,24 @@ export type RuntimeCoreMessageEvent<
  */
 export type RuntimeCoreEvent<
 	Name extends string
-> = RuntimeCoreSignalEvent<Name> | RuntimeCoreMessageEvent<Name>
+> =
+	| RuntimeCoreSignalEvent<Name>
+	| RuntimeCoreMessageEvent<Name>;
 
+// -----------------------------------------------------
+// RUNTIME EVENT REGISTRY
+// -----------------------------------------------------
 
 /**
- * Mutable live event store maintained by `EventsManager`.
+ * Mutable runtime event registry maintained by EventsManager.
  *
- * It keeps:
- * - the chronological event list
- * - direct access by runtime id
- * - secondary indexes by kind, phase and level
+ * Contains:
+ * - the chronological event list;
+ * - direct lookup by runtime event ID;
+ * - secondary indexes by kind, phase, level, scope and origin.
+ *
+ * Secondary indexes reference runtime event IDs.
  */
-
 export type LiveCoreEventsDict = {
 	list: RuntimeCoreEvent<string>[];
 	byId: Record<string, RuntimeCoreEvent<string>>;
@@ -227,53 +291,54 @@ export type LiveCoreEventsDict = {
 	};
 };
 
+// -----------------------------------------------------
+// RUNTIME EVENT FILTERS
+// -----------------------------------------------------
+
+/**
+ * Criteria used to query historical runtime events.
+ *
+ * Omitted or null criteria disable their corresponding filters.
+ * Active criteria are combined using intersection semantics.
+ */
 export type RuntimeEventFilters<
 	TChannels extends CoreChannelsShape
 > = {
 	kind?: keyof typeof CoreEventKindLabel | null;
 	phase?: keyof typeof CoreEventPhaseLabel | null;
 
-	/**
-	 * Exact level match.
-	 */
+	/** Exact severity level. */
 	level?: keyof typeof CoreLevelLabel | null;
 
-	/**
-	 * Minimum accepted level.
-	 */
+	/** Minimum accepted severity level. */
 	minLevel?: keyof typeof CoreLevelLabel | null;
 
-	/**
-	 * Exact scope match.
-	 */
+	/** Exact event scope. */
 	scope?: keyof typeof CoreEventScopeLabel | null;
 
-	/**
-	 * Minimum accepted scope.
-	 */
+	/** Minimum accepted event scope. */
 	minScope?: keyof typeof CoreEventScopeLabel | null;
 
+	/** Origin of the event declaration. */
 	origin?: keyof typeof CoreEventOriginLabel | null;
+
+	/** Substring matched against the canonical event name. */
 	nameContains?: string | null;
 
-	channel?: keyof FinalChannels<TChannels> & string | null;
+	/** Channel whose historical delivery state is inspected. */
+	channel?: ChannelName<TChannels> | null;
+
+	/**
+	 * Expected delivery state for the selected channel.
+	 *
+	 * Applied only when a channel is provided.
+	 */
 	dispatched?: boolean | null;
 };
-/* -------------------------------------------------------------------------- */
-/* Key extraction helpers                                                     */
-/* -------------------------------------------------------------------------- */
 
-/**
- * Extract event keys by declared kind.
- */
-export type EventKeysByKind<
-	TEvents extends CoreEventsShape,
-	TKind extends CoreEventKind
-> = keyof {
-	[K in keyof TEvents as
-	TEvents[K]["kind"] extends TKind ? K : never
-	]: true;
-};
+// -----------------------------------------------------
+// EVENT KEY EXTRACTION
+// -----------------------------------------------------
 
 /**
  * Extract event keys by declared level.
@@ -284,18 +349,6 @@ export type EventKeysByLevel<
 > = keyof {
 	[K in keyof TEvents as
 	TEvents[K]["level"] extends TLevel ? K : never
-	]: true;
-};
-
-/**
- * Extract event keys by declared phase.
- */
-export type EventKeysByPhase<
-	TEvents extends CoreEventsShape,
-	TPhase extends CoreEventPhase
-> = keyof {
-	[K in keyof TEvents as
-	TEvents[K]["phase"] extends TPhase ? K : never
 	]: true;
 };
 
@@ -316,69 +369,47 @@ export type EventKeysByKindAndLevel<
 	]: true;
 };
 
-
-/**
- * Convenience alias for all signal keys in a dictionary.
- */
-export type SignalEventKeys<TEvents extends CoreEventsShape> =
-	EventKeysByKind<TEvents, CoreEventKind.signal>;
-
-/**
- * Convenience alias for all message keys in a dictionary.
- */
-export type MessageEventKeys<TEvents extends CoreEventsShape> =
-	EventKeysByKind<TEvents, CoreEventKind.message>;
-
-/**
- * Convenience alias for all `error` level keys.
- */
-export type ErrorEventKeys<TEvents extends CoreEventsShape> =
-	EventKeysByLevel<TEvents, CoreLevel.error>;
-
-/**
- * Convenience alias for all `fatal` level keys.
- */
-export type FatalEventKeys<TEvents extends CoreEventsShape> =
-	EventKeysByLevel<TEvents, CoreLevel.fatal>;
-
 /**
  * Terminal signal keys (`error` or `fatal`).
  */
-export type TerminalSignalKeys<TEvents extends CoreEventsShape> =
-	EventKeysByKindAndLevel<
-		TEvents,
-		CoreEventKind.signal,
-		CoreLevel.error | CoreLevel.fatal
-	>;
+export type TerminalSignalKeys<
+	TEvents extends CoreEventsShape
+> = EventKeysByKindAndLevel<
+	TEvents,
+	CoreEventKind.signal,
+	CoreLevel.error | CoreLevel.fatal
+>;
 
 /**
  * Terminal message keys (`error` or `fatal`).
  */
-export type TerminalMessageKeys<TEvents extends CoreEventsShape> =
-	EventKeysByKindAndLevel<
-		TEvents,
-		CoreEventKind.message,
-		CoreLevel.error | CoreLevel.fatal
-	>;
+export type TerminalMessageKeys<
+	TEvents extends CoreEventsShape
+> = EventKeysByKindAndLevel<
+	TEvents,
+	CoreEventKind.message,
+	CoreLevel.error | CoreLevel.fatal
+>;
 
 /**
  * All terminal event keys regardless of kind.
  */
-export type TerminalEventKeys<TEvents extends CoreEventsShape> =
-	EventKeysByLevel<
-		TEvents,
-		CoreLevel.error | CoreLevel.fatal
-	>;
+export type TerminalEventKeys<
+	TEvents extends CoreEventsShape
+> = EventKeysByLevel<
+	TEvents,
+	CoreLevel.error | CoreLevel.fatal
+>;
 
-/* -------------------------------------------------------------------------- */
-/* Emit options                                                               */
-/* -------------------------------------------------------------------------- */
+// -----------------------------------------------------
+// EMIT OPTIONS
+// -----------------------------------------------------
 
 /**
  * Emit payload allowed for a given declarative event.
  *
- * - signals accept `details`
- * - messages accept `values`
+ * - signals accept `details`;
+ * - messages accept `values`.
  */
 export type EmitOptionsForEvent<
 	E extends CoreEvent<string>
@@ -397,30 +428,31 @@ export type EmitOptionsForKey<
 	K extends keyof TEvents
 > = EmitOptionsForEvent<TEvents[K]>;
 
-/* -------------------------------------------------------------------------- */
-/* Selectors / listeners                                                      */
-/* -------------------------------------------------------------------------- */
+// -----------------------------------------------------
+// EVENT SELECTORS
+// -----------------------------------------------------
 
 /**
- * Dictionary key selector for a concrete event.
- */
-export type EventDictKey<TEvents extends CoreEventsShape> = keyof TEvents;
-
-/**
- * Selector accepted by listener registration APIs.
+ * Declarative event selector accepted by listener registration APIs.
  *
- * - a concrete event key targets one declarative event
- * - `"*"` targets every emitted event
+ * A dictionary key targets one declared event.
+ * The wildcard targets all events eligible for the listener.
  */
-export type EventSelector<TEvents extends CoreEventsShape> =
-	| EventDictKey<TEvents>
+export type EventSelector<
+	TEvents extends CoreEventsShape
+> =
+	| keyof TEvents
 	| "*";
+
+// -----------------------------------------------------
+// FLOW LISTENERS
+// -----------------------------------------------------
 
 /**
  * Listener shape dedicated to FED flow orchestration.
  *
- * Flow listeners never carry a channel because channels are reserved for
- * passive output dispatch only.
+ * Flow listeners never carry a channel because channels are reserved
+ * for output dispatch.
  */
 export type EventFlowListener = {
 	handler: (event: RuntimeCoreEvent<string>) => Promise<void> | void;

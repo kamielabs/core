@@ -306,6 +306,16 @@ export class EventsManager<
 		});
 	}
 
+	/**
+	 * Query historical runtime events using optional filter criteria.
+	 *
+	 * Exact-match criteria use the runtime event indexes.
+	 * Minimum thresholds, name matching and channel delivery state
+	 * are evaluated against the resulting event selection.
+	 *
+	 * Active criteria are combined using intersection semantics.
+	 * Results are returned in chronological emission order.
+	 */
 	public getFilteredEvents(
 		{
 			kind = null,
@@ -316,17 +326,31 @@ export class EventsManager<
 			minScope = null,
 			origin = null,
 			nameContains = null,
-			channel,
+			channel = null,
 			dispatched = null,
 		}: RuntimeEventFilters<TChannels> = {},
 	): RuntimeCoreEvent<string>[] {
 		let ids: string[] | null = null;
 
-		const kindKey = kind !== null ? CoreEventKindLabel[kind] : null;
-		const phaseKey = phase !== null ? CoreEventPhaseLabel[phase] : null;
-		const levelKey = level !== null ? CoreLevelLabel[level] : null;
-		const scopeKey = scope !== null ? CoreEventScopeLabel[scope] : null;
-		const originKey = origin !== null ? CoreEventOriginLabel[origin] : null;
+		const kindKey = kind !== null
+			? CoreEventKindLabel[kind]
+			: null;
+
+		const phaseKey = phase !== null
+			? CoreEventPhaseLabel[phase]
+			: null;
+
+		const levelKey = level !== null
+			? CoreLevelLabel[level]
+			: null;
+
+		const scopeKey = scope !== null
+			? CoreEventScopeLabel[scope]
+			: null;
+
+		const originKey = origin !== null
+			? CoreEventOriginLabel[origin]
+			: null;
 
 		if (kindKey !== null) {
 			ids = this._intersectIds(
@@ -390,14 +414,9 @@ export class EventsManager<
 			);
 		}
 
-		if (
-			channel !== undefined &&
-			dispatched !== null
-		) {
+		if (channel !== null && dispatched !== null) {
 			events = events.filter((event) => {
-				const wasDispatched =
-					event.dispatched[channel as string] === true;
-
+				const wasDispatched = event.dispatched[channel] === true;
 				return wasDispatched === dispatched;
 			});
 		}
@@ -406,6 +425,7 @@ export class EventsManager<
 
 		return events;
 	}
+
 	/**
 	 * Resolve a public selector to a concrete runtime event name.
 	 *
