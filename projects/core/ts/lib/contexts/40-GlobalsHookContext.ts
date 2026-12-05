@@ -205,7 +205,7 @@ export type GlobalsHook<
 	TModules extends CoreModulesShape,
 	TTexts extends CoreTextsShape,
 	TApp extends RuntimeAppShape,
-	TGlobalOtions = ExtractGlobals<TGlobals>
+	TGlobalOptions = ExtractGlobals<TGlobals>
 > = (
 	ctx: GlobalsHookContext<
 		TEvents,
@@ -215,6 +215,6 @@ export type GlobalsHook<
 		TModules,
 		TTexts,
 		TApp,
-		TGlobalOtions
+		TGlobalOptions
 	>
 ) => void | Promise<void>;
