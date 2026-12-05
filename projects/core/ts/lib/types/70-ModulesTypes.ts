@@ -374,3 +374,12 @@ export type CustomActionFlags<
 	M extends CustomModuleKey<TModules>,
 	A extends keyof CustomActions<TModules, M>
 > = ExtractActionFlags<CustomActions<TModules, M>[A]>;
+
+
+export type UsageRoute =
+	| "fullUsage"
+	| "allGlobalOptionsUsage"
+	| "allModulesUsage"
+	| "moduleUsage"
+	| "flagUsage"
+	| "actionUsage";

@@ -2,10 +2,30 @@ import { FinalGlobals } from "@data";
 import {
 	GlobalOption,
 	ParsedOptionValue,
-	EnvIndex,
 	FlagIndex,
 	WidenLiteral
 } from "@types";
+
+/**
+ * Environment variable binding within a global option group.
+ *
+ * Identifies the owning group and its associated logical option.
+ */
+export interface EnvIndexEntry {
+	env: string;
+	optionName: string;
+	groupName: string;
+}
+
+/**
+ * Global option declarations indexed by environment variable name.
+ *
+ * Used for environment binding validation, stage collision
+ * detection and declarative introspection.
+ */
+export interface EnvIndex {
+	byEnv: Record<string, EnvIndexEntry>;
+}
 
 export type GlobalsShape = Record<
 	string,
