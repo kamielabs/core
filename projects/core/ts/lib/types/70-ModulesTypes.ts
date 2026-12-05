@@ -232,15 +232,31 @@ export interface CoreModulesShapeDecl<
 	flagIndex: ModulesFlagIndex
 }
 
-
-export interface RuntimeModuleFacts {
+/**
+ * Mutable module and action state during module resolution
+ * and developer hook execution.
+ */
+export interface RuntimeModuleDraft {
 	moduleName: string;
 	moduleOptions: Record<string, ParsedOptionValue>;
 
-	actionName: string
-	actionOptions: Record<string, ParsedOptionValue>
+	actionName: string;
+	actionOptions: Record<string, ParsedOptionValue>;
 
-	args: string[]
+	args: string[];
+}
+
+/**
+ * Immutable module and action facts finalized before execution.
+ */
+export interface RuntimeModuleFacts {
+	readonly moduleName: string;
+	readonly moduleOptions: Readonly<Record<string, ParsedOptionValue>>;
+
+	readonly actionName: string;
+	readonly actionOptions: Readonly<Record<string, ParsedOptionValue>>;
+
+	readonly args: readonly string[];
 }
 
 // -----------------------------------------------------

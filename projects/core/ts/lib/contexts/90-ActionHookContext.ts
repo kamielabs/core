@@ -83,20 +83,18 @@ export type AfterActionHookMethod<
 	ModulesManager<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>["registerAfterActionHook"]
 
 /**
- * RuntimeFullContext
+ * Complete runtime view available during action execution.
  *
- * Full resolved runtime facts available during action execution.
+ * All Core runtime facts are finalized and immutable.
+ * Application-owned state remains mutable.
  *
- * This includes:
- * - bootstrap
- * - stage
- * - globals
- * - module
- * - action
- *
- * This is the most complete runtime view available in the system.
+ * Runtime references cannot be replaced.
  */
-export type RuntimeFullContext<TApp extends RuntimeAppShape> = RuntimeFullFacts & { app: TApp };
+export type RuntimeFullContext<
+	TApp extends RuntimeAppShape
+> = RuntimeFullFacts & {
+	readonly app: TApp;
+};
 
 /**
  * ToolsActionContext
@@ -213,14 +211,15 @@ export type ActionHook<
 	 */
 	options: TOptions;
 
-	args: string[];
+	args: readonly string[];
 	/**
 	 * Controlled tools for side-effects.
 	 */
 	tools: ToolsActionContext<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>;
 
 	/**
-	 * Full runtime facts (read-only).
+	 * Complete immutable Core runtime facts
+	 * and mutable application-owned state.
 	 */
 	runtime: RuntimeFullContext<TApp>;
 

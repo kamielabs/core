@@ -22,7 +22,7 @@ import {
 	ExtractGlobals,
 	RuntimeAppShape,
 	RuntimeCoreFacts,
-	RuntimeGlobalsFacts,
+	RuntimeGlobalsDraft,
 	RuntimeStageFacts
 } from "@types";
 import {
@@ -62,32 +62,20 @@ export type GlobalsHookMethod<
 > = GlobalsManager<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>["customHook"]
 
 /**
- * RuntimeGlobalsContext
+ * Runtime view available during globals hook execution.
  *
- * Read-only runtime facts available during globals hook execution.
+ * Bootstrap and stage facts are immutable.
+ * Globals and application state remain mutable.
  *
- * Contains:
- * - bootstrap facts
- * - current stage facts
- * - resolved globals facts
+ * Runtime references cannot be replaced.
  */
-export type RuntimeGlobalsContext<TApp extends RuntimeAppShape> = {
-	/**
-	 * Core bootstrap facts (platform, env, etc.)
-	 */
-	bootstrap: RuntimeCoreFacts;
-
-	/**
-	 * Current resolved stage facts
-	 */
-	stage: RuntimeStageFacts;
-
-	/**
-	 * Current resolved globals facts
-	 */
-	globals: RuntimeGlobalsFacts;
-
-	app: TApp;
+export type RuntimeGlobalsContext<
+	TApp extends RuntimeAppShape
+> = {
+	readonly bootstrap: RuntimeCoreFacts;
+	readonly stage: RuntimeStageFacts;
+	readonly globals: RuntimeGlobalsDraft;
+	readonly app: TApp;
 };
 
 /**
@@ -177,7 +165,8 @@ export type GlobalsHookContext<
 	options: TGlobalOptions;
 
 	/**
-	 * Runtime facts (read-only).
+	 * Runtime view containing finalized Core facts,
+	 * the mutable globals draft and application state.
 	 */
 	runtime: RuntimeGlobalsContext<TApp>;
 
@@ -205,8 +194,8 @@ export type GlobalsHookContext<
  *
  * Notes:
  * - Can be sync or async
- * - Must not mutate runtime directly
- * - Must use provided tools for side-effects
+ * - Finalized Core facts cannot be mutated
+ * - Globals and application state remain mutable
  */
 export type GlobalsHook<
 	TEvents extends CoreEventsShape,

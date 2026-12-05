@@ -19,7 +19,7 @@ import {
 	RuntimeAppShape,
 	RuntimeCoreFacts,
 	RuntimeGlobalsFacts,
-	RuntimeModuleFacts,
+	RuntimeModuleDraft,
 	RuntimeStageFacts
 } from "@types";
 import {
@@ -114,23 +114,22 @@ export type ToolsModuleContext<
 }
 
 /**
- * RuntimeModuleContext
+ * Runtime view available during module hook execution.
  *
- * Read-only runtime facts available during module hook execution.
+ * Bootstrap, stage and globals facts are immutable.
+ * Module and application state remain mutable.
  *
- * Contains:
- * - bootstrap facts
- * - stage facts
- * - globals facts
- * - current module facts
+ * Runtime references cannot be replaced.
  */
-export type RuntimeModuleContext<TApp extends RuntimeAppShape> = {
-	bootstrap: RuntimeCoreFacts;
-	stage: RuntimeStageFacts;
-	globals: RuntimeGlobalsFacts;
-	module: RuntimeModuleFacts;
-	app: TApp;
-}
+export type RuntimeModuleContext<
+	TApp extends RuntimeAppShape
+> = {
+	readonly bootstrap: RuntimeCoreFacts;
+	readonly stage: RuntimeStageFacts;
+	readonly globals: RuntimeGlobalsFacts;
+	readonly module: RuntimeModuleDraft;
+	readonly app: TApp;
+};
 
 /**
  * ModuleHook
@@ -170,7 +169,8 @@ export type ModuleHook<
 	tools?: ToolsModuleContext<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>;
 
 	/**
-	 * Runtime facts (read-only).
+	 * Runtime view containing finalized Core facts,
+	 * the mutable module draft and application state.
 	 */
 	runtime?: RuntimeModuleContext<TApp>;
 

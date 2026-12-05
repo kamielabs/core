@@ -29,6 +29,7 @@ import {
 	ModuleAction,
 	BuiltinModuleWithOptionsKey,
 	CustomModuleWithOptionsKey,
+	RuntimeModuleDraft,
 	RuntimeGlobalsFacts,
 	RuntimeCoreEvent,
 	UsageRoute,
@@ -115,7 +116,7 @@ export class ModulesManager<
 
 	private _ctx: Context<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>;
 	private _dict: CoreModulesShapeDecl<TModules>;
-	private _draft?: RuntimeModuleFacts | undefined;
+	private _draft?: RuntimeModuleDraft | undefined;
 	private _resolved?: RuntimeModuleFacts;
 
 
@@ -269,28 +270,22 @@ export class ModulesManager<
 	}
 
 	/**
-	 * Store the mutable runtime module draft before final freezing.
-	 *
-	 * The draft represents the transient resolution state used between
-	 * `_resolveRuntime()` and `_setResolved()`.
+	 * Store the mutable runtime module draft before finalization.
 	 */
-	private _setDraft(state: RuntimeModuleFacts) {
+	private _setDraft(state: RuntimeModuleDraft) {
 		this._draft = state;
 	}
 
 	/**
-	 * Return the current mutable runtime draft.
-	 *
-	 * This state only exists during module resolution, before the final
-	 * runtime facts are frozen.
+	 * Return the current mutable runtime module draft.
 	 */
-	public getDraft(): RuntimeModuleFacts {
+	public getDraft(): RuntimeModuleDraft {
 		if (!this._draft) {
 			this._ctx.events.throw('modulesMissingDraft');
 		}
+
 		return this._draft;
 	}
-
 
 	/**
 	 * Clear the mutable runtime draft once resolution has completed.
@@ -300,15 +295,13 @@ export class ModulesManager<
 	}
 
 	/**
-	 * Freeze and persist the final runtime module facts.
-	 *
-	 * Once stored, module runtime facts become immutable and define the single
-	 * source of truth consumed later by the selected engine and action runner.
+	 * Freeze and persist the final immutable runtime module facts.
 	 */
-	private _setResolved(state: RuntimeModuleFacts): void | never {
+	private _setResolved(state: RuntimeModuleDraft): void | never {
 		if (this._resolved) {
 			this._ctx.events.throw('modulesAlreadyResolved');
 		}
+
 		this._resolved = this._ctx.helpers.core.deepClone(state);
 		this._resolved = this._ctx.helpers.core.deepFreeze(this._resolved);
 	}
@@ -674,13 +667,18 @@ export class ModulesManager<
 	 * deferred to `runner()`, which is called later by the selected engine.
 	 */
 	public async resolve(): Promise<void> {
-		const draft = await this._resolveRuntime();
-		this._setDraft(draft);
+		const draft = this._ctx.helpers.core.deepClone(
+			await this._resolveRuntime()
+		);
 
+		this._setDraft(draft);
 
 		await this._executeModuleHook(draft);
 
-		this._setResolved(this._ctx.helpers.core.deepClone(draft));
+		this._setResolved(
+			this._ctx.helpers.core.deepClone(draft)
+		);
+
 		this._clearDraft();
 	}
 
@@ -706,7 +704,7 @@ export class ModulesManager<
 	 * - single-module shortcut
 	 * - standard parser-driven module/action resolution
 	 */
-	private async _resolveRuntime(): Promise<RuntimeModuleFacts> {
+	private async _resolveRuntime(): Promise<RuntimeModuleDraft> {
 		const parser = this._ctx.parser;
 		const dict = this.getDict();
 
@@ -1001,7 +999,7 @@ export class ModulesManager<
 	 *
 	 * Module hooks run after runtime resolution and before the final action runner.
 	 */
-	private async _executeModuleHook(runtime: RuntimeModuleFacts) {
+	private async _executeModuleHook(runtime: RuntimeModuleDraft) {
 		const hook = this.getModuleHook(runtime.moduleName);
 
 		if (!hook) return;

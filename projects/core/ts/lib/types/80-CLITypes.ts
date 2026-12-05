@@ -4,6 +4,7 @@ import {
 	CoreStagesShape,
 	CoreGlobalsShape,
 	ParsedOptionValue,
+	RuntimeGlobalsDraft,
 	RuntimeGlobalsFacts,
 	CoreModulesShape,
 	CoreLevelLabel,
@@ -16,13 +17,12 @@ import {
 } from "@types";
 
 /**
- * Base Runtime Context for CLI Parsing
- * TO be expose bu RuntimeService ? or perhaps the engine ?
- * Or do we need to do  a managerClass for the parsing
- * its perhaps the best approach
+ * Internal mutable CLI parsing context.
+ *
+ * Populated progressively by the parser.
  */
 export interface RuntimeCliContext {
-	globals?: RuntimeGlobalsFacts;
+	globals?: RuntimeGlobalsDraft;
 	module?: string;
 	moduleOptions?: Record<string, ParsedOptionValue>;
 	action?: string | undefined;
@@ -30,9 +30,31 @@ export interface RuntimeCliContext {
 	args?: string[];
 }
 
+/**
+ * Internal CLI parsing result.
+ */
 export interface ParsedCliContextResult {
 	context: RuntimeCliContext;
 	ignored: string[];
+}
+
+/**
+ * Immutable view of parsed CLI data temporarily exposed
+ * through the finalized Core runtime.
+ *
+ * This contract does not alter the internal parser lifecycle.
+ */
+export interface RuntimeParserFacts {
+	readonly context: {
+		readonly globals?: RuntimeGlobalsFacts;
+		readonly module?: string;
+		readonly moduleOptions?: Readonly<Record<string, ParsedOptionValue>>;
+		readonly action?: string | undefined;
+		readonly actionOptions?: Readonly<Record<string, ParsedOptionValue>>;
+		readonly args?: readonly string[];
+	};
+
+	readonly ignored: readonly string[];
 }
 
 export type CoreConsoleSettings = {

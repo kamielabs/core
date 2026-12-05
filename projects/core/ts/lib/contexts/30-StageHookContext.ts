@@ -2,6 +2,7 @@
 // NOTE:
 // - setCwd() is exposed in hook context but not yet implemented
 // - Must provide controlled mutation via RuntimeService (no direct state mutation)
+
 import {
 	CoreChannelsShape,
 	CoreEventsShape,
@@ -12,8 +13,9 @@ import {
 	ParsedOptionValue,
 	RuntimeAppShape,
 	RuntimeCoreFacts,
-	RuntimeStageFacts
+	RuntimeStageDraft
 } from "@types";
+
 import {
 	GetFilteredEventsMethod,
 	ResolvePathHelperMethod,
@@ -24,17 +26,13 @@ import {
 	SignalWarnHookMethod,
 	SnapshotFullContext
 } from "@contexts";
+
 import { StagesManager } from "@managers";
 
 /**
- * Tools exposed to a stage hook.
+ * Controlled Core capabilities exposed during stage hook execution.
  *
- * These tools are the ONLY allowed mutation / side-effect surface
- * available to the developer inside a stage hook.
- *
- * Notes:
- * - No direct mutation of runtime facts is allowed
- * - All interactions must go through controlled tools
+ * Provides event emission, event queries and path resolution.
  */
 export type ToolsStageContext<
 	TEvents extends CoreEventsShape,
@@ -46,12 +44,9 @@ export type ToolsStageContext<
 	TApp extends RuntimeAppShape
 > = {
 	/**
-	 * Emit a signal event (internal or user-defined).
+	 * Emit a signal event.
 	 *
-	 * Can be used for:
-	 * - logging
-	 * - warnings
-	 * - terminal errors (depending on event level)
+	 * Supports informational, diagnostic and terminal events.
 	 */
 	signal: {
 		trace: SignalTraceHookMethod<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>;
@@ -60,46 +55,37 @@ export type ToolsStageContext<
 		warn: SignalWarnHookMethod<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>;
 		throw: SignalThrowHookMethod<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>;
 	};
+
 	events: {
 		get: GetFilteredEventsMethod<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>;
 	};
+
 	paths: {
 		resolve: ResolvePathHelperMethod;
 	}
 };
 
 /**
- * Runtime context available inside a stage hook.
+ * Runtime view available during stage hook execution.
  *
- * This contains only resolved runtime facts.
+ * Bootstrap facts are immutable.
+ * Stage and application state remain mutable.
  *
- * Notes:
- * - Read-only by design
- * - Reflects the current state of the core at stage execution time
+ * Runtime references cannot be replaced.
  */
-export type RuntimeStageContext<TApp extends RuntimeAppShape> = {
-	/**
-	 * Core bootstrap facts (platform, env, etc.)
-	 */
-	bootstrap: RuntimeCoreFacts;
-
-	/**
-	 * Current resolved stage facts
-	 */
-	stage: RuntimeStageFacts;
-	app: TApp;
+export type RuntimeStageContext<
+	TApp extends RuntimeAppShape
+> = {
+	readonly bootstrap: RuntimeCoreFacts;
+	readonly stage: RuntimeStageDraft;
+	readonly app: TApp;
 };
 
 /**
  * Full context passed to a stage hook.
  *
- * This is the main DX surface for stage-level logic.
- *
- * Contains:
- * - resolved options
- * - runtime facts
- * - tools
- * - snapshot of the full resolved system state
+ * Contains typed stage options, runtime state,
+ * controlled tools and a snapshot of Core declarations.
  */
 export type StageHookContext<
 	TEvents extends CoreEventsShape,
@@ -114,44 +100,37 @@ export type StageHookContext<
 	/**
 	 * Resolved stage options.
 	 *
-	 * - Keys are inferred from declaration
-	 * - Values are runtime-resolved and type-widened
+	 * Keys are inferred from declarations.
+	 * Values are runtime-resolved and type-widened.
 	 */
 	options: TOptions;
 
 	/**
-	 * Controlled tools for emitting events and performing side-effects
+	 * Controlled tools for emitting events and performing side-effects.
 	 */
 	tools: ToolsStageContext<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>;
 
 	/**
-	 * Runtime facts (read-only)
+	 * Runtime context containing immutable bootstrap facts,
+	 * mutable stage state and application-owned state.
 	 */
 	runtime: RuntimeStageContext<TApp>;
 
 	/**
-	 * Full snapshot of all resolved dictionaries
-	 *
-	 * Useful for:
-	 * - introspection
-	 * - debug
-	 * - cross-manager awareness
+	 * Full snapshot of Core declaration dictionaries.
 	 */
 	snapshot: SnapshotFullContext<TEvents, TChannels, TStages, TGlobals, TModules>;
 };
 
 /**
- * Stage hook definition.
+ * Stage hook executed after initial option resolution
+ * and core invariant validation, but before stage finalization.
  *
- * A stage hook is executed after:
- * - options resolution
- * - builtin defaults application
- * - core invariant validation
+ * Supports synchronous and asynchronous execution.
  *
- * Notes:
- * - Can be sync or async
- * - Must not mutate runtime directly
- * - Must use provided tools for side-effects
+ * The hook may initialize application-owned runtime state
+ * and access the mutable stage draft.
+ * Final stage facts are frozen after hook completion.
  */
 export type StageHook<
 	TEvents extends CoreEventsShape,
@@ -176,15 +155,10 @@ export type StageHook<
 ) => void | Promise<void>;
 
 /**
- * Method exposed to override builtin default stage values.
+ * Method exposed to override builtin default stage configuration.
  *
- * This allows the developer to:
- * - override default stage file
- * - override builtin options (lang, workingDir, etc.)
- *
- * Notes:
- * - Only affects the draft state during resolution
- * - Applied BEFORE core invariant hook
+ * Overrides are applied to the cloned stage declaration
+ * before environment and option resolution.
  */
 export type StagesDefaultHookMethod<
 	TEvents extends CoreEventsShape,
@@ -208,9 +182,8 @@ export type StagesDefaultHookMethod<
 /**
  * Method to register a hook on a builtin stage.
  *
- * Notes:
- * - Only applies to builtin stages (ex: "default")
- * - Options type is strictly inferred from builtin declarations
+ * Option types include builtin declarations and custom
+ * extensions of the selected builtin stage.
  */
 export type StagesBuiltinHookMethod<
 	TEvents extends CoreEventsShape,
@@ -234,9 +207,8 @@ export type StagesBuiltinHookMethod<
 /**
  * Method to register a hook on a custom stage.
  *
- * Notes:
- * - Only applies to user-defined stages
- * - Options type is inferred from custom declarations
+ * Builtin stages are excluded from this registration domain.
+ * Option types are inferred from the custom stage declaration.
  */
 export type StagesCustomHookMethod<
 	TEvents extends CoreEventsShape,

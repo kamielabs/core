@@ -9,6 +9,7 @@ import {
 	CoreStagesShape,
 	CoreTextsShape,
 	RuntimeAppShape,
+	RuntimeFullDraft,
 	RuntimeFullFacts,
 	RuntimeStateEnum,
 	RuntimeStateFromLabel,
@@ -86,11 +87,10 @@ export class RuntimeManager<
 	TApp extends RuntimeAppShape
 > {
 	private _ctx: Context<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>;
-	private _draft?: RuntimeFullFacts | undefined;
+	private _draft?: RuntimeFullDraft | undefined;
 	private _resolved?: RuntimeFullFacts;
 
 	private _app: TApp;
-
 	/**
 	 * Current runtime state.
 	 */
@@ -125,7 +125,7 @@ export class RuntimeManager<
 	) {
 		this._ctx = ctx;
 		this._app = app;
-		this._draft = {} satisfies RuntimeFullFacts;
+		this._draft = {} satisfies RuntimeFullDraft;
 		this._runtimeState = RuntimeStateEnum.init;
 	}
 
@@ -195,6 +195,47 @@ export class RuntimeManager<
 	}
 
 	/**
+	 * Validate and assemble complete Core runtime facts.
+	 *
+	 * Every runtime component must be available before
+	 * the Core runtime can enter its ready state.
+	 */
+	private _completeDraft(): RuntimeFullFacts {
+		const {
+			bootstrap,
+			stage,
+			i18n,
+			globals,
+			module,
+			parser
+		} = this.getDraft();
+
+		if (
+			bootstrap === undefined ||
+			stage === undefined ||
+			i18n === undefined ||
+			globals === undefined ||
+			module === undefined ||
+			parser === undefined
+		) {
+			this._ctx.events.throw('runtimeMissingResolved', {
+				details: [
+					"Cannot finalize an incomplete Core runtime."
+				]
+			});
+		}
+
+		return {
+			bootstrap,
+			stage,
+			i18n,
+			globals,
+			module,
+			parser
+		};
+	}
+
+	/**
 	 * Freeze and persist the final resolved runtime facts.
 	 *
 	 * This method is intended to run exactly once, at the end of the lifecycle.
@@ -207,21 +248,25 @@ export class RuntimeManager<
 		this._resolved = this._ctx.helpers.core.deepFreeze(this._resolved);
 	}
 
-	public getDraft(): RuntimeFullFacts {
+	/**
+ * Return the progressive Core runtime assembly.
+ */
+	public getDraft(): RuntimeFullDraft {
 		if (!this._draft) {
 			this._ctx.events.throw('runtimeMissingDraft');
 		}
+
 		return this._draft;
 	}
+
 	/**
-	 * Returns resolved state.
-	 *
-	 * @throws CoreError if not resolved
+	 * Return the complete immutable Core runtime facts.
 	 */
 	public getResolved(): RuntimeFullFacts {
 		if (!this._resolved) {
 			this._ctx.events.throw('runtimeMissingResolved');
 		}
+
 		return this._resolved;
 	}
 
@@ -365,28 +410,31 @@ export class RuntimeManager<
 		await this._ctx.events.emit('modulesReady');
 	}
 
+
 	/**
-	 * Finalize runtime.
+	 * Finalize the complete Core runtime.
 	 *
-	 * Steps:
-	 * - Finalize parser
-	 * - Emit parserReady
-	 * - Transition to ready state
-	 * - Freeze runtime (setResolved)
-	 * - Emit runtimeReady
+	 * The parser must be finalized and all runtime facts
+	 * must be available before entering the ready state.
 	 */
 	public async setReady() {
 		this._ctx.parser.finalize();
+
 		await this._ctx.events.emit('parserReady');
+
 		this.getDraft().parser = this._ctx.parser.getResolved();
+
+		const facts = this._completeDraft();
+
 		this._setState(RuntimeStateEnum.ready);
-		this._setResolved(this._ctx.helpers.core.deepClone(this.getDraft()));
+
+		this._setResolved(facts);
 		this._clearDraft();
+
 		await this._ctx.events.emit('runtimeReady');
 	}
 
 	public getApp(): TApp {
 		return this._app;
 	}
-
 }

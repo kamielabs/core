@@ -1,8 +1,16 @@
 import { FinalGlobals } from "@data";
-import { GlobalOption, ParsedOptionValue, EnvIndex, FlagIndex } from "@types"
+import {
+	GlobalOption,
+	ParsedOptionValue,
+	EnvIndex,
+	FlagIndex,
+	WidenLiteral
+} from "@types";
 
-
-export type GlobalsShape = Record<string, GlobalOption<string, ParsedOptionValue>>;
+export type GlobalsShape = Record<
+	string,
+	GlobalOption<string, ParsedOptionValue>
+>;
 
 export type CoreGlobalsShape = Record<string, GlobalsShape>;
 
@@ -14,23 +22,28 @@ export interface CoreGlobalsDecl<
 	envIndex: EnvIndex;
 }
 
-
 export type RuntimeGlobalOption = Record<string, ParsedOptionValue>;
+
 export type RuntimeGlobalOptions = Record<string, RuntimeGlobalOption>;
 
-// export type RuntimeGlobalsFacts = Record<string, Record<string, ParsedOptionValue>>;
-
-export type RuntimeGlobalsFacts = {
+/**
+ * Mutable global options during globals resolution
+ * and developer hook execution.
+ */
+export type RuntimeGlobalsDraft = {
 	[Group in string]: {
 		[Key in string]: ParsedOptionValue;
-	}
-}
+	};
+};
 
-type WidenLiteral<T> =
-	T extends string ? string :
-	T extends number ? number :
-	T extends boolean ? boolean :
-	T;
+/**
+ * Immutable global options finalized after globals resolution.
+ */
+export type RuntimeGlobalsFacts = {
+	readonly [Group in string]: {
+		readonly [Key in string]: ParsedOptionValue;
+	};
+};
 
 type ExtractGlobalsGroupValues<TGroup> = {
 	[K in keyof TGroup]:
@@ -45,16 +58,10 @@ export type ExtractGlobalsValues<TGlobals extends CoreGlobalsShape> = {
 };
 
 export type ExtractGlobals<TGlobals extends CoreGlobalsShape> = {
-
 	[G in keyof FinalGlobals<TGlobals>]: {
 		[K in keyof FinalGlobals<TGlobals>[G]]:
 		FinalGlobals<TGlobals>[G][K] extends GlobalOption<string, infer D>
 		? WidenLiteral<D>
 		: ParsedOptionValue;
 	}
-}
-
-
-
-
-
+};

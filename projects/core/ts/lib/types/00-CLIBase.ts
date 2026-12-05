@@ -4,6 +4,18 @@
 export type ParsedOptionValue = string | boolean | number | undefined;
 
 /**
+ * Widen a declaration literal to its runtime primitive type.
+ *
+ * String, number and boolean literals are widened.
+ * Other types are preserved unchanged.
+ */
+export type WidenLiteral<T> =
+	T extends string ? string :
+	T extends number ? number :
+	T extends boolean ? boolean :
+	T;
+
+/**
  * Generic engine execution state.
  */
 export type EngineState = "idle" | "running" | "done" | "failed";

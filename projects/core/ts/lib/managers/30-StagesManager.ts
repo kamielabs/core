@@ -2,7 +2,9 @@ import {
 	Context,
 	StageHook
 } from "@contexts";
+
 import { BUILTIN_STAGES, FinalStages } from "@data";
+
 import {
 	BuiltinStageKey,
 	BuiltinStageOptions,
@@ -18,6 +20,7 @@ import {
 	DefaultStageOptions,
 	ParsedOptionValue,
 	RuntimeAppShape,
+	RuntimeStageDraft,
 	RuntimeStageFacts,
 	StageOption,
 	StageShape
@@ -49,30 +52,21 @@ import {
  * Central resolver responsible for computing runtime stage facts.
  *
  * Responsibilities:
- * - Resolve active stage name from environment
- * - Resolve stage options (defaults + ENV file + ENV vars)
- * - Apply builtin overrides (default stage)
- * - Execute invariant validation hook
- * - Execute optional user-defined hook
- * - Produce immutable RuntimeStageFacts
+ * - Resolve active stage name from environment.
+ * - Apply builtin declaration overrides.
+ * - Resolve stage options from defaults, environment files and variables.
+ * - Execute core invariant validation.
+ * - Execute the optional developer hook.
+ * - Produce immutable RuntimeStageFacts.
  *
  * Runtime role:
- * - Stages define pre-runtime configuration
- * - They provide baseline runtime settings such as `lang` and `workingDir`
- * - They may also expose pre-runtime ENV-driven switches so the frozen runtime
- *   can adapt before globals, i18n, parser, and modules resolution
+ * - Stages define pre-runtime configuration.
+ * - They provide baseline settings consumed by subsequent runtime phases.
  *
  * Design principles:
- * - Runtime is the single source of truth
- * - Draft → resolve → freeze lifecycle
- * - No mutation after resolution
- * - Hooks operate on resolved values only
- *
- * @template TEvents
- * @template TStages
- * @template TGlobals
- * @template TModules
- * @template TTranslations
+ * - Mutable draft during resolution and hook execution.
+ * - Immutable stage facts after finalization.
+ * - No mutation of finalized stage facts.
  */
 export class StagesManager<
 	TEvents extends CoreEventsShape,
@@ -86,27 +80,27 @@ export class StagesManager<
 
 	private _ctx: Context<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>;
 	private _dict: CoreStagesShapeDecl<TStages>;
-	private _draft?: RuntimeStageFacts | undefined;
+	private _draft?: RuntimeStageDraft | undefined;
 	private _resolved?: RuntimeStageFacts;
+
 	/**
-	 * Stored overrides for builtin default stage.
+	 * Stored overrides for builtin default stage declarations.
 	 *
-	 * Applied during resolve():
-	 * - AFTER draft creation
-	 * - BEFORE invariant validation
-	 * - BEFORE hooks execution
+	 * Applied to a cloned stage declaration before environment
+	 * loading and option resolution.
 	 */
 	private _builtinStageDefaults?: {
 		file?: string;
 		localesDir?: string;
-		options?: DefaultStageOptions;
+		options?: Partial<DefaultStageOptions>;
 	};
 
 	/**
 	 * Builtin stage hooks registry.
 	 *
 	 * Keys are inferred from BuiltinStageKey<TStages>.
-	 * Each hook is strongly typed against its stage options.
+	 * Each hook is strongly typed against the final stage options,
+	 * including custom extensions.
 	 */
 	private _builtinStageHooks: {
 		[S in BuiltinStageKey<TStages>]?: StageHook<
@@ -118,7 +112,8 @@ export class StagesManager<
 	/**
 	 * Custom stage hooks registry.
 	 *
-	 * Keys are inferred from user-defined stages.
+	 * Keys are inferred from custom stage declarations,
+	 * excluding builtin stage names.
 	 */
 	private _customStageHooks: {
 		[S in CustomStageKey<TStages>]?: StageHook<
@@ -128,12 +123,9 @@ export class StagesManager<
 	} = {};
 
 	/**
-	 * Constructor.
+	 * Initialize the stage registry.
 	 *
-	 * Initializes stage dictionary and builds lookup indexes.
-	 *
-	 * @param ctx - Global execution context
-	 * @param stageDict - Fully resolved stage definitions
+	 * The environment lookup index is populated during init().
 	 */
 	private constructor(
 		ctx: Context<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>,
@@ -142,13 +134,8 @@ export class StagesManager<
 		this._ctx = ctx;
 		this._dict = {
 			stages,
-			envIndex: { byStage: {} },
-			stageIndex: { byName: {} }
+			envIndex: { byStage: {} }
 		};
-
-		// Build all lookup indexes once at construction
-		// this._resolveIndexes();
-		// this._freezeDict();
 	}
 
 	public static create<
@@ -172,7 +159,8 @@ export class StagesManager<
 	}
 
 	/**
-	 * Freeze the declaration dictionary once stage lookup indexes are prepared.
+	 * Freeze the declaration dictionary once the environment
+	 * lookup index is prepared.
 	 */
 	private _freezeDict() {
 		this._dict = this._ctx.helpers.core.deepFreeze(this._dict);
@@ -181,7 +169,7 @@ export class StagesManager<
 	/**
 	 * Store the mutable runtime stage draft before final freezing.
 	 */
-	private _setDraft(state: RuntimeStageFacts) {
+	private _setDraft(state: RuntimeStageDraft) {
 		this._draft = state;
 	}
 
@@ -195,10 +183,11 @@ export class StagesManager<
 	/**
 	 * Freeze and persist the final immutable runtime stage facts.
 	 */
-	private _setResolved(state: RuntimeStageFacts): void | never {
+	private _setResolved(state: RuntimeStageDraft): void | never {
 		if (this._resolved) {
 			this._ctx.events.throw('stagesAlreadyResolved');
 		}
+
 		this._resolved = this._ctx.helpers.core.deepClone(state);
 		this._resolved = this._ctx.helpers.core.deepFreeze(this._resolved);
 	}
@@ -210,7 +199,7 @@ export class StagesManager<
 	/**
 	 * Return the current mutable runtime stage draft.
 	 */
-	public getDraft(): RuntimeStageFacts {
+	public getDraft(): RuntimeStageDraft {
 		if (!this._draft) {
 			this._ctx.events.throw('stagesMissingDraft');
 		}
@@ -235,15 +224,10 @@ export class StagesManager<
 	}
 
 	/**
-	 * Build internal indexes for fast lookup.
+	 * Build the environment variable lookup index for declared stages.
 	 *
-	 * Creates:
-	 * - stageIndex.byName → direct stage lookup
-	 * - envIndex.byStage → ENV → (stage, option)
-	 *
-	 * Also validates:
-	 * - uniqueness of ENV keys per stage
-	 *
+	 * Validates the uniqueness of environment variable bindings
+	 * within each stage.
 	 */
 	private _resolveIndexes() {
 		const stages = this._dict.stages;
@@ -252,7 +236,6 @@ export class StagesManager<
 			const stage = stages[stageName];
 			if (!stage) continue;
 
-			this._dict.stageIndex.byName[stageName] = stage;
 			for (const [optionName, opt] of Object.entries(stage.options)) {
 				if (!opt) continue;
 
@@ -261,12 +244,18 @@ export class StagesManager<
 
 				if (this._dict.envIndex.byStage[stageName]?.byEnv[envKey]) {
 					const existing = this._dict.envIndex.byStage[stageName].byEnv[envKey];
+
 					this._ctx.events.throw('stageDuplicateEnv', {
-						details: [`Env Key: ${envKey}`, `Stage: ${existing.stageName}`, `Option: ${existing.optionName}`]
+						details: [
+							`Env Key: ${envKey}`,
+							`Stage: ${existing.stageName}`,
+							`Option: ${existing.optionName}`
+						]
 					});
 				}
 
 				this._dict.envIndex.byStage[stageName] ??= { byEnv: {} };
+
 				this._dict.envIndex.byStage[stageName].byEnv[envKey] = {
 					env: envKey,
 					stageName,
@@ -301,20 +290,25 @@ export class StagesManager<
 		let value = defaultValue;
 
 		if (envKey && fileEnv[envKey] !== undefined) {
-			value = this._ctx.helpers.core.castEnvValue(fileEnv[envKey], defaultValue);
+			value = this._ctx.helpers.core.castEnvValue(
+				fileEnv[envKey],
+				defaultValue
+			);
 		}
 
 		if (envKey && envVars[envKey] !== undefined) {
-			value = this._ctx.helpers.core.castEnvValue(envVars[envKey] as string, defaultValue);
+			value = this._ctx.helpers.core.castEnvValue(
+				envVars[envKey] as string,
+				defaultValue
+			);
 		}
 
 		return value;
 	}
 
 	/**
-	 * Apply developer overrides on builtin default stage.
-	 *
-	 * Applies only on draft (pre-resolution finalization).
+	 * Apply developer overrides to a cloned builtin stage declaration
+	 * before resolving its environment and option values.
 	 */
 	private _applyBuiltinStageDefaults(
 		stageName: string,
@@ -352,15 +346,17 @@ export class StagesManager<
 			}
 		}
 	}
+
 	/**
-	 * Override builtin default stage values.
+	 * Override builtin default stage configuration before resolution.
 	 *
-	 * @param values - Partial override (file and/or options)
+	 * Supports selective overrides of builtin option defaults,
+	 * the environment file and the locales directory.
 	 */
 	public overrideDefaultStage(values: {
 		file?: string;
 		localesDir?: string;
-		options?: DefaultStageOptions
+		options?: Partial<DefaultStageOptions>
 	}) {
 		this._builtinStageDefaults = values;
 	}
@@ -425,9 +421,7 @@ export class StagesManager<
 	/**
 	 * Core invariant hook (always executed).
 	 *
-	 * Validates:
-	 * - `lang`: required non-empty string for runtime i18n selection
-	 * - `workingDir`: if provided, must exist before runtime starts
+	 * Validates the type of the language option when present.
 	 *
 	 * Emits internal events on failure.
 	 *
@@ -436,12 +430,13 @@ export class StagesManager<
 	private async _coreStageHook(
 		options: Record<string, ParsedOptionValue>
 	) {
-
 		const lang = options.lang;
 		// const workingDir = options.workingDir;
 
 		if (lang !== undefined && typeof lang !== 'string') {
-			this._ctx.events.throw('stageMissingLang', { details: [`Lang: ${lang}`] });
+			this._ctx.events.throw('stageMissingLang', {
+				details: [`Lang: ${lang}`]
+			});
 		}
 
 		// if (workingDir) {
@@ -452,22 +447,20 @@ export class StagesManager<
 	}
 
 	/**
-	 * Resolve lifecycle.
+	 * Resolve the active stage.
 	 *
 	 * Steps:
-	 * 1. Compute stage name
-	 * 2. Resolve options
-	 * 3. Build draft
-	 * 4. Apply builtin overrides
-	 * 5. Emit stageHooking event
-	 * 6. Execute core invariant hook
-	 * 7. Execute user hook (if any)
-	 * 8. Freeze and finalize runtime facts
+	 * 1. Determine the active stage name.
+	 * 2. Clone its declaration.
+	 * 3. Apply builtin declaration overrides.
+	 * 4. Load the environment file and resolve option values.
+	 * 5. Create the mutable runtime draft.
+	 * 6. Emit the stage hooking event.
+	 * 7. Execute core invariant validation.
+	 * 8. Execute the optional developer hook.
+	 * 9. Freeze the final runtime facts and clear the draft.
 	 *
-	 * This is the last pre-runtime configuration step before globals and the
-	 * rest of the runtime pipeline build on top of the selected stage facts.
-	 *
-	 * @returns Promise<void>
+	 * Subsequent runtime phases consume the finalized stage facts.
 	 */
 	public async resolve(): Promise<void> {
 
@@ -479,10 +472,20 @@ export class StagesManager<
 				? 'default'
 				: rawStage;
 
-		const stage = this._ctx.helpers.core.deepClone(this._dict.stageIndex.byName[stageName]);
+		if (!Object.hasOwn(this._dict.stages, stageName)) {
+			this._ctx.events.throw('stageMissing', {
+				details: [`Name: ${stageName}`]
+			});
+		}
+
+		const stage = this._ctx.helpers.core.deepClone(
+			this._dict.stages[stageName]
+		);
 
 		if (!stage) {
-			this._ctx.events.throw('stageMissing', { details: [`Name: ${stageName}`] })
+			this._ctx.events.throw('stageMissing', {
+				details: [`Name: ${stageName}`]
+			});
 		}
 
 		// Apply defaults only for builtin stage
@@ -491,7 +494,9 @@ export class StagesManager<
 		}
 
 		if (typeof stage.file !== 'string') {
-			this._ctx.events.throw('stageMissingFile', { details: [`StageFile: ${stage.file}`] });
+			this._ctx.events.throw('stageMissingFile', {
+				details: [`StageFile: ${stage.file}`]
+			});
 		}
 
 		const envVars = process.env as Record<string, string | undefined>;
@@ -504,18 +509,23 @@ export class StagesManager<
 			const opt = stage.options[optionName];
 			if (!opt) continue;
 
-			resolvedOptions[optionName] = this._resolveOptionValue(opt, envVars, fileEnv);
+			resolvedOptions[optionName] = this._resolveOptionValue(
+				opt,
+				envVars,
+				fileEnv
+			);
 		}
 
-		const facts: RuntimeStageFacts = {
+		const facts: RuntimeStageDraft = {
 			name: stageName,
 			file: stage.file,
-			...(stage.localesDir !== undefined ? { localesDir: stage.localesDir } : {}),
+			...(stage.localesDir !== undefined
+				? { localesDir: stage.localesDir }
+				: {}),
 			options: resolvedOptions
 		};
 
 		this._setDraft(facts);
-
 
 		await this._ctx.events.emit('stageHooking');
 
@@ -531,7 +541,6 @@ export class StagesManager<
 				snapshot: this._ctx.services.snapshot.snapshotContext(this._ctx)
 			});
 		}
-
 
 		this._setResolved(this.getDraft());
 		this._clearDraft();

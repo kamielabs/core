@@ -11,7 +11,8 @@ import {
 	RuntimeStageFacts,
 	RuntimeAppShape,
 	CoreChannelsShape,
-	CoreTextsShape
+	CoreTextsShape,
+	RuntimeGlobalsDraft
 } from "@types";
 
 
@@ -78,7 +79,7 @@ export class GlobalsManager<
 
 	private _ctx: Context<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>;
 	private _dict: CoreGlobalsDecl<TGlobals>;
-	private _draft?: RuntimeGlobalsFacts | undefined;
+	private _draft?: RuntimeGlobalsDraft | undefined;
 	private _resolved?: RuntimeGlobalsFacts;
 
 	/**
@@ -142,9 +143,9 @@ export class GlobalsManager<
 	}
 
 	/**
-	 * Store the mutable globals draft before the final runtime snapshot is frozen.
+	 * Store the mutable globals draft before finalization.
 	 */
-	private _setDraft(state: RuntimeGlobalsFacts) {
+	private _setDraft(state: RuntimeGlobalsDraft) {
 		this._draft = state;
 	}
 
@@ -158,10 +159,11 @@ export class GlobalsManager<
 	/**
 	 * Freeze and persist the final immutable runtime globals facts.
 	 */
-	private _setResolved(state: RuntimeGlobalsFacts): void | never {
+	private _setResolved(state: RuntimeGlobalsDraft): void | never {
 		if (this._resolved) {
 			this._ctx.events.throw('globalsAlreadyResolved');
 		}
+
 		this._resolved = this._ctx.helpers.core.deepClone(state);
 		this._resolved = this._ctx.helpers.core.deepFreeze(this._resolved);
 	}
@@ -174,13 +176,12 @@ export class GlobalsManager<
 
 	/**
 	 * Return the current mutable globals draft.
-	 *
-	 * This state only exists during resolution, before final freezing.
 	 */
-	public getDraft(): RuntimeGlobalsFacts {
+	public getDraft(): RuntimeGlobalsDraft {
 		if (!this._draft) {
 			this._ctx.events.throw('globalsMissingDraft');
 		}
+
 		return this._draft;
 	}
 
@@ -404,15 +405,15 @@ export class GlobalsManager<
 	 *
 	 * @param envVars - Environment variables from bootstrap
 	 * @param fileEnv - Parsed ENV file values
-	 * @returns RuntimeGlobalsFacts
+	 * @returns RuntimeGlobalsDraft
 	 */
 	private _resolveGlobalsValues(
 		envVars: Record<string, string | undefined>,
 		fileEnv: Record<string, string>
-	): RuntimeGlobalsFacts | never {
+	): RuntimeGlobalsDraft | never {
 
 		const decl = this._dict;
-		const resolved: RuntimeGlobalsFacts = {};
+		const resolved: RuntimeGlobalsDraft = {};
 		const parserContext = this._ctx.parser.getContext();
 
 		const cliGlobals = parserContext.globals ?? {};
