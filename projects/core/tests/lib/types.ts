@@ -1,6 +1,6 @@
 import { CLI } from "@kamie-oss/core";
 import {
-	CLIOptions,
+	CLIInitOptions,
 	CoreChannelsShape,
 	CoreEventsShape,
 	CoreGlobalsShape,
@@ -36,7 +36,7 @@ export type RuntimeTestSuite<
 > = {
 	describe: string;
 
-	cli?: CLIOptions<
+	cli?: CLIInitOptions<
 		TEvents,
 		TChannels,
 		TStages,

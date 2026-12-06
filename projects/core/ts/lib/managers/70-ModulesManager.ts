@@ -711,9 +711,7 @@ export class ModulesManager<
 	 * deferred to `runner()`, which is called later by the selected engine.
 	 */
 	public async resolve(): Promise<void> {
-		const draft = this._ctx.helpers.core.deepClone(
-			await this._resolveRuntime()
-		);
+		const draft = await this._resolveRuntime();
 
 		this._setDraft(draft);
 
@@ -725,28 +723,23 @@ export class ModulesManager<
 
 		this._clearDraft();
 	}
-
 	// -----------------------------------------------------
 	// RUNTIME RESOLUTION
 	// -----------------------------------------------------
 
 	/**
-	 * Compute RuntimeModuleFacts.
-	 *
-	 * Handles:
-	 * - builtin overrides (help/version)
-	 * - single module mode
-	 * - full module/action parsing
-	 *
-	 * Parsing behavior:
-	 * - consumes the parser progressively
-	 * - relies on left-to-right state progression only
-	 * - never rewinds or replays tokens
+	 * Construct an independent mutable module runtime draft.
 	 *
 	 * Resolution order:
-	 * - builtin global override
-	 * - single-module shortcut
-	 * - standard parser-driven module/action resolution
+	 * - Declarative global module entry point selection.
+	 * - Implicit single-action execution.
+	 * - Standard module and action parsing.
+	 *
+	 * Consumes immutable parser snapshots and creates
+	 * independent mutable option dictionaries and arguments.
+	 *
+	 * The resulting draft can be modified by the module
+	 * hook without affecting any published parser snapshot.
 	 */
 	private async _resolveRuntime(): Promise<RuntimeModuleDraft> {
 		const parser = this._ctx.parser;
@@ -780,13 +773,12 @@ export class ModulesManager<
 			);
 
 			const parsed = parser.getContext();
-
 			return {
 				moduleName: parsed.module!,
 				moduleOptions: {},
 				actionName: parsed.action!,
-				actionOptions: parsed.actionOptions ?? {},
-				args: parsed.args ?? []
+				actionOptions: { ...parsed.actionOptions },
+				args: [...(parsed.args ?? [])]
 			};
 		}
 
@@ -800,7 +792,7 @@ export class ModulesManager<
 				moduleOptions: {},
 				actionName: "__singleAction__",
 				actionOptions: {},
-				args: parsed.args ?? []
+				args: [...(parsed.args ?? [])]
 			};
 		}
 
@@ -816,11 +808,12 @@ export class ModulesManager<
 
 		return {
 			moduleName: parsed.module ?? "",
-			moduleOptions: parsed.moduleOptions ?? {},
+			moduleOptions: { ...parsed.moduleOptions },
 			actionName: parsed.action ?? "",
-			actionOptions: parsed.actionOptions ?? {},
-			args: parsed.args ?? []
+			actionOptions: { ...parsed.actionOptions },
+			args: [...(parsed.args ?? [])]
 		};
+
 	}
 
 	private _resolveUsageRoute(events: RuntimeCoreEvent<string>[]): UsageRoute {

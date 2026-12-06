@@ -40,9 +40,9 @@ import {
 	ToolsService
 } from "@services";
 import {
-	CLIOptions,
+	CLIInitOptions,
 	CLISettings,
-	CLIUserSettings,
+	CLIOptions,
 	CoreEventsShape,
 	CoreChannelsShape,
 	CoreStagesShape,
@@ -166,7 +166,7 @@ export class CLI<
 	 * - `EventsManager` is created immediately
 	 * - all other managers/services are only instantiated here and initialized later
 	 */
-	private constructor(options: CLIUserSettings<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>) {
+	private constructor(options: CLIOptions<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>) {
 
 		// Basic CLI settings ovverriding
 		this._overrideSettings(options.settings);
@@ -198,7 +198,7 @@ export class CLI<
 	 * At this stage components are only constructed, not fully initialized.
 	 * Their async `init()` methods are executed later by `_initContext()`.
 	 */
-	private _setupContext(options: CLIUserSettings<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>) {
+	private _setupContext(options: CLIOptions<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>) {
 
 		// Start all APIs
 		this._ctx.api.console = CoreConsoleService.create(this._ctx);
@@ -387,7 +387,7 @@ export class CLI<
 		const TTexts extends CoreTextsShape,
 		TApp extends RuntimeAppShape
 	>(
-		options?: CLIOptions<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>,
+		options?: CLIInitOptions<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>,
 	): CLI<TEvents, TChannels, TStages, CustomGlobalsWithModuleActions<TGlobals, TModules>, TModules, TTexts, TApp> {
 
 		try {

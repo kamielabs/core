@@ -1,4 +1,9 @@
-import { CLIFlag, ParsedOptionValue } from "@types";
+import type {
+	CLIFlag,
+	ParsedOptionValue,
+	RuntimeGlobalsDraft,
+	RuntimeGlobalsFacts
+} from "@types";
 
 // -----------------------------------------------------
 // PARSING LIFECYCLE
@@ -175,4 +180,64 @@ export interface ArgsPhaseResult {
 
 	/** Collected positional arguments. */
 	args: string[];
+}
+
+// -----------------------------------------------------
+// PARSER STATE AND SNAPSHOTS
+// -----------------------------------------------------
+
+/**
+ * Mutable CLI parsing context.
+ *
+ * Populated progressively during the applicable parsing
+ * phases. Properties remain optional because not every
+ * parsing route resolves every token category.
+ *
+ * This context belongs to the parser draft and is not
+ * a finalized Core runtime contract.
+ */
+export interface RuntimeCliContext {
+	globals?: RuntimeGlobalsDraft;
+	module?: string;
+	moduleOptions?: Record<string, ParsedOptionValue>;
+	action?: string | undefined;
+	actionOptions?: Record<string, ParsedOptionValue>;
+	args?: string[];
+}
+
+/**
+ * Mutable aggregate result of CLI parsing.
+ *
+ * Accumulates parsed CLI data and ignored tokens
+ * throughout the procedural parser lifecycle.
+ *
+ * Used as the source for immutable parser snapshots.
+ */
+export interface ParsedCliContextResult {
+	context: RuntimeCliContext;
+	ignored: string[];
+}
+
+/**
+ * Immutable snapshot of the current parsed CLI data.
+ *
+ * Snapshots are independently cloned and frozen as
+ * parsing progresses. A snapshot may represent a partial
+ * result without being mutable or incomplete for its phase.
+ *
+ * The final snapshot is temporarily exposed through
+ * the finalized Core runtime until parser diagnostics
+ * are fully event-driven.
+ */
+export interface RuntimeParserFacts {
+	readonly context: {
+		readonly globals?: RuntimeGlobalsFacts;
+		readonly module?: string;
+		readonly moduleOptions?: Readonly<Record<string, ParsedOptionValue>>;
+		readonly action?: string | undefined;
+		readonly actionOptions?: Readonly<Record<string, ParsedOptionValue>>;
+		readonly args?: readonly string[];
+	};
+
+	readonly ignored: readonly string[];
 }
