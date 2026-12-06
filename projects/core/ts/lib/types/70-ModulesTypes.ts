@@ -1,9 +1,9 @@
-import {
+import type {
 	BuiltinModules,
-	FinalModules,
+	FinalModules
 } from "@data";
 
-import {
+import type {
 	ActionFlag,
 	CLIFlagWithPreset,
 	GlobalOption,
@@ -11,16 +11,26 @@ import {
 	ParsedOptionValue
 } from "@types";
 
+// -----------------------------------------------------
+// MODULE GLOBAL ENTRY POINTS
+// -----------------------------------------------------
 
 /**
- * Global entry point associated with a default action.
+ * Global option associated with a module default action.
  *
- * The option is disabled by default and its CLI flag
- * exclusively activates the associated module.
+ * The option is disabled by default and exposes a single
+ * CLI flag with a fixed activation value of true.
  *
- * The canonical long flag name must match the module name.
  * Short flag names are supported, but additional aliases
- * and user-provided values are forbidden.
+ * and user-provided flag values are forbidden.
+ *
+ * The intended declarative convention is for the canonical
+ * long flag name to match the module name.
+ *
+ * This correspondence is not currently enforced by the
+ * module dictionary contract or builder validation.
+ *
+ * @template ModuleName - Expected canonical long flag name.
  */
 export type ModuleGlobalOption<
 	ModuleName extends string = string
@@ -32,17 +42,37 @@ export type ModuleGlobalOption<
 		aliases?: never;
 	};
 };
+
+// -----------------------------------------------------
+// ACTION DECLARATIONS
+// -----------------------------------------------------
+
 /**
- * !!! Only Informative declaration !!! no hook, no run yet,
+ * Action declaration capabilities.
+ *
+ * These composition types explicitly define which
+ * properties are supported or forbidden by each
+ * action declaration shape.
  */
+type ActionWithOptions = {
+	options?: Record<string, ActionFlag>;
+};
 
-type ActionWithOptions = { options?: Record<string, ActionFlag> };
-type ActionWithoutOptions = { options?: never };
+type ActionWithoutOptions = {
+	options?: never;
+};
 
-type ActionWithAliases = { aliases?: string[] };
-type ActionWithoutAliases = { aliases?: never };
+type ActionWithAliases = {
+	aliases?: string[];
+};
 
-type ActionWithGlobal<ModuleName extends string = string> = {
+type ActionWithoutAliases = {
+	aliases?: never;
+};
+
+type ActionWithGlobal<
+	ModuleName extends string = string
+> = {
 	global: ModuleGlobalOption<ModuleName>;
 };
 
@@ -50,255 +80,471 @@ type ActionWithoutGlobal = {
 	global?: never;
 };
 
-
+/**
+ * Common declarative metadata shared by all action shapes.
+ *
+ * Action declarations describe CLI structure and presentation.
+ * Executable behavior is registered separately through hooks.
+ */
 export type ActionBase = {
+	/** Human-readable action description. */
 	description?: string;
-	argsHint?: string[]; // "default help display like "<value> [index]"
-}
 
+	/** Argument usage hints displayed by Help renderers. */
+	argsHint?: string[];
+};
+
+/**
+ * Implicit action of a single-action CLI application.
+ *
+ * Does not expose action-level flags, aliases or a
+ * dedicated global module entry point.
+ */
 export type SingleAction = ActionBase
 	& ActionWithoutAliases
 	& ActionWithoutOptions
 	& ActionWithoutGlobal;
 
-
+/**
+ * Default action selected implicitly when its owning
+ * module is selected.
+ *
+ * Supports action-level flags, but does not expose
+ * action aliases or a global module entry point.
+ */
 export type DefaultAction = ActionBase
 	& ActionWithoutAliases
 	& ActionWithOptions
 	& ActionWithoutGlobal;
 
-export type DefaultGlobalAction<ModuleName extends string = string> = ActionBase
+/**
+ * Default action exposing a declarative global entry point.
+ *
+ * Supports action-level flags and requires a dedicated
+ * global option declaration.
+ *
+ * The global option is collected by GlobalsBuilder and
+ * resolved through the standard global resolution pipeline.
+ */
+export type DefaultGlobalAction<
+	ModuleName extends string = string
+> = ActionBase
 	& ActionWithoutAliases
 	& ActionWithOptions
-	& ActionWithGlobal<ModuleName>
+	& ActionWithGlobal<ModuleName>;
 
+/**
+ * Named action belonging to an explicitly selected module.
+ *
+ * Supports action-level flags and aliases, but cannot
+ * declare a global module entry point.
+ */
 export type ModuleAction = ActionBase
 	& ActionWithAliases
 	& ActionWithOptions
 	& ActionWithoutGlobal;
 
-export type ActionInfos = SingleAction | DefaultAction | DefaultGlobalAction | ModuleAction;
+/**
+ * Union of supported action declaration shapes.
+ *
+ * Used by internal registries and consumers operating
+ * independently of a specific action declaration form.
+ */
+export type ActionInfos =
+	| SingleAction
+	| DefaultAction
+	| DefaultGlobalAction
+	| ModuleAction;
 
-type ModuleBase = {
-	description?: string;
-}
-
-type ModuleWithGroup = { group?: string; };
-type ModuleWithAliases = { aliases?: string[]; };
-type ModuleWithOptions = { options?: Record<string, ModuleFlag>; };
-
-type ModuleWithActions = { actions?: Record<string, ModuleAction>; };
-type ModuleWithSingleAction = { singleAction?: Record<'__singleAction__', SingleAction>; };
-type ModuleWithDefaultAction = { defaultAction?: Record<'__defaultAction__', DefaultAction>; };
-type ModuleWithDefaultGlobalAction<ModuleName extends string = string> = { defaultAction?: Record<'__defaultAction__', DefaultGlobalAction<ModuleName>>; }
-
-type ModuleWithoutGroup = { group?: never; };
-type ModuleWithoutAliases = { aliases?: never; };
-type ModuleWithoutOptions = { options?: never; };
-type ModuleWithoutActions = { actions?: never; };
-type ModuleWithoutSingleAction = { singleAction?: never; };
-type ModuleWithoutDefaultAction = { defaultAction?: never; };
+// -----------------------------------------------------
+// MODULE DECLARATIONS
+// -----------------------------------------------------
 
 /**
- * SingleActionModule
+ * Common declarative metadata shared by all module shapes.
+ */
+type ModuleBase = {
+	description?: string;
+};
+
+/**
+ * Module declaration capabilities.
  *
- * Represents a CLI with a single execution entry point.
+ * These composition types describe supported properties
+ * and prevent incompatible module configurations.
+ */
+type ModuleWithGroup = {
+	group?: string;
+};
+
+type ModuleWithAliases = {
+	aliases?: string[];
+};
+
+type ModuleWithOptions = {
+	options?: Record<string, ModuleFlag>;
+};
+
+type ModuleWithActions = {
+	actions?: Record<string, ModuleAction>;
+};
+
+type ModuleWithSingleAction = {
+	singleAction?: Record<"__singleAction__", SingleAction>;
+};
+
+type ModuleWithDefaultAction = {
+	defaultAction?: Record<"__defaultAction__", DefaultAction>;
+};
+
+type ModuleWithDefaultGlobalAction<
+	ModuleName extends string = string
+> = {
+	defaultAction?: Record<
+		"__defaultAction__",
+		DefaultGlobalAction<ModuleName>
+	>;
+};
+
+type ModuleWithoutGroup = {
+	group?: never;
+};
+
+type ModuleWithoutAliases = {
+	aliases?: never;
+};
+
+type ModuleWithoutOptions = {
+	options?: never;
+};
+
+type ModuleWithoutActions = {
+	actions?: never;
+};
+
+type ModuleWithoutSingleAction = {
+	singleAction?: never;
+};
+
+type ModuleWithoutDefaultAction = {
+	defaultAction?: never;
+};
+
+/**
+ * Module declaration for the implicit execution entry point
+ * of a single-action CLI application.
  *
- * Constraints:
- * - Must define exactly one action (`__singleAction__`)
- * - Cannot define:
- *   - module-level options
- *   - action-level options
- *   - aliases
- *   - grouping
+ * May declare an action through the reserved
+ * "__singleAction__" entry.
  *
- * Behavior:
- * - Execution is implicit (no module/action selection from CLI)
- * - Only global flags are available
+ * Does not support module aliases, grouping, module-level
+ * flags or alternative action containers.
  *
- * Typical use-case:
- * - Simple CLI tools with a single command
+ * When selected, execution does not require an explicit
+ * module or action keyword.
  */
 export type SingleActionModule = ModuleBase
-	& ModuleWithoutAliases // No Aliases
-	& ModuleWithoutGroup // No Group
-	& ModuleWithoutOptions // No Options
+	& ModuleWithoutAliases
+	& ModuleWithoutGroup
+	& ModuleWithoutOptions
 	& ModuleWithSingleAction
 	& ModuleWithoutDefaultAction
 	& ModuleWithoutActions;
 
 /**
- * DefaultActionModule
+ * Module declaration supporting an implicit default action.
  *
- * Represents a module with a single default action.
+ * May declare an action through the reserved
+ * "__defaultAction__" entry.
  *
- * Constraints:
- * - Must define exactly one default action (`__defaultAction__`)
- * - Cannot define:
- *   - multiple actions
- *   - module-level options
+ * Supports module aliases and grouping.
+ * Module-level flags and alternative action containers
+ * are forbidden.
  *
- * Behavior:
- * - Action is executed implicitly when module is called
- * - Supports action-level flags
- *
- * Typical use-case:
- * - Simple module with optional parameters
+ * The default action is selected implicitly when
+ * the module is selected.
  */
 export type DefaultActionModule = ModuleBase
-	& ModuleWithAliases // Aliases
-	& ModuleWithGroup // Group
-	& ModuleWithoutOptions // No Options
+	& ModuleWithAliases
+	& ModuleWithGroup
+	& ModuleWithoutOptions
 	& ModuleWithoutSingleAction
 	& ModuleWithDefaultAction
 	& ModuleWithoutActions;
 
-export type DefaultGlobalActionModule<ModuleName extends string = string> = ModuleBase
-	& ModuleWithoutAliases // Aliases
-	& ModuleWithGroup // Group
-	& ModuleWithoutOptions // No Options
+/**
+ * Module declaration supporting a default action
+ * with a declarative global entry point.
+ *
+ * When its default action is declared, that action
+ * exposes a required global option.
+ *
+ * Global module options are collected into reserved
+ * global groups:
+ *
+ * - "core" for builtin modules.
+ * - "actions" for custom modules.
+ *
+ * Supports grouping, but does not allow module aliases,
+ * module-level flags or alternative action containers.
+ *
+ * Can be selected through its resolved global option,
+ * or by its canonical module name in modular applications.
+ */
+export type DefaultGlobalActionModule<
+	ModuleName extends string = string
+> = ModuleBase
+	& ModuleWithoutAliases
+	& ModuleWithGroup
+	& ModuleWithoutOptions
 	& ModuleWithoutSingleAction
 	& ModuleWithDefaultGlobalAction<ModuleName>
 	& ModuleWithoutActions;
 
 /**
- * ActionsModule
+ * Module declaration supporting explicitly named actions.
  *
- * Represents a fully modular CLI module.
+ * Supports module aliases, grouping, module-level flags
+ * and named action declarations.
  *
- * Constraints:
- * - Must define multiple named actions
- * - Cannot define:
- *   - singleAction
- *   - defaultAction
+ * Named actions may expose their own flags and aliases.
+ * Single-action and default-action containers are forbidden.
  *
- * Behavior:
- * - Requires explicit action selection
- * - Supports:
- *   - module-level flags
- *   - action-level flags
- *   - aliases
- *
- * Typical use-case:
- * - Complex CLI modules with multiple commands
+ * Runtime execution requires explicit action selection
+ * when this module form is selected.
  */
 export type ActionsModule = ModuleBase
-	& ModuleWithAliases // Aliases
-	& ModuleWithGroup // Group
-	& ModuleWithOptions // Options
+	& ModuleWithAliases
+	& ModuleWithGroup
+	& ModuleWithOptions
 	& ModuleWithoutSingleAction
 	& ModuleWithoutDefaultAction
 	& ModuleWithActions;
 
-export type ModuleInfos = SingleActionModule | DefaultActionModule | DefaultGlobalActionModule | ActionsModule;
+/**
+ * Union of supported module declaration shapes.
+ *
+ * Action containers remain optional by design.
+ * Composition constraints prevent incompatible containers
+ * and capabilities from being declared together.
+ */
+export type ModuleInfos =
+	| SingleActionModule
+	| DefaultActionModule
+	| DefaultGlobalActionModule
+	| ActionsModule;
 
 // -----------------------------------------------------
-// INDEXES
+// MODULE AND ACTION INDEXES
 // -----------------------------------------------------
 
+/**
+ * Module lookup index.
+ *
+ * Provides access to module declarations by canonical name
+ * and resolves module aliases to their canonical names.
+ */
 export interface ModuleIndex {
+	/** Module declarations indexed by canonical name. */
 	byName: {
-		[Module: string]: ModuleInfos
-	}
+		[Module: string]: ModuleInfos;
+	};
+
+	/** Module aliases mapped to canonical module names. */
 	byAlias: {
-		[Alias: string]: string
-	}
+		[Alias: string]: string;
+	};
 }
 
+/**
+ * Action lookup index organized by owning module.
+ *
+ * Action names and aliases are resolved within
+ * their corresponding module scope.
+ */
 export interface ActionIndex {
 	byModule: {
-		[Module: string]:
-		{
+		[Module: string]: {
+			/** Action declarations indexed by canonical name. */
 			byName: {
-				[Action: string]: ActionInfos
-			}
+				[Action: string]: ActionInfos;
+			};
+
+			/** Action aliases mapped to canonical action names. */
 			byAlias: {
-				[AliasName: string]: string
-			}
-		}
-	}
+				[AliasName: string]: string;
+			};
+		};
+	};
 }
 
+/**
+ * Lookup entry identifying a module-level flag declaration.
+ *
+ * References the owning module and the logical option name
+ * used in its declaration dictionary.
+ */
 export interface ModuleFlagIndexEntry {
-	scope: "module"
-	module: string
-	optionName: string
+	scope: "module";
+	module: string;
+	optionName: string;
 }
 
+/**
+ * Lookup entry identifying an action-level flag declaration.
+ *
+ * References the owning module, action and logical option
+ * name used in the action declaration dictionary.
+ */
 export interface ActionFlagIndexEntry {
-	scope: "action"
-	module: string
-	action: string
-	optionName: string
+	scope: "action";
+	module: string;
+	action: string;
+	optionName: string;
 }
 
+/**
+ * Module-level flag indexes organized by canonical module name.
+ *
+ * Each local index maps CLI flag spellings, including
+ * supported aliases, to their owning option declaration.
+ */
 export interface ModuleFlagIndexEntries {
 	[Module: string]: {
 		byKey: {
-			[Flag: string]: ModuleFlagIndexEntry
-		}
-	}
+			[Flag: string]: ModuleFlagIndexEntry;
+		};
+	};
 }
 
+/**
+ * Action-level flag indexes organized by canonical
+ * module and action names.
+ *
+ * Each local index maps CLI flag spellings, including
+ * supported aliases, to their owning option declaration.
+ */
 export interface ActionFlagIndexEntries {
 	[Module: string]: {
 		[Action: string]: {
 			byKey: {
-				[Flag: string]: ActionFlagIndexEntry
-			}
-		}
-	}
+				[Flag: string]: ActionFlagIndexEntry;
+			};
+		};
+	};
 }
 
+/**
+ * Combined module-level and action-level flag indexes.
+ *
+ * Both scopes remain independent throughout declaration
+ * indexing and parser flag index construction.
+ */
 export interface ModulesFlagIndex {
 	module: ModuleFlagIndexEntries;
 	action: ActionFlagIndexEntries;
 }
 
+// -----------------------------------------------------
+// MODULE DICTIONARIES AND DECLARATIVE REGISTRY
+// -----------------------------------------------------
 
-// -----------------------------------------------------
-// MODULES SHAPE
-// -----------------------------------------------------
+/**
+ * Declaration shape identifying a single-action application
+ * through its reserved "__defaultModule__" entry.
+ *
+ * Additional module coexistence constraints are validated
+ * by ModulesManager.
+ */
 export type CoreSingleModulesShape = {
 	__defaultModule__: SingleActionModule;
-}
+};
 
+/**
+ * Dictionary of modules supported by modular applications.
+ *
+ * Each module may expose named actions, a default action
+ * or a default action with a global entry point.
+ */
 export type CoreMultiModulesShape = {
 	[Name: string]:
 	| DefaultActionModule
 	| DefaultGlobalActionModule
 	| ActionsModule;
 };
+
+/**
+ * Supported module dictionary declaration shapes.
+ *
+ * Single-action applications may coexist with modules
+ * exposing declarative global entry points.
+ *
+ * ModulesManager validates coexistence and action
+ * container conflicts during initialization.
+ */
 export type CoreModulesShape =
 	| CoreSingleModulesShape
 	| CoreMultiModulesShape;
 
-
+/**
+ * Final declarative module registry owned by ModulesManager.
+ *
+ * Contains the merged builtin and custom module declarations
+ * together with their module, action and flag lookup indexes.
+ *
+ * The registry is finalized after declaration validation
+ * and index construction.
+ */
 export interface CoreModulesShapeDecl<
 	TModules extends CoreModulesShape
 > {
-	modules: FinalModules<TModules>,
-	moduleIndex: ModuleIndex,
-	actionIndex: ActionIndex,
-	flagIndex: ModulesFlagIndex
+	/** Final builtin and custom module declarations. */
+	modules: FinalModules<TModules>;
+
+	/** Module name and alias lookup index. */
+	moduleIndex: ModuleIndex;
+
+	/** Action name and alias lookup index. */
+	actionIndex: ActionIndex;
+
+	/** Module-level and action-level flag indexes. */
+	flagIndex: ModulesFlagIndex;
 }
+
+// -----------------------------------------------------
+// RUNTIME MODULE STATE
+// -----------------------------------------------------
 
 /**
  * Mutable module and action state during module resolution
- * and developer hook execution.
+ * and developer module hook execution.
+ *
+ * This draft is finalized before action-level execution.
  */
 export interface RuntimeModuleDraft {
+	/** Resolved module name. */
 	moduleName: string;
+
+	/** Resolved module-level option values. */
 	moduleOptions: Record<string, ParsedOptionValue>;
 
+	/** Resolved action name. */
 	actionName: string;
+
+	/** Resolved action-level option values. */
 	actionOptions: Record<string, ParsedOptionValue>;
 
+	/** Positional arguments associated with the execution. */
 	args: string[];
 }
 
 /**
- * Immutable module and action facts finalized before execution.
+ * Immutable module and action facts finalized after
+ * module resolution and developer module hook execution.
+ *
+ * Module and action names, option dictionaries and
+ * positional arguments remain immutable throughout
+ * subsequent runtime phases.
  */
 export interface RuntimeModuleFacts {
 	readonly moduleName: string;
@@ -311,14 +557,126 @@ export interface RuntimeModuleFacts {
 }
 
 // -----------------------------------------------------
-// Export and Concat Builtins & Customs
+// MODULE KEY PROJECTIONS
 // -----------------------------------------------------
+
+/**
+ * Canonical keys of builtin module declarations.
+ *
+ * Independent of custom module declarations.
+ */
 export type BuiltinModuleKey = keyof BuiltinModules;
 
-export type CustomModuleKey<TModules extends CoreModulesShape> = keyof TModules;
+/**
+ * Keys of the supplied custom module declarations.
+ *
+ * Reserved builtin module names are protected by
+ * ModulesBuilder during declaration construction.
+ */
+export type CustomModuleKey<
+	TModules extends CoreModulesShape
+> = keyof TModules;
+
 // -----------------------------------------------------
-// Module and Action Options Context Types
+// MODULE OPTION PROJECTIONS
 // -----------------------------------------------------
+
+/**
+ * Project the keys of modules explicitly declaring
+ * an options property in the final module dictionary.
+ */
+type ModulesWithOptions<
+	TModules extends CoreModulesShape
+> = {
+	[M in keyof FinalModules<TModules>]:
+	FinalModules<TModules>[M] extends { options: unknown }
+	? M
+	: never
+}[keyof FinalModules<TModules>];
+
+/**
+ * Builtin module keys supporting module-level option hooks.
+ */
+export type BuiltinModuleWithOptionsKey<
+	TModules extends CoreModulesShape
+> = Extract<
+	BuiltinModuleKey,
+	ModulesWithOptions<TModules>
+>;
+
+/**
+ * Custom module keys supporting module-level option hooks.
+ */
+export type CustomModuleWithOptionsKey<
+	TModules extends CoreModulesShape
+> = Extract<
+	CustomModuleKey<TModules>,
+	ModulesWithOptions<TModules>
+>;
+
+/**
+ * Project module-level flag declarations into their
+ * corresponding runtime option types.
+ *
+ * Runtime option keys use canonical long flag names
+ * rather than declaration dictionary keys.
+ *
+ * Explicitly declared __type properties provide
+ * specialized option types. Otherwise, ParsedOptionValue
+ * is used.
+ */
+type ExtractModuleFlags<T> =
+	T extends { options: infer OPT }
+	? {
+		[K in keyof OPT as
+		OPT[K] extends { long: infer L extends string }
+		? L
+		: never
+		]:
+		OPT[K] extends { __type: infer U }
+		? U
+		: ParsedOptionValue
+	}
+	: {};
+
+/**
+ * Project the module-level options of a builtin module.
+ *
+ * Consumed by builtin module hook contracts.
+ */
+export type BuiltinModuleFlags<
+	TModules extends CoreModulesShape,
+	M extends BuiltinModuleWithOptionsKey<TModules>
+> = ExtractModuleFlags<FinalModules<TModules>[M]>;
+
+/**
+ * Project the module-level options of a custom module.
+ *
+ * Preserves the option types inferred from the
+ * original custom declaration.
+ */
+export type CustomModuleFlags<
+	TModules extends CoreModulesShape,
+	M extends CustomModuleWithOptionsKey<TModules>
+> = ExtractModuleFlags<TModules[M]>;
+
+// -----------------------------------------------------
+// ACTION CONTAINER PROJECTIONS
+// -----------------------------------------------------
+
+/**
+ * Extract an explicitly declared action container
+ * from a module declaration.
+ *
+ * Supports named actions, default actions and
+ * single actions.
+ *
+ * Default actions with global entry points use the
+ * same defaultAction container as ordinary default actions.
+ *
+ * Modules without an explicit action container
+ * produce never.
+ */
 type ExtractActionsContainer<T> =
 	T extends { actions: infer ACT }
 	? ACT
@@ -328,103 +686,94 @@ type ExtractActionsContainer<T> =
 	? SINGLE
 	: never;
 
-type ModulesWithActionContainer<TModules extends CoreModulesShape> = {
-	[M in keyof FinalModules<TModules>]:
-	ExtractActionsContainer<FinalModules<TModules>[M]> extends never
-	? never
-	: M
-}[keyof FinalModules<TModules>];
-
-type ModulesWithOptions<TModules extends CoreModulesShape> = {
-	[M in keyof FinalModules<TModules>]:
-	FinalModules<TModules>[M] extends { options: any }
-	? M
-	: never
-}[keyof FinalModules<TModules>];
-
-export type BuiltinModuleWithOptionsKey<
-	TModules extends CoreModulesShape
-> = Extract<
-	BuiltinModuleKey,
-	ModulesWithOptions<TModules>
->;
-
-export type CustomModuleWithOptionsKey<
-	TModules extends CoreModulesShape
-> = Extract<
-	CustomModuleKey<TModules>,
-	ModulesWithOptions<TModules>
->;
-
-export type BuiltinModuleWithActionKey<
-	TModules extends CoreModulesShape
-> = Extract<
-	BuiltinModuleKey,
-	ModulesWithActionContainer<TModules>
->;
-
-export type CustomModuleWithActionKey<
-	TModules extends CoreModulesShape
-> = Extract<
-	CustomModuleKey<TModules>,
-	ModulesWithActionContainer<TModules>
->;
-
-type ExtractModuleFlags<T> =
-	T extends { options: infer OPT }
-	? {
-		[K in keyof OPT as OPT[K] extends { long: infer L extends string } ? L : never]:
-		OPT[K] extends { __type: infer U }
-		? U
-		: ParsedOptionValue
-	}
-	: {};
-
-export type BuiltinModuleFlags<
-	TModules extends CoreModulesShape,
-	M extends BuiltinModuleWithOptionsKey<TModules>
-> = ExtractModuleFlags<FinalModules<TModules>[M]>;
-
-export type CustomModuleFlags<
-	TModules extends CoreModulesShape,
-	M extends CustomModuleWithOptionsKey<TModules>
-> = ExtractModuleFlags<TModules[M]>;
-
-// -----------------------------------------------------
-// Actions types & Context
-// -----------------------------------------------------
-
+/**
+ * Project the action declarations of a builtin module.
+ *
+ * Independent of custom module declarations.
+ */
 export type BuiltinActions<
 	M extends BuiltinModuleKey
 > = ExtractActionsContainer<BuiltinModules[M]>;
 
+/**
+ * Project the action declarations of a custom module.
+ *
+ * Preserves action keys and declaration types inferred
+ * from the original custom module dictionary.
+ */
 export type CustomActions<
 	TModules extends CoreModulesShape,
 	M extends CustomModuleKey<TModules>
 > = ExtractActionsContainer<TModules[M]>;
 
+// -----------------------------------------------------
+// ACTION OPTION PROJECTIONS
+// -----------------------------------------------------
+
+/**
+ * Project action-level flag declarations into their
+ * corresponding runtime option types.
+ *
+ * Runtime option keys use canonical long flag names
+ * rather than declaration dictionary keys.
+ *
+ * Explicitly declared __type properties provide
+ * specialized option types. Otherwise, ParsedOptionValue
+ * is used.
+ *
+ * This projection remains independent of module-level
+ * flag projections to preserve scope-specific contracts.
+ */
 type ExtractActionFlags<T> =
 	T extends { options: infer OPT }
 	? {
-		[K in keyof OPT as OPT[K] extends { long: infer L extends string } ? L : never]:
+		[K in keyof OPT as
+		OPT[K] extends { long: infer L extends string }
+		? L
+		: never
+		]:
 		OPT[K] extends { __type: infer U }
 		? U
 		: ParsedOptionValue
 	}
 	: {};
 
+/**
+ * Project the action-level options of a builtin action.
+ *
+ * Derived exclusively from builtin module declarations.
+ * Consumed by builtin action hook contracts.
+ */
 export type BuiltinActionFlags<
 	M extends BuiltinModuleKey,
 	A extends keyof BuiltinActions<M>
 > = ExtractActionFlags<BuiltinActions<M>[A]>;
 
+/**
+ * Project the action-level options of a custom action.
+ *
+ * Preserves option types inferred from the selected
+ * custom module and action declarations.
+ *
+ * Consumed by custom action hook contracts.
+ */
 export type CustomActionFlags<
 	TModules extends CoreModulesShape,
 	M extends CustomModuleKey<TModules>,
 	A extends keyof CustomActions<TModules, M>
 > = ExtractActionFlags<CustomActions<TModules, M>[A]>;
 
+// -----------------------------------------------------
+// USAGE ROUTING
+// -----------------------------------------------------
 
+/**
+ * Usage rendering destinations associated with
+ * parser diagnostics.
+ *
+ * Used to determine the appropriate Usage information
+ * based on the reported parsing issues.
+ */
 export type UsageRoute =
 	| "fullUsage"
 	| "allGlobalOptionsUsage"

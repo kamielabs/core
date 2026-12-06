@@ -24,9 +24,7 @@ import {
 	BuiltinModuleFlags,
 	CustomModuleFlags,
 	ParsedOptionValue,
-	SingleAction,
-	DefaultAction,
-	ModuleAction,
+	ActionInfos,
 	BuiltinModuleWithOptionsKey,
 	CustomModuleWithOptionsKey,
 	RuntimeModuleDraft,
@@ -38,7 +36,6 @@ import {
 	RuntimeAppShape,
 	CoreChannelsShape,
 	CoreTextsShape,
-	DefaultGlobalAction,
 	ModuleIndex
 } from "@types";
 
@@ -339,20 +336,24 @@ export class ModulesManager<
 		return Object.entries(this._dict.modules) as Array<[string, ModuleInfos]>;
 	}
 
+
 	/**
-	 * Build all module-related indexes.
+	 * Validate module coexistence and build module-related indexes.
 	 *
-	 * Includes:
-	 * - module name/alias resolution
-	 * - action indexes
-	 * - flag indexes
+	 * Builds:
+	 * - Module name and alias indexes.
+	 * - Action name and alias indexes.
+	 * - Module-level and action-level flag indexes.
 	 *
-	 * Validation:
-	 * - "__defaultModule__" cannot coexist with other modules
+	 * When the implicit "__defaultModule__" entry is present,
+	 * additional modules are allowed only if they expose
+	 * a declarative global entry point.
 	 *
-	 * This step is purely declarative:
-	 * it prepares lookup structures used later by parser-driven runtime resolution.
+	 * This rule applies equally to builtin and custom modules.
 	 *
+	 * This step operates exclusively on declarations and
+	 * prepares the lookup structures used during runtime
+	 * module and action resolution.
 	 */
 	private async _resolveIndexes() {
 
@@ -396,16 +397,18 @@ export class ModulesManager<
 	}
 
 	/**
-	 * Extract action entries from module.
+	 * Extract canonical action entries from a module declaration.
 	 *
-	 * Supports:
-	 * - actions
-	 * - defaultAction
-	 * - singleAction
+	 * Supports named actions, default actions and single actions.
+	 * Default actions with global entry points use the same
+	 * defaultAction container as ordinary default actions.
+	 *
+	 * Returns an empty collection when no action container
+	 * is declared.
 	 */
 	private _getActionEntries(
 		module: ModuleInfos
-	): Array<[string, ModuleAction | DefaultAction | DefaultGlobalAction | SingleAction]> {
+	): Array<[string, ActionInfos]> {
 
 		if ("actions" in module && module.actions) {
 			return Object.entries(module.actions);
@@ -423,7 +426,14 @@ export class ModulesManager<
 	}
 
 	/**
-	 * Validate that module defines only one action container.
+	 * Validate action container compatibility within a module.
+	 *
+	 * Action containers are optional.
+	 * A module cannot declare multiple action container
+	 * forms simultaneously.
+	 *
+	 * This validation checks container conflicts rather than
+	 * requiring an action declaration.
 	 */
 	private _validateActionContainer(moduleName: string, module: ModuleInfos): void | never {
 		const hasActions = "actions" in module && !!module.actions;
