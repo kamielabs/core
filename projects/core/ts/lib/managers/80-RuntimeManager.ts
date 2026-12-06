@@ -11,8 +11,7 @@ import {
 	RuntimeAppShape,
 	RuntimeFullDraft,
 	RuntimeFullFacts,
-	RuntimeStateEnum,
-	RuntimeStateFromLabel,
+	RuntimeState,
 	RuntimeStateLabel,
 	RuntimeStateToLabel,
 	RuntimeStateTransitions,
@@ -94,7 +93,7 @@ export class RuntimeManager<
 	/**
 	 * Current runtime state.
 	 */
-	private _runtimeState: RuntimeStateEnum;
+	private _runtimeState: RuntimeState;
 
 	/**
 	 * Allowed state transitions.
@@ -103,15 +102,14 @@ export class RuntimeManager<
 	 * Value = allowed next states
 	 */
 	private _runtimeTransitions: RuntimeStateTransitions = {
-		0: [RuntimeStateEnum.bootstrap],
-		1: [RuntimeStateEnum.stage],
-		2: [RuntimeStateEnum.i18n],
-		3: [RuntimeStateEnum.globals],
-		4: [RuntimeStateEnum.module],
-		5: [RuntimeStateEnum.ready],
-		6: []
-	}
-
+		[RuntimeState.init]: [RuntimeState.bootstrap],
+		[RuntimeState.bootstrap]: [RuntimeState.stage],
+		[RuntimeState.stage]: [RuntimeState.i18n],
+		[RuntimeState.i18n]: [RuntimeState.globals],
+		[RuntimeState.globals]: [RuntimeState.module],
+		[RuntimeState.module]: [RuntimeState.ready],
+		[RuntimeState.ready]: []
+	};
 	/**
 	 * Constructor.
 	 *
@@ -126,7 +124,7 @@ export class RuntimeManager<
 		this._ctx = ctx;
 		this._app = app;
 		this._draft = {} satisfies RuntimeFullDraft;
-		this._runtimeState = RuntimeStateEnum.init;
+		this._runtimeState = RuntimeState.init;
 	}
 
 	public static create<
@@ -151,7 +149,7 @@ export class RuntimeManager<
 	 *
 	 * @returns string
 	 */
-	public getState(): string {
+	public getState(): keyof typeof RuntimeStateLabel {
 		return RuntimeStateToLabel[this._runtimeState];
 	}
 
@@ -161,8 +159,10 @@ export class RuntimeManager<
 	 * @param state - State label
 	 * @returns boolean
 	 */
-	public isState(state: RuntimeStateLabel): boolean {
-		return this._runtimeState === RuntimeStateFromLabel[state];
+	public isState(
+		state: keyof typeof RuntimeStateLabel
+	): boolean {
+		return this._runtimeState === RuntimeStateLabel[state];
 	}
 
 	/**
@@ -172,7 +172,7 @@ export class RuntimeManager<
 	 *
 	 * @param next - Next state enum
 	 */
-	private _setState(next: RuntimeStateEnum) {
+	private _setState(next: RuntimeState) {
 		const currentLabel = RuntimeStateToLabel[this._runtimeState];
 		const nextLabel = RuntimeStateToLabel[next];
 
@@ -300,7 +300,7 @@ export class RuntimeManager<
 	public async setBootstrap() {
 		await this._ctx.events.emit('bootstrapInit');
 		await this._ctx.bootstrap.resolve();
-		this._setState(RuntimeStateEnum.bootstrap);
+		this._setState(RuntimeState.bootstrap);
 		this.getDraft().bootstrap = this._ctx.bootstrap.getResolved();
 		await this._ctx.events.emit('bootstrapReady');
 	}
@@ -323,7 +323,7 @@ export class RuntimeManager<
 
 		const stage = this._ctx.stages.getResolved();
 
-		this._setState(RuntimeStateEnum.stage);
+		this._setState(RuntimeState.stage);
 		this.getDraft().stage = stage;
 
 		await this._setI18n();
@@ -361,7 +361,7 @@ export class RuntimeManager<
 	private async _setI18n() {
 		await this._ctx.events.emit('i18nInit');
 		await this._ctx.i18n.resolve();
-		this._setState(RuntimeStateEnum.i18n);
+		this._setState(RuntimeState.i18n);
 		const i18n = this._ctx.i18n.getResolved();
 		this.getDraft().i18n = i18n;
 		await this._ctx.events.emit('i18nReady');
@@ -380,7 +380,7 @@ export class RuntimeManager<
 	public async setGlobals() {
 		await this._ctx.events.emit('globalsInit');
 		await this._ctx.globals.resolve();
-		this._setState(RuntimeStateEnum.globals);
+		this._setState(RuntimeState.globals);
 		this.getDraft().globals = this._ctx.globals.getResolved();
 		await this._ctx.events.emit('globalsReady', {
 			values: {
@@ -405,7 +405,7 @@ export class RuntimeManager<
 	public async setModules() {
 		await this._ctx.events.emit('modulesInit');
 		await this._ctx.modules.resolve();
-		this._setState(RuntimeStateEnum.module);
+		this._setState(RuntimeState.module);
 		this.getDraft().module = this._ctx.modules.getResolved();
 		await this._ctx.events.emit('modulesReady');
 	}
@@ -426,7 +426,7 @@ export class RuntimeManager<
 
 		const facts = this._completeDraft();
 
-		this._setState(RuntimeStateEnum.ready);
+		this._setState(RuntimeState.ready);
 
 		this._setResolved(facts);
 		this._clearDraft();

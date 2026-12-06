@@ -7,7 +7,7 @@ import {
 	RuntimeParserFacts
 } from "@types";
 
-export enum RuntimeStateEnum {
+export enum RuntimeState {
 	init,
 	bootstrap,
 	stage,
@@ -15,32 +15,36 @@ export enum RuntimeStateEnum {
 	globals,
 	module,
 	ready
-};
+}
+
+export type RuntimeStateRecords =
+	Record<string, RuntimeState>;
+
+export const RuntimeStateLabel = {
+	init: RuntimeState.init,
+	bootstrap: RuntimeState.bootstrap,
+	stage: RuntimeState.stage,
+	i18n: RuntimeState.i18n,
+	globals: RuntimeState.globals,
+	module: RuntimeState.module,
+	ready: RuntimeState.ready
+} as const satisfies RuntimeStateRecords;
 
 export const RuntimeStateToLabel = {
-	0: 'init',
-	1: 'bootstrap',
-	2: 'stage',
-	3: 'i18n',
-	4: 'globals',
-	5: 'module',
-	6: 'ready',
-};
-
-export const RuntimeStateFromLabel = {
-	'init': RuntimeStateEnum.init,
-	'bootstrap': RuntimeStateEnum.bootstrap,
-	'stage': RuntimeStateEnum.stage,
-	'i18n': RuntimeStateEnum.i18n,
-	'globals': RuntimeStateEnum.globals,
-	'module': RuntimeStateEnum.module,
-	'ready': RuntimeStateEnum.ready,
-};
-
-export type RuntimeStateLabel = keyof typeof RuntimeStateFromLabel;
+	[RuntimeState.init]: 'init',
+	[RuntimeState.bootstrap]: 'bootstrap',
+	[RuntimeState.stage]: 'stage',
+	[RuntimeState.i18n]: 'i18n',
+	[RuntimeState.globals]: 'globals',
+	[RuntimeState.module]: 'module',
+	[RuntimeState.ready]: 'ready'
+} as const satisfies Record<
+	RuntimeState,
+	keyof typeof RuntimeStateLabel
+>;
 
 export type RuntimeStateTransitions = {
-	[state in RuntimeStateEnum]: RuntimeStateEnum[];
+	[state in RuntimeState]: RuntimeState[];
 }
 
 // -----------------------------------------------------
