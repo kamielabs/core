@@ -48,15 +48,12 @@ Stage:
 Global Options:
   Group: core
     help:
-      Description: show help
+      Description: Show help
       env: _NODE_CLI_HELP
-      flags:
-        --help/-h
     version:
-      Description: show version
+      Description: Show version
       env: _NODE_CLI_VERSION
-      flags:
-        --version/-v
+  Group: actions
 --------------------------------------------------------------------------------
 Modules:
   help:
@@ -81,7 +78,8 @@ Modules:
     Description: Show CLI version (and Core Build)
     Type: Default Action Module
     Description: Show Version
---------------------------------------------------------------------------------`;
+--------------------------------------------------------------------------------`
+
 
 const allGlobalOptionsHelp = `--------------------------------------------------------------------------------
 All Global Options Help
@@ -93,11 +91,11 @@ Group: core
   help:
     env: _NODE_CLI_HELP
     flags:
-      --help/-h
+      --help/-h: Show help global flag
   version:
     env: _NODE_CLI_VERSION
     flags:
-      --version/-v
+      --version/-v: Show version global flag
 --------------------------------------------------------------------------------`;
 
 const allStageOptionsHelp = `--------------------------------------------------------------------------------
@@ -139,7 +137,7 @@ Group: core
 Env Var: _NODE_CLI_HELP
 --------------------------------------------------------------------------------
 Available Flags:
-  --help/-h
+  --help/-h: Show help global flag
 --------------------------------------------------------------------------------`;
 
 const globalEnvVarHelp = globalFlagHelp;
@@ -225,8 +223,8 @@ const unknownModuleFlagHelpError = `Help Error: Invalid Module Flag "-u" (Module
 const unknownActionFlagHelpError = `Help Error: Invalid Action Flag "-u" (Module/Action:test test1)`;
 
 const fullHelpUsage = `Full Help: ${testScript} help`;
-const globalsHelpUsage = `Help: ${testScript} help -G`
-const modulesHelpUsage = `Help: ${testScript} help -M`
+const globalsHelpUsage = `See help for global flags.`;
+const modulesHelpUsage = `See help for the list of modules.`;
 const moduleHelpUsage = `Help: ${testScript} help test`;
 const actionHelpUsage = `Help: ${testScript} help test test`;
 

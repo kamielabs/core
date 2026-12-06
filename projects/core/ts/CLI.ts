@@ -54,8 +54,6 @@ import {
 } from "@types";
 
 /**
- * TODO: Review instance lifecycle management (remove destroy(), enforce single runtime lifecycle)
- *
  * TODO: Refine public API exposure (hooks accessor vs future higher-level CLI builder)
  */
 
@@ -97,10 +95,20 @@ import {
  * - managers/services → runtime components
  *
  * Design principles:
+ * - Static declarative structure with dynamic application behavior
  * - Deterministic initialization order
  * - Explicit dependency wiring
  * - Async-capable initialization without lazy runtime wiring
  * - Centralized error handling
+ *
+ * Declarative lifecycle:
+ * - Modules, actions, flags and other declaration domains
+ *   are supplied before Core construction.
+ * - Declaration dictionaries and lookup indexes are finalized
+ *   during initialization.
+ * - Dynamic declaration registration during runtime is unsupported.
+ * - Application-specific dynamic data remains the responsibility
+ *   of action implementations and application-owned runtime state.
  *
  * Error handling:
  * - All errors routed through handleCoreError()
@@ -108,13 +116,15 @@ import {
  * - Unknown errors converted to UNHANDLED_ERROR
  *
  * Instance model:
- * - Singleton-like behavior enforced via static flag
- * - Multiple instantiations are forbidden
+ * - One initialization lifecycle per loaded CLI module.
+ * - Multiple instance creation is explicitly forbidden.
+ * - Instance recreation and runtime reset are unsupported.
+ * - Independent application executions use independent processes.
+ * - Test isolation is the responsibility of the test infrastructure.
  *
  * Notes:
  * - This class is a low-level constructor, not final DX layer
  * - Future abstraction (cliCreator) will wrap this API
- * - destroy() exists for testing purposes only (not production design)
  *
  * @template TEvents
  * @template TStages
@@ -131,6 +141,14 @@ export class CLI<
 	const TTexts extends CoreTextsShape,
 	const TApp extends RuntimeAppShape
 > {
+	/**
+	 * Indicates whether the loaded CLI class has already
+	 * entered its unique initialization lifecycle.
+	 *
+	 * The Core does not support instance recreation
+	 * or runtime reset within the same loaded module.
+	 */
+	private static _instanceClaimed = false;
 
 	/**
 	 * Internal execution context.
@@ -303,13 +321,16 @@ export class CLI<
 	}
 
 	/**
-	 * Centralized error handler.
+	 * Handle structural Core errors and unexpected failures.
 	 *
-	 * This method normalizes both `CoreError` and unexpected thrown errors into
-	 * the same final panic path, so raw Node.js stacks do not leak into the
-	 * default CLI output.
+	 * Registered CoreError instances are reported through
+	 * the synchronous panic handler.
+	 *
+	 * Unexpected errors are rethrown after optionally
+	 * reporting the supplied contextual description.
 	 *
 	 * @throws never
+	 *
 	 */
 	private static handleCoreError(
 		err: unknown,
@@ -391,6 +412,15 @@ export class CLI<
 	): CLI<TEvents, TChannels, TStages, CustomGlobalsWithModuleActions<TGlobals, TModules>, TModules, TTexts, TApp> {
 
 		try {
+			if (CLI._instanceClaimed) {
+				throw new CoreError(
+					"instanceDuplicated",
+					"Only one Core instance is allowed per loaded CLI module."
+				);
+			}
+
+			CLI._instanceClaimed = true;
+
 			type EffectiveGlobals = CustomGlobalsWithModuleActions<TGlobals, TModules>;
 
 			const instance = new CLI<

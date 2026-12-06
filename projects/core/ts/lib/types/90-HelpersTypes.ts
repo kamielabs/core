@@ -1,6 +1,15 @@
+// -----------------------------------------------------
+// CORE ERROR CONTRACTS
+// -----------------------------------------------------
 
 /**
- * Canonical CoreError names currently supported by the core.
+ * Names registered by the current CoreError registry.
+ *
+ * Used for structural failures occurring during Core
+ * construction and selected runtime failure scenarios.
+ *
+ * The error registry contract remains subject to future
+ * error handling and lifecycle consolidation.
  */
 export type CoreErrorName =
 	| 'CORE_CLI_DUPLICATE_INSTANCE'
@@ -22,7 +31,10 @@ export type CoreErrorName =
 	| 'CORE_UNKNOWN_ERROR';
 
 /**
- * Canonical CoreError codes currently supported by the core.
+ * Error codes registered by the current CoreError registry.
+ *
+ * Codes identify structural error definitions independently
+ * of their rendered descriptions.
  */
 export type CoreErrorCode =
 	| 'F00001' // CLI_INSTANCE_DUPLICATE
@@ -41,58 +53,157 @@ export type CoreErrorCode =
 	| 'F00402' // I18N_INVALID_KEY
 	| 'F00500' // GLOBALS_RESERVED_NAMESPACE
 	| 'F00700' // MODULES_RESERVED_NAMESPACE
-	| 'F99999' // UNKNOWN_ERROR
-	;
+	| 'F99999'; // UNKNOWN_ERROR
 
 /**
  * Structural dictionary shape used by the CoreError registry.
  *
- * The outer key is an internal programmatic key.
- * Each entry stores the public name, code and source metadata.
+ * The outer key identifies an internal error definition.
+ * Each entry stores its canonical name, code and source
+ * metadata.
  */
 export type CoreErrorsShape = {
 	[CodeKey in string]: {
-		name: CoreErrorName,
-		code: CoreErrorCode,
-		source: string,
-	}
-}
+		name: CoreErrorName;
+		code: CoreErrorCode;
+		source: string;
+	};
+};
 
-// Paths Management
+// -----------------------------------------------------
+// PATH RESOLUTION
+// -----------------------------------------------------
+
+/**
+ * Declarative path alias replacement.
+ */
 export interface PathAlias {
+	/** Replacement value, potentially containing ENV references. */
 	value: string;
+
+	/**
+	 * Restrict replacement to a complete leading path alias.
+	 *
+	 * When false, all occurrences of the alias are replaced.
+	 */
 	rootOnly: boolean;
 }
 
+/**
+ * Dictionary of supported path alias definitions.
+ *
+ * Keys represent the alias spellings recognized by
+ * the path expansion helper.
+ */
 export type PathAliases = Record<string, PathAlias>;
 
+/**
+ * Configuration of path expansion and normalization.
+ *
+ * Path resolution does not guarantee that the resulting
+ * path is absolute or exists on the filesystem.
+ */
 export interface ResolvePathOptions {
+	/**
+	 * Alternative path alias dictionary.
+	 *
+	 * Replaces the builtin dictionary when supplied.
+	 */
 	aliases?: PathAliases;
+
+	/**
+	 * Environment variable dictionary used during expansion.
+	 *
+	 * Defaults to process.env.
+	 */
 	env?: Record<string, string | undefined>;
+
+	/**
+	 * Throw when a referenced environment variable is missing.
+	 *
+	 * When disabled, missing variables are replaced
+	 * with an empty string.
+	 *
+	 * @default true
+	 */
 	strict?: boolean;
 }
 
+// -----------------------------------------------------
+// JSON DATA CONTRACTS
+// -----------------------------------------------------
+
+/**
+ * Primitive value supported by JSON documents.
+ */
 export type JsonPrimitive =
 	| string
 	| number
 	| boolean
 	| null;
 
+/**
+ * Recursive representation of a JSON value.
+ *
+ * Supports primitive values, JSON objects and arrays
+ * containing other JSON values.
+ */
 export type JsonValue =
 	| JsonPrimitive
 	| JsonObject
 	| JsonValue[];
 
+/**
+ * JSON object indexed by string property names.
+ *
+ * Excludes arrays and primitive values at the object root.
+ */
 export type JsonObject = {
 	[key: string]: JsonValue;
 };
 
+// -----------------------------------------------------
+// JSON FILE LOADING
+// -----------------------------------------------------
+
+/**
+ * Failure categories reported by the JSON file loader.
+ */
 export enum LoadJsonFileError {
+	/** File path unavailable, unresolved or nonexistent. */
 	FileNotFound,
+
+	/** Filesystem access or file reading failed. */
 	ReadFailed,
+
+	/** Invalid JSON syntax or unsupported non-object root. */
 	InvalidJson
 }
 
+/**
+ * String-to-enum mapping contract for JSON loading errors.
+ */
+export type LoadJsonFileErrorRecords =
+	Record<string, LoadJsonFileError>;
+
+/**
+ * Canonical string-to-enum mapping for JSON loading errors.
+ */
+export const LoadJsonFileErrorLabel = {
+	fileNotFound: LoadJsonFileError.FileNotFound,
+	readFailed: LoadJsonFileError.ReadFailed,
+	invalidJson: LoadJsonFileError.InvalidJson
+} as const satisfies LoadJsonFileErrorRecords;
+
+/**
+ * Discriminated result of loading a JSON object from a file.
+ *
+ * Successful results expose the parsed JSON object.
+ * Failed results expose a normalized loading error category.
+ *
+ * Interpretation of the loaded object and reporting of
+ * domain-specific errors remain the consumer's responsibility.
+ */
 export type LoadJsonFileResult =
 	| {
 		ok: true;

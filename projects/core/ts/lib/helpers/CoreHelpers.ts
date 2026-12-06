@@ -17,6 +17,7 @@ import {
 	JsonValue,
 	LoadJsonFileError,
 	LoadJsonFileResult,
+	ParsedOptionValue,
 	PathAliases,
 	ResolvePathOptions,
 } from "@types";
@@ -54,27 +55,44 @@ export class CoreHelpers {
 	public static create(ctx: CoreHelpersContext): CoreHelpers {
 		return new CoreHelpers(ctx);
 	}
+
 	/**
-	 * Deep-freeze an object graph in place.
+	 * Recursively freeze an object graph in place.
 	 *
-	 * This helper is used to enforce the core's immutable runtime and
-	 * declaration snapshots once a manager reaches its finalized state.
+	 * Traverses enumerable own string-keyed properties,
+	 * including descendants of previously frozen objects.
 	 *
-	 * @param obj - Value to recursively freeze
-	 * @returns The same frozen value
+	 * Tracks visited objects to avoid repeated traversal
+	 * and circular reference recursion.
+	 *
+	 * Used to enforce immutable Core runtime and declaration
+	 * snapshots. The original object identity is preserved.
+	 *
+	 * Static readonly contracts remain the responsibility
+	 * of the consuming component.
+	 *
+	 * @param obj - Value to recursively freeze.
+	 * @returns The same value after freezing.
 	 */
 	public deepFreeze<T>(obj: T): T {
-		if (!obj || typeof obj !== "object") return obj;
+		const visited = new WeakSet<object>();
 
-		Object.freeze(obj);
-
-		for (const key of Object.keys(obj as any)) {
-			const value = (obj as any)[key];
-			if (value && typeof value === "object" && !Object.isFrozen(value)) {
-				this.deepFreeze(value);
+		const freeze = (value: unknown): void => {
+			if (value === null || typeof value !== "object") {
+				return;
 			}
-		}
 
+			if (visited.has(value)) return;
+			visited.add(value);
+			Object.freeze(value);
+
+			const record = value as Record<string, unknown>;
+			for (const key of Object.keys(record)) {
+				freeze(record[key]);
+			}
+		};
+
+		freeze(obj);
 		return obj;
 	}
 
@@ -91,26 +109,30 @@ export class CoreHelpers {
 	}
 
 	/**
-	 * castEnvValue
+	 * Convert an environment string according to the primitive
+	 * domain of its declared default value.
 	 *
-	 * Casts a string environment value to the type of a default value.
+	 * Input normalization:
+	 * - Trim surrounding whitespace.
+	 * - Remove surrounding quote characters.
+	 * - Convert the resulting string to lowercase.
 	 *
-	 * Supported types:
-	 * - boolean ("true", "false", "1", "0")
-	 * - number
-	 * - string (fallback)
+	 * Conversion rules:
+	 * - Boolean defaults accept true, false, 1 and 0.
+	 * - Numeric defaults use Number conversion.
+	 * - Other defaults produce the normalized string.
 	 *
-	 * Behavior:
-	 * - Normalizes input (trim, quotes removal, lowercase)
-	 * - Returns defaultValue if parsing fails
-	 * - Keeps the default value type as the casting contract
+	 * Invalid boolean or numeric conversions preserve
+	 * the supplied default value.
 	 *
-	 * @param value - Raw environment value
-	 * @param defaultValue - Reference value used for type inference
-	 *
-	 * @returns Parsed value or defaultValue
+	 * @param value - Raw environment value.
+	 * @param defaultValue - Reference and fallback option value.
+	 * @returns Converted runtime option value.
 	 */
-	public castEnvValue<T>(value: string, defaultValue: T): T {
+	public castEnvValue(
+		value: string,
+		defaultValue: ParsedOptionValue
+	): ParsedOptionValue {
 		const normalized = value
 			.trim()
 			.replace(/^["']|["']$/g, "")
@@ -119,18 +141,28 @@ export class CoreHelpers {
 		const defaultType = typeof defaultValue;
 
 		if (defaultType === "boolean") {
-			if (normalized === "true" || normalized === "1") return true as T;
-			if (normalized === "false" || normalized === "0") return false as T;
+			if (normalized === "true" || normalized === "1") {
+				return true;
+			}
+
+			if (normalized === "false" || normalized === "0") {
+				return false;
+			}
+
 			return defaultValue;
 		}
 
 		if (defaultType === "number") {
 			const num = Number(normalized);
-			return (Number.isNaN(num) ? defaultValue : num) as T;
+
+			return Number.isNaN(num)
+				? defaultValue
+				: num;
 		}
 
-		return normalized as T;
+		return normalized;
 	}
+
 
 	/**
 	 * loadEnvFile
@@ -193,17 +225,27 @@ export class CoreHelpers {
 
 
 	/**
-	 * Read and parse one JSON object through the existing filesystem provider.
+	 * Read and parse a JSON object through the active
+	 * filesystem provider.
 	 *
-	 * Contract:
-	 * - returns a JSON object;
-	 * - throws when the path is absent;
-	 * - throws when the file does not exist;
-	 * - lets JSON.parse throw on malformed JSON;
-	 * - throws when the JSON root is not an object.
+	 * Resolves the supplied path, reads its textual content,
+	 * removes an optional leading byte order mark and parses
+	 * the resulting JSON document.
 	 *
-	 * The consuming manager owns conversion of these errors into Core signal
-	 * events. This helper remains filesystem/JSON-only.
+	 * Returns a discriminated LoadJsonFileResult:
+	 *
+	 * - FileNotFound: missing, unresolved or nonexistent path.
+	 * - ReadFailed: filesystem access or reading failure.
+	 * - InvalidJson: invalid JSON syntax or non-object root.
+	 *
+	 * The loader performs no domain-specific content validation
+	 * and does not emit Core events.
+	 *
+	 * Consuming components own interpretation of the result,
+	 * additional validation and diagnostic event emission.
+	 *
+	 * @param filePath - Optional source file path.
+	 * @returns Parsed JSON object or normalized loading error.
 	 */
 	public loadJsonFile(
 		filePath?: string
