@@ -101,7 +101,7 @@ export class RuntimeManager<
 	 * Key = current state
 	 * Value = allowed next states
 	 */
-	private _runtimeTransitions: RuntimeStateTransitions = {
+	private readonly _runtimeTransitions: RuntimeStateTransitions = {
 		[RuntimeState.init]: [RuntimeState.bootstrap],
 		[RuntimeState.bootstrap]: [RuntimeState.stage],
 		[RuntimeState.stage]: [RuntimeState.i18n],

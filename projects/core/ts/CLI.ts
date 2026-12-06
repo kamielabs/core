@@ -372,22 +372,6 @@ export class CLI<
 		return CLI.handleCoreError(err, desc);
 
 	}
-	// private static handleCoreError(err: unknown, desc?: string): never {
-	// 	if (err instanceof CoreError) {
-	// 		CoreError.panic(err.key, err.desc);
-	// 	}
-	//
-	// 	if (err instanceof CoreEventError) {
-	// 		console.error(err.message);
-	// 		process.exit(err.exitCode);
-	// 	}
-	//
-	// 	if (desc) console.error(desc);
-	// 	throw err;
-	// 	// CoreError.panic("unknownError", desc);
-	//
-	//
-	// }
 
 	/**
 	 * Build the public CLI instance from declarative user options.
