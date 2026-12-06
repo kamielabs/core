@@ -263,8 +263,6 @@ export class CoreConsoleService<
 
 	/**
 	 * Dispatch message printing based on level.
-	 *
-	 * Performs translation before formatting.
 	 */
 	private _printMessage(
 		event: RuntimeCoreEvent<string>
@@ -283,20 +281,6 @@ export class CoreConsoleService<
 	 *
 	 * @param event - Runtime event
 	 */
-	// public printEvent: (
-	// 	event: RuntimeCoreEvent<string>
-	// ) => Promise<string | undefined> = async (event) => {
-	// 	if (!event) {
-	// 		return;
-	// 	}
-	//
-	// 	if (event.kind === CoreEventKind.signal) {
-	// 		return await this._printSignal(event);
-	// 	} else if (event.kind === CoreEventKind.message) {
-	// 		return await this._printMessage(event);
-	// 	}
-	// }
-
 	public printEvent = (
 		event: RuntimeCoreEvent<string>
 	): string | undefined => {
@@ -310,21 +294,11 @@ export class CoreConsoleService<
 		}
 	}
 	/**
- * Format an event or a standard console output.
- *
- * Filtering and channel routing are handled by ChannelsManager.
- * This method only returns the rendered content.
- */
-	// public async print(
-	// 	content: OutputContent,
-	// ): Promise<string | undefined> {
-	//
-	// 	if ("kind" in content) {
-	// 		return this.printEvent(content);
-	// 	}
-	//
-	// 	return content.content;
-	// }
+	 * Format an event or a standard console output.
+	 *
+	 * Filtering and channel routing are handled by ChannelsManager.
+	 * This method only returns the rendered content.
+	 */
 	public print = (
 		content: OutputContent
 	): string | undefined => {
@@ -332,7 +306,6 @@ export class CoreConsoleService<
 		if ("kind" in content) {
 			return this.printEvent(content);
 		}
-
 		return this._colorize(content.content, content.level);
 	}
 }

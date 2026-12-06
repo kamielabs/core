@@ -19,7 +19,7 @@ export const versionAction = <
 	TModules extends CoreModulesShape,
 	TTexts extends CoreTextsShape,
 	TApp extends RuntimeAppShape
->(): ActionHook<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp, BuiltinActionFlags<TModules, 'version', "__defaultAction__">> => {
+>(): ActionHook<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp, BuiltinActionFlags<'version', "__defaultAction__">> => {
 
 	return ({ snapshot, tools }) => {
 		const { cli, core } = snapshot.meta;

@@ -313,9 +313,9 @@ export interface RuntimeModuleFacts {
 // -----------------------------------------------------
 // Export and Concat Builtins & Customs
 // -----------------------------------------------------
-export type BuiltinModuleKey<TModules extends CoreModulesShape> = Extract<keyof FinalModules<TModules>, keyof BuiltinModules>;
-export type CustomModuleKey<TModules extends CoreModulesShape> = Extract<keyof FinalModules<TModules>, keyof TModules>;
+export type BuiltinModuleKey = keyof BuiltinModules;
 
+export type CustomModuleKey<TModules extends CoreModulesShape> = keyof TModules;
 // -----------------------------------------------------
 // Module and Action Options Context Types
 // -----------------------------------------------------
@@ -345,7 +345,7 @@ type ModulesWithOptions<TModules extends CoreModulesShape> = {
 export type BuiltinModuleWithOptionsKey<
 	TModules extends CoreModulesShape
 > = Extract<
-	BuiltinModuleKey<TModules>,
+	BuiltinModuleKey,
 	ModulesWithOptions<TModules>
 >;
 
@@ -359,7 +359,7 @@ export type CustomModuleWithOptionsKey<
 export type BuiltinModuleWithActionKey<
 	TModules extends CoreModulesShape
 > = Extract<
-	BuiltinModuleKey<TModules>,
+	BuiltinModuleKey,
 	ModulesWithActionContainer<TModules>
 >;
 
@@ -395,8 +395,7 @@ export type CustomModuleFlags<
 // -----------------------------------------------------
 
 export type BuiltinActions<
-	TModules extends CoreModulesShape,
-	M extends BuiltinModuleKey<TModules>
+	M extends BuiltinModuleKey
 > = ExtractActionsContainer<BuiltinModules[M]>;
 
 export type CustomActions<
@@ -415,10 +414,9 @@ type ExtractActionFlags<T> =
 	: {};
 
 export type BuiltinActionFlags<
-	TModules extends CoreModulesShape,
-	M extends BuiltinModuleKey<TModules>,
-	A extends keyof BuiltinActions<TModules, M>
-> = ExtractActionFlags<BuiltinActions<TModules, M>[A]>;
+	M extends BuiltinModuleKey,
+	A extends keyof BuiltinActions<M>
+> = ExtractActionFlags<BuiltinActions<M>[A]>;
 
 export type CustomActionFlags<
 	TModules extends CoreModulesShape,

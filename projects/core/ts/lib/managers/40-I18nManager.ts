@@ -240,7 +240,7 @@ export class I18nManager<
 				addDescription(path, option.description);
 
 				if (Array.isArray(option.cli)) {
-					for (const flag of option.cli ?? []) {
+					for (const flag of option.cli) {
 						addDescription(`${path}.cli.${flag.long}`, flag.description);
 					}
 				} else if (option.cli) {

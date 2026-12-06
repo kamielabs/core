@@ -58,8 +58,14 @@ import {
  *
  * Special behaviors:
  * - "--" stop token is handled by helpers (stopParsing flag)
- * - help/version flags shortcut parsing to args phase
- * - defaultAction modules skip module flags and action parsing
+ * - Declarative global module entry points are recognized during global flag parsing
+ * - Builtin module entry points belong to the reserved "core" global group
+ * - Custom module entry points belong to the reserved "actions" global group
+ * - Encountering a global module entry point ends global flag parsing
+ * - Global module selection is resolved by ModulesManager from finalized globals
+ * - Selected global modules bypass explicit module keyword parsing
+ * - Default action modules skip module flag parsing and explicit action selection
+ * - Single-action runtimes without a selected global module skip directly to args
  *
  * Output structure:
  * - context → structured CLI input (globals, module, action, args)

@@ -172,10 +172,10 @@ export class ModulesManager<
 	 * Builtin action hooks registry.
 	 */
 	private _builtinActionHooks: {
-		[M in BuiltinModuleKey<TModules>]?: {
-			[A in keyof BuiltinActions<TModules, M>]?: ActionHook<
+		[M in BuiltinModuleKey]?: {
+			[A in keyof BuiltinActions<M>]?: ActionHook<
 				TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp,
-				BuiltinActionFlags<TModules, M, A>
+				BuiltinActionFlags<M, A>
 			>
 		}
 	} = {};
@@ -1103,8 +1103,8 @@ export class ModulesManager<
 	 * such as `help` and `version`.
 	 */
 	private _registerBuiltinActionHook<
-		M extends BuiltinModuleKey<TModules>,
-		A extends keyof BuiltinActions<TModules, M>
+		M extends BuiltinModuleKey,
+		A extends keyof BuiltinActions<M>
 	>(
 		module: M,
 		action: A,
@@ -1116,7 +1116,7 @@ export class ModulesManager<
 			TModules,
 			TTexts,
 			TApp,
-			BuiltinActionFlags<TModules, M, A>
+			BuiltinActionFlags<M, A>
 		>
 	) {
 		this._builtinActionHooks[module] ??= {};

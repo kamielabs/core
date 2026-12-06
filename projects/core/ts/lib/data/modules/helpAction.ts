@@ -35,7 +35,7 @@ export const helpAction = <
 	TModules extends CoreModulesShape,
 	TTexts extends CoreTextsShape,
 	TApp extends RuntimeAppShape
->(): ActionHook<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp, BuiltinActionFlags<TModules, 'help', "__defaultAction__">> => {
+>(): ActionHook<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp, BuiltinActionFlags<'help', "__defaultAction__">> => {
 
 	return async ({ options, args, snapshot, runtime, tools }) => {
 		const ignored = [...args];
