@@ -60,11 +60,12 @@ export interface RuntimeParserFacts {
 export type CoreConsoleSettings = {
 	level?: keyof typeof CoreLevelLabel;
 	scope?: keyof typeof CoreEventScopeLabel;
-	showScope?: boolean;
-	showOrigin?: boolean;
-	showTS?: boolean;
-	showLevel?: boolean;
-	showPhase?: boolean;
+	colors?: boolean;
+	showEventScope?: boolean;
+	showEventOrigin?: boolean;
+	showEventTS?: boolean;
+	showEventLevel?: boolean;
+	showEventPhase?: boolean;
 }
 
 export type CLISettings = {

@@ -177,18 +177,16 @@ type CLIFlagI18nKey<
 	: never;
 
 /**
- * Project description keys from an array of global CLI flags.
+ * Project description keys from either a single global CLI flag
+ * or an array of global CLI flags.
  */
 type CLIFlagsI18nKeys<
 	TFlags,
 	TPath extends string,
 > =
 	TFlags extends readonly unknown[]
-	? CLIFlagI18nKey<
-		TFlags[number],
-		TPath
-	>
-	: never;
+	? CLIFlagI18nKey<TFlags[number], TPath>
+	: CLIFlagI18nKey<TFlags, TPath>;
 
 /**
  * Project the description of one global option and the descriptions

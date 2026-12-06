@@ -5,11 +5,33 @@ import {
 
 import {
 	ActionFlag,
+	CLIFlagWithPreset,
+	GlobalOption,
 	ModuleFlag,
 	ParsedOptionValue
 } from "@types";
 
 
+/**
+ * Global entry point associated with a default action.
+ *
+ * The option is disabled by default and its CLI flag
+ * exclusively activates the associated module.
+ *
+ * The canonical long flag name must match the module name.
+ * Short flag names are supported, but additional aliases
+ * and user-provided values are forbidden.
+ */
+export type ModuleGlobalOption<
+	ModuleName extends string = string
+> = Omit<GlobalOption<string, false>, "cli"> & {
+	cli: Omit<
+		CLIFlagWithPreset<ModuleName, true>,
+		"aliases"
+	> & {
+		aliases?: never;
+	};
+};
 /**
  * !!! Only Informative declaration !!! no hook, no run yet,
  */
@@ -20,6 +42,15 @@ type ActionWithoutOptions = { options?: never };
 type ActionWithAliases = { aliases?: string[] };
 type ActionWithoutAliases = { aliases?: never };
 
+type ActionWithGlobal<ModuleName extends string = string> = {
+	global: ModuleGlobalOption<ModuleName>;
+};
+
+type ActionWithoutGlobal = {
+	global?: never;
+};
+
+
 export type ActionBase = {
 	description?: string;
 	argsHint?: string[]; // "default help display like "<value> [index]"
@@ -27,18 +58,26 @@ export type ActionBase = {
 
 export type SingleAction = ActionBase
 	& ActionWithoutAliases
-	& ActionWithoutOptions;
+	& ActionWithoutOptions
+	& ActionWithoutGlobal;
 
 
 export type DefaultAction = ActionBase
 	& ActionWithoutAliases
-	& ActionWithOptions;
+	& ActionWithOptions
+	& ActionWithoutGlobal;
+
+export type DefaultGlobalAction<ModuleName extends string = string> = ActionBase
+	& ActionWithoutAliases
+	& ActionWithOptions
+	& ActionWithGlobal<ModuleName>
 
 export type ModuleAction = ActionBase
 	& ActionWithAliases
-	& ActionWithOptions;
+	& ActionWithOptions
+	& ActionWithoutGlobal;
 
-export type ActionInfos = SingleAction | DefaultAction | ModuleAction;
+export type ActionInfos = SingleAction | DefaultAction | DefaultGlobalAction | ModuleAction;
 
 type ModuleBase = {
 	description?: string;
@@ -51,6 +90,7 @@ type ModuleWithOptions = { options?: Record<string, ModuleFlag>; };
 type ModuleWithActions = { actions?: Record<string, ModuleAction>; };
 type ModuleWithSingleAction = { singleAction?: Record<'__singleAction__', SingleAction>; };
 type ModuleWithDefaultAction = { defaultAction?: Record<'__defaultAction__', DefaultAction>; };
+type ModuleWithDefaultGlobalAction<ModuleName extends string = string> = { defaultAction?: Record<'__defaultAction__', DefaultGlobalAction<ModuleName>>; }
 
 type ModuleWithoutGroup = { group?: never; };
 type ModuleWithoutAliases = { aliases?: never; };
@@ -113,6 +153,14 @@ export type DefaultActionModule = ModuleBase
 	& ModuleWithDefaultAction
 	& ModuleWithoutActions;
 
+export type DefaultGlobalActionModule<ModuleName extends string = string> = ModuleBase
+	& ModuleWithoutAliases // Aliases
+	& ModuleWithGroup // Group
+	& ModuleWithoutOptions // No Options
+	& ModuleWithoutSingleAction
+	& ModuleWithDefaultGlobalAction<ModuleName>
+	& ModuleWithoutActions;
+
 /**
  * ActionsModule
  *
@@ -142,7 +190,7 @@ export type ActionsModule = ModuleBase
 	& ModuleWithoutDefaultAction
 	& ModuleWithActions;
 
-export type ModuleInfos = SingleActionModule | DefaultActionModule | ActionsModule;
+export type ModuleInfos = SingleActionModule | DefaultActionModule | DefaultGlobalActionModule | ActionsModule;
 
 // -----------------------------------------------------
 // INDEXES
@@ -216,7 +264,10 @@ export type CoreSingleModulesShape = {
 }
 
 export type CoreMultiModulesShape = {
-	[Name: string]: DefaultActionModule | ActionsModule;
+	[Name: string]:
+	| DefaultActionModule
+	| DefaultGlobalActionModule
+	| ActionsModule;
 };
 export type CoreModulesShape =
 	| CoreSingleModulesShape

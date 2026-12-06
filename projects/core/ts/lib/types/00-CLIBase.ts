@@ -95,7 +95,7 @@ export type CLIFlag<
  * Global options extend base options with optional CLI bindings.
  */
 export interface GlobalOption<Env extends string, Default> extends Option<Env, Default> {
-	cli?: CLIFlag[];
+	cli?: CLIFlag[] | CLIFlag;
 }
 
 // Module and Action Flags types

@@ -338,4 +338,29 @@ export class ModulesHelpers {
 
 		return action;
 	}
+
+	/**
+	 * Determine whether a global option represents
+	 * a declared module entry point.
+	 *
+	 * Module global options belong exclusively to
+	 * the reserved "core" and "actions" groups.
+	 *
+	 * The global option name matches the canonical
+	 * module name.
+	 */
+	public isGlobalModule(
+		moduleIndex: ModuleIndex,
+		groupName: string,
+		optionName: string
+	): boolean {
+
+		if (groupName !== "core" && groupName !== "actions") {
+			return false;
+		}
+
+		const module = moduleIndex.byName[optionName];
+
+		return !!module?.defaultAction?.__defaultAction__?.global;
+	}
 }

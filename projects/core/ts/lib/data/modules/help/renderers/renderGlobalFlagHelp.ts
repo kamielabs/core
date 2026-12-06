@@ -17,10 +17,21 @@ export function renderGlobalFlagHelp(snapshot: Snapshot, groupName: string, opti
 
 	let flagsOutput: string | undefined = undefined;
 
-	if (option.cli && option.cli.length > 0) {
-		flagsOutput = `Available Flags:`
-		for (const flag of option.cli) {
-			const description = describe(`globals.${groupName}.${optionName}.cli.${flag.long}`, flag);
+	const flags = option.cli
+		? Array.isArray(option.cli)
+			? option.cli
+			: [option.cli]
+		: [];
+
+	if (flags.length > 0) {
+		flagsOutput = `Available Flags:`;
+
+		for (const flag of flags) {
+			const description = describe(
+				`globals.${groupName}.${optionName}.cli.${flag.long}`,
+				flag
+			);
+
 			flagsOutput += "\n" + renderFlagInline(flag, 2, description);
 		}
 	}

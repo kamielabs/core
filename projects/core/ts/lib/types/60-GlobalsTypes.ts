@@ -3,7 +3,8 @@ import {
 	GlobalOption,
 	ParsedOptionValue,
 	FlagIndex,
-	WidenLiteral
+	WidenLiteral,
+	CoreModulesShape
 } from "@types";
 
 // -----------------------------------------------------
@@ -147,3 +148,56 @@ export type ExtractGlobals<
 		[G in keyof FinalGlobals<TGlobals>]:
 		ExtractGlobalsGroupValues<FinalGlobals<TGlobals>[G]>;
 	};
+
+// -----------------------------------------------------
+// MODULE GLOBAL DECLARATION PROJECTIONS
+// -----------------------------------------------------
+
+/**
+ * Extract the global option explicitly declared
+ * by a module's default action.
+ */
+type ExtractModuleGlobal<TModule> =
+	TModule extends {
+		readonly defaultAction: {
+			readonly __defaultAction__: {
+				readonly global: infer TGlobal extends GlobalOption<
+					string,
+					ParsedOptionValue
+				>;
+			};
+		};
+	}
+	? TGlobal
+	: never;
+
+/**
+ * Project module global declarations into a global option group.
+ *
+ * Canonical module names become global option names.
+ * Modules without an explicit global declaration are excluded.
+ *
+ * Original declaration types are preserved.
+ */
+export type ExtractModuleGlobals<
+	TModules extends CoreModulesShape
+> = {
+		[M in keyof TModules as
+		M extends string
+		? ExtractModuleGlobal<TModules[M]> extends never
+		? never
+		: M
+		: never
+		]: ExtractModuleGlobal<TModules[M]>;
+	};
+
+/**
+ * Extend custom global declarations with the reserved group
+ * containing global options declared by custom modules.
+ */
+export type CustomGlobalsWithModuleActions<
+	TGlobals extends CoreGlobalsShape,
+	TModules extends CoreModulesShape
+> = TGlobals & {
+	actions: ExtractModuleGlobals<TModules>;
+};

@@ -130,6 +130,38 @@ export class CoreConsoleService<
 
 	public init: () => Promise<void> = async (): Promise<void> => { };
 
+
+	private _colorize(
+		content: string,
+		level: CoreLevel
+	): string {
+
+		if (!(this._settings.colors ?? true)) {
+			return content;
+		}
+
+		switch (level) {
+			case CoreLevel.trace:
+				return `\x1b[90m${content}\x1b[0m`;
+
+			case CoreLevel.debug:
+				return `\x1b[36m${content}\x1b[0m`;
+
+			case CoreLevel.warning:
+				return `\x1b[33m${content}\x1b[0m`;
+
+			case CoreLevel.error:
+				return `\x1b[31m${content}\x1b[0m`;
+
+			case CoreLevel.fatal:
+				return `\x1b[41m\x1b[37m${content}\x1b[0m`;
+
+			case CoreLevel.info:
+			default:
+				return content;
+		}
+	}
+
 	/**
 	 * Format timestamp using DatetimeProvider.
 	 */
@@ -151,18 +183,18 @@ export class CoreConsoleService<
 	 * [time] LEVEL PHASE (optional name)
 	 */
 	private _formatBase(event: RuntimeCoreEvent<string>, withName?: boolean): string {
-		const time = this._settings.showTS ? `[${this._formatTimestamp(event.ts)}] ` : "";
+		const time = this._settings.showEventTS ? `[${this._formatTimestamp(event.ts)}] ` : "";
 		const origin = this._formatOrigin(event.origin);
 		const scope = this._formatScope(event.scope);
-		const level = this._settings.showLevel ? `${this._pad(CoreLevel[event.level].toUpperCase(), 7)} ` : "";
-		const phase = this._settings.showPhase ? `${this._pad(CoreEventPhase[event.phase].toUpperCase(), 10)} ` : "";
+		const level = this._settings.showEventLevel ? `${this._pad(CoreLevel[event.level].toUpperCase(), 7)} ` : "";
+		const phase = this._settings.showEventPhase ? `${this._pad(CoreEventPhase[event.phase].toUpperCase(), 10)} ` : "";
 
 
 		if (withName && withName === true) return `${time}${scope}${origin}${level}${phase}${event.name}`;
 		return `${time}${scope}${origin}${level}${phase}`
 	}
 	private _formatOrigin(origin: CoreEventOrigin): string {
-		if (!this._settings.showOrigin) {
+		if (!this._settings.showEventOrigin) {
 			return "";
 		}
 
@@ -173,7 +205,7 @@ export class CoreConsoleService<
 	}
 
 	private _formatScope(scope: CoreEventScope): string {
-		if (!this._settings.showScope) {
+		if (!this._settings.showEventScope) {
 			return "";
 		}
 
@@ -191,7 +223,6 @@ export class CoreConsoleService<
 	 * - optional details array
 	 */
 	private _formatSignal(event: RuntimeCoreEvent<string>) {
-		if (event.kind !== CoreEventKind.signal) return;
 		let base = this._formatBase(event, true)
 
 		if (event.label) {
@@ -218,45 +249,16 @@ export class CoreConsoleService<
 	): string {
 		const base = this._formatBase(event, false);
 		return `${base}${msg}`;
-
-		// return base === "" ? `${msg}` : `${base}{msg}`;
-
-		// if ("content" in msg) {
-		// 	const content = base === "" ? `${msg.content}` : `${base}${msg.content}`;
-		// 	return content;
-		// }
-		//
-		// let fullMessage = base === "" ? `${base} ` : "";
-		// fullMessage += msg.title;
-		// if (msg.description && msg.description.trim() !== "") {
-		// 	fullMessage += `\n→ ${msg.description}`;
-		// 	return fullMessage
-		// }
-		//
-		// return fullMessage;
 	}
+
 
 	/**
 	 * Dispatch signal printing based on level.
 	 */
 	private _printSignal(event: RuntimeCoreEvent<string>): string | undefined {
+		if (event.kind !== CoreEventKind.signal) return;
+		return this._colorize(this._formatSignal(event), event.level);
 
-		switch (event.level) {
-			case CoreLevel.trace:
-				return this._formatSignal(event);
-			case CoreLevel.debug:
-				return this._formatSignal(event);
-			case CoreLevel.info:
-				return this._formatSignal(event);
-			case CoreLevel.warning:
-				return `\x1b[33m${this._formatSignal(event)}\x1b[0m`;
-			case CoreLevel.error:
-				return `\x1b[31m${this._formatSignal(event)}\x1b[0m`;
-			case CoreLevel.fatal:
-				return `\x1b[41m\x1b[37m${this._formatSignal(event)}\x1b[0m`;
-			default:
-				return;
-		}
 	}
 
 	/**
@@ -268,37 +270,10 @@ export class CoreConsoleService<
 		event: RuntimeCoreEvent<string>
 	): string | undefined {
 		if (event.kind !== CoreEventKind.message) return;
-
 		const msg = event.message;
-
-		switch (event.level) {
-			case CoreLevel.trace:
-				return this._formatMessage(event, msg);
-			case CoreLevel.debug:
-				return this._formatMessage(event, msg);
-			case CoreLevel.info:
-				return this._formatMessage(event, msg);
-			case CoreLevel.warning:
-				return `\x1b[33m${this._formatMessage(event, msg)}\x1b[0m`;
-			case CoreLevel.error:
-				return `\x1b[31m${this._formatMessage(event, msg)}\x1b[0m`;
-			case CoreLevel.fatal:
-				return `\x1b[41m\x1b[37m${this._formatMessage(event, msg)}\x1b[0m`;
-			default:
-				return;
-		}
+		return this._colorize(this._formatMessage(event, msg), event.level);
 	}
 
-	// private _shouldPrintScope(scope: CoreEventScope): boolean {
-	// 	return scope >= this._displayScope;
-	// }
-
-	/**
-	 * Raw output placeholder.
-	 *
-	 * Reserved for future extension and currently intentionally empty.
-	 */
-	public raw() { }
 
 	/**
 	 * Main event handler.
@@ -358,6 +333,6 @@ export class CoreConsoleService<
 			return this.printEvent(content);
 		}
 
-		return content.content;
+		return this._colorize(content.content, content.level);
 	}
 }

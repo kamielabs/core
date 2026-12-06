@@ -248,7 +248,7 @@ export class ParserManager<
 	 * @param nextPhase - Next phase ("module" or "args")
 	 *
 	 */
-	public async resolveGlobals(flagIndex: FlagIndex, nextPhase: 'module' | 'args' = 'module') {
+	public async resolveGlobals(flagIndex: FlagIndex) {
 
 		const neededPhase = 'globalFlags';
 
@@ -258,12 +258,19 @@ export class ParserManager<
 			});
 		}
 
+		const moduleIndex = this._ctx.modules.getDict().moduleIndex;
+
 		const parsed = await this._ctx.helpers.parser.parseFlagsPhase(
 			this._ctx,
 			this.tokens,
 			this.cursor,
 			flagIndex,
-			'optionName'
+			'optionName',
+			(entry) => this._ctx.helpers.modules.isGlobalModule(
+				moduleIndex,
+				entry.groupName,
+				entry.optionName
+			)
 		);
 
 		this.cursor = parsed.cursor;
@@ -286,37 +293,36 @@ export class ParserManager<
 
 		this.getDraft().context.globals = grouped;
 
-
-		// Hardcoded help and version detection
-		const hasHelp = parsed.values["help"] === true;
-		const hasVersion = parsed.values["version"] === true;
-
-		if (hasHelp || hasVersion) {
-			this.phase = "module";
-		} else {
-			this.phase = nextPhase;
-		}
+		this.phase = "module";
 
 		this._setResolved(this._ctx.helpers.core.deepClone(this.getDraft()));
 	}
 
+
 	/**
-	 * Finalize parsing directly to args phase.
+	 * Skip module and action parsing and collect
+	 * the remaining tokens as positional arguments.
 	 *
-	 * Used when parsing must skip module/action resolution.
-	 *
+	 * Used by single-action runtimes.
 	 */
 	public finalizeArgsPhase() {
-		const neededPhase = 'args';
+
+		const neededPhase = 'module';
 
 		if (this.phase !== neededPhase) {
 			this._ctx.events.throw('parserInvalidPhase', {
-				values: { neededPhase, currentPhase: this.phase, method: 'finalizeArgsPhase' }
+				values: {
+					neededPhase,
+					currentPhase: this.phase,
+					method: 'finalizeArgsPhase'
+				}
 			});
 		}
+
+		this.phase = "args";
+
 		this._finalizeArgs();
-		return;
-	};
+	}
 
 	// -----------------------------------------------------
 	// MODULE / ACTION / ARGS

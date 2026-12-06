@@ -50,6 +50,7 @@ import {
 	CoreModulesShape,
 	RuntimeAppShape,
 	CoreTextsShape,
+	CustomGlobalsWithModuleActions,
 } from "@types";
 
 /**
@@ -140,11 +141,12 @@ export class CLI<
 			console: {
 				level: 'info',
 				scope: 'app',
-				showScope: false,
-				showOrigin: false,
-				showLevel: false,
-				showTS: false,
-				showPhase: false,
+				colors: true,
+				showEventScope: false,
+				showEventOrigin: false,
+				showEventLevel: false,
+				showEventTS: false,
+				showEventPhase: false,
 			},
 			engine: 'fed',
 		},
@@ -272,11 +274,12 @@ export class CLI<
 				this._ctx.settings.console ??= {};
 				if (settings.console.level !== undefined) this._ctx.settings.console.level = settings.console.level;
 				if (settings.console.scope !== undefined) this._ctx.settings.console.scope = settings.console.scope;
-				if (settings.console.showScope !== undefined) this._ctx.settings.console.showScope = settings.console.showScope;
-				if (settings.console.showOrigin !== undefined) this._ctx.settings.console.showOrigin = settings.console.showOrigin;
-				if (settings.console.showLevel !== undefined) this._ctx.settings.console.showLevel = settings.console.showLevel;
-				if (settings.console.showTS !== undefined) this._ctx.settings.console.showTS = settings.console.showTS;
-				if (settings.console.showPhase !== undefined) this._ctx.settings.console.showPhase = settings.console.showPhase;
+				if (settings.console.colors !== undefined) this._ctx.settings.console.colors = settings.console.colors;
+				if (settings.console.showEventScope !== undefined) this._ctx.settings.console.showEventScope = settings.console.showEventScope;
+				if (settings.console.showEventOrigin !== undefined) this._ctx.settings.console.showEventOrigin = settings.console.showEventOrigin;
+				if (settings.console.showEventLevel !== undefined) this._ctx.settings.console.showEventLevel = settings.console.showEventLevel;
+				if (settings.console.showEventTS !== undefined) this._ctx.settings.console.showEventTS = settings.console.showEventTS;
+				if (settings.console.showEventPhase !== undefined) this._ctx.settings.console.showEventPhase = settings.console.showEventPhase;
 			}
 		}
 	}
@@ -385,18 +388,27 @@ export class CLI<
 		TApp extends RuntimeAppShape
 	>(
 		options?: CLIOptions<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>,
-	): CLI<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp> {
+	): CLI<TEvents, TChannels, TStages, CustomGlobalsWithModuleActions<TGlobals, TModules>, TModules, TTexts, TApp> {
 
 		try {
+			type EffectiveGlobals = CustomGlobalsWithModuleActions<TGlobals, TModules>;
 
-			const instance = new CLI({
+			const instance = new CLI<
+				TEvents,
+				TChannels,
+				TStages,
+				EffectiveGlobals,
+				TModules,
+				TTexts,
+				TApp
+			>({
 				meta: options?.meta,
 				settings: options?.settings,
 				texts: buildTexts(options?.texts),
 				events: buildEvents(options?.events),
 				channels: buildChannels(options?.channels),
 				stages: buildStages(options?.stages),
-				globals: buildGlobals(options?.globals),
+				globals: buildGlobals(options?.globals, options?.modules),
 				modules: buildModules(options?.modules),
 				app: options?.app || {} as TApp
 			});

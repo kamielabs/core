@@ -37,10 +37,12 @@ import {
 	ActionFlagIndexEntry,
 	RuntimeAppShape,
 	CoreChannelsShape,
-	CoreTextsShape
+	CoreTextsShape,
+	DefaultGlobalAction,
+	ModuleIndex
 } from "@types";
 
-import { BUILTIN_MODULES, FinalModules } from "@data";
+import { FinalModules } from "@data";
 
 import { helpAction, versionAction } from "@data/modules";
 
@@ -353,14 +355,28 @@ export class ModulesManager<
 	 *
 	 */
 	private async _resolveIndexes() {
+
 		const modules = this._getModuleEntries();
+		const hasDefaultModule = modules.some(
+			([name]) => name === "__defaultModule__"
+		);
 
-		const customModules = modules.filter(([name]) => !(name in BUILTIN_MODULES));
+		if (hasDefaultModule) {
 
-		const hasDefaultModule = customModules.some(([name]) => name === "__defaultModule__");
+			for (const [moduleName, module] of modules) {
 
-		if (hasDefaultModule && customModules.length > 1) {
-			this._ctx.events.throw('modulesConflictModule');
+				if (moduleName === "__defaultModule__") continue;
+
+				if (module.defaultAction?.__defaultAction__?.global) {
+					continue;
+				}
+
+				this._ctx.events.throw('modulesConflictModule', {
+					details: [
+						`module: ${moduleName}`
+					]
+				});
+			}
 		}
 
 		for (const [moduleName, module] of modules) {
@@ -389,7 +405,7 @@ export class ModulesManager<
 	 */
 	private _getActionEntries(
 		module: ModuleInfos
-	): Array<[string, ModuleAction | DefaultAction | SingleAction]> {
+	): Array<[string, ModuleAction | DefaultAction | DefaultGlobalAction | SingleAction]> {
 
 		if ("actions" in module && module.actions) {
 			return Object.entries(module.actions);
@@ -631,20 +647,38 @@ export class ModulesManager<
 	// -----------------------------------------------------
 
 	/**
-	 * Resolve builtin override from globals.
+	 * Resolve a module selected through its global option.
 	 *
-	 * Supports:
-	 * - help
-	 * - version
-	 *
-	 * These overrides short-circuit normal module/action resolution.
+	 * Only explicitly declared module entry points
+	 * are considered.
 	 */
-	private _resolveBuiltinOverride(globals: RuntimeGlobalsFacts) {
-		if (globals.core?.help) return "help";
-		if (globals.core?.version) return "version";
+	private _resolveGlobalModule(
+		globals: RuntimeGlobalsFacts,
+		moduleIndex: ModuleIndex
+	): string | null {
+
+		for (const groupName of ["core", "actions"]) {
+
+			const group = globals[groupName];
+
+			if (!group) continue;
+
+			for (const [optionName, value] of Object.entries(group)) {
+
+				if (value !== true) continue;
+
+				if (this._ctx.helpers.modules.isGlobalModule(
+					moduleIndex,
+					groupName,
+					optionName
+				)) {
+					return optionName;
+				}
+			}
+		}
+
 		return null;
 	}
-
 	/**
 	 * Detect single-module runtime mode.
 	 *
@@ -711,18 +745,29 @@ export class ModulesManager<
 		const moduleFlags = this._dict.flagIndex.module;
 		const actionFlags = this._dict.flagIndex.action;
 
+		const globalModule = this._resolveGlobalModule(
+			this._ctx.globals.getResolved(),
+			dict.moduleIndex
+		);
 
-		const overrideAction = this._resolveBuiltinOverride(this._ctx.globals.getResolved()!);
 
-		if (overrideAction) {
+		if (globalModule) {
+			const defaultActionFlags = actionFlags[globalModule]?.__defaultAction__;
+
+			const selectedActionFlags = defaultActionFlags
+				? { [globalModule]: { __defaultAction__: defaultActionFlags } }
+				: {};
+
 			await parser.resolveModule(
 				dict.moduleIndex,
 				dict.actionIndex,
-				this._ctx.helpers.modules.buildParserFlagIndexFromModule(dict.modules, moduleFlags),
-				this._ctx.helpers.modules.buildParserFlagIndexFromAction(dict.modules, actionFlags),
-				overrideAction
+				undefined,
+				this._ctx.helpers.modules.buildParserFlagIndexFromAction(
+					dict.modules,
+					selectedActionFlags
+				),
+				globalModule
 			);
-
 
 			const parsed = parser.getContext();
 
@@ -732,7 +777,7 @@ export class ModulesManager<
 				actionName: parsed.action!,
 				actionOptions: parsed.actionOptions ?? {},
 				args: parsed.args ?? []
-			}
+			};
 		}
 
 		if (this._isSingleModuleRuntime()) {

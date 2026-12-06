@@ -239,8 +239,14 @@ export class I18nManager<
 
 				addDescription(path, option.description);
 
-				for (const flag of option.cli ?? []) {
-					addDescription(`${path}.cli.${flag.long}`, flag.description);
+				if (Array.isArray(option.cli)) {
+					for (const flag of option.cli ?? []) {
+						addDescription(`${path}.cli.${flag.long}`, flag.description);
+					}
+				} else if (option.cli) {
+					const cliPath = `${path}.cli.${option.cli.long}`
+					const desc = option.cli.description;
+					addDescription(cliPath, desc);
 				}
 			}
 		}

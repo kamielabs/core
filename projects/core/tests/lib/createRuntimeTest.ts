@@ -1,7 +1,15 @@
 import { describe, it, expect } from "vitest";
 
 import type { RuntimeTestSuite } from "./types";
-import { CoreChannelsShape, CoreEventsShape, CoreGlobalsShape, CoreModulesShape, CoreStagesShape, CoreTextsShape, RuntimeAppShape } from "@types";
+import {
+	CoreChannelsShape,
+	CoreEventsShape,
+	CoreGlobalsShape,
+	CoreModulesShape,
+	CoreStagesShape,
+	CoreTextsShape,
+	RuntimeAppShape
+} from "@types";
 
 import {
 	captureOutput,

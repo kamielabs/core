@@ -21,12 +21,23 @@ export function renderAllGlobalsHelp(snapshot: Snapshot, helpCli: string, descri
 
 			groupOutput += `\n    env: ${option.env}`;
 
-			if (option.cli && option.cli.length > 0) {
+			const flags = option.cli
+				? Array.isArray(option.cli)
+					? option.cli
+					: [option.cli]
+				: [];
+
+			if (flags.length > 0) {
 
 				groupOutput += `\n    flags:`;
 
-				for (const flag of option.cli) {
-					const description = describe(`globals.${groupName}.${optionName}.cli.${flag.long}`, flag);
+				for (const flag of flags) {
+
+					const description = describe(
+						`globals.${groupName}.${optionName}.cli.${flag.long}`,
+						flag
+					);
+
 					groupOutput += `\n${renderFlagInline(flag, 6, description)}`;
 				}
 			}
