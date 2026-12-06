@@ -111,7 +111,7 @@ export class ParserManager<
 		ignored: [],
 	};
 
-	private _resolved?: ParsedCliContextResult;
+	private _resolved?: RuntimeParserFacts;
 
 	/**
 	 * Raw CLI tokens extracted from process arguments.
