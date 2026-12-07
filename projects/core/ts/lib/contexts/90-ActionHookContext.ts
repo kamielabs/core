@@ -6,20 +6,21 @@
 // - All Core runtime facts are finalized and immutable.
 // - Application-owned runtime state remains mutable.
 // - Output listener changes affect subsequent execution hooks.
-import {
+import type {
 	CoreChannelsShape,
 	CoreEventsShape,
 	CoreGlobalsShape,
 	CoreModulesShape,
 	CoreStagesShape,
 	CoreTextsShape,
+	DeepReadonly,
 	ParsedOptionValue,
 	RuntimeAppShape,
 	RuntimeCoreEvent,
 	RuntimeFullFacts
 } from "@types";
 
-import {
+import type {
 	GetFilteredEventsMethod,
 	MessageDebugHookMethod,
 	MessageInfoHookMethod,
@@ -47,7 +48,7 @@ import {
 	I18nDescriptionMethod
 } from "@contexts";
 
-import { ModulesManager } from "@managers";
+import type { ModulesManager } from "@managers";
 
 /**
  * ModulesActionHookMethod
@@ -104,11 +105,17 @@ export type RuntimeFullContext<
 };
 
 /**
- * ToolsActionContext
+ * Complete controlled Core capabilities exposed
+ * during action-level execution.
  *
- * Controlled side-effect API exposed to action hooks.
+ * NOTE:
+ * - Before-action, action and after-action hooks
+ *   share the same developer tool surface.
  *
- * These tools are the ONLY allowed mutation surface.
+ * WARNING:
+ * - All Core runtime facts are finalized and immutable.
+ * - Application-owned state remains mutable.
+ * - Output listener changes affect subsequent execution.
  */
 export type ToolsActionContext<
 	TEvents extends CoreEventsShape,
@@ -179,27 +186,37 @@ export type ToolsActionContext<
 	};
 };
 
-export type LiveActionContext = {
-	events: RuntimeCoreEvent<string>[]
-}
+/**
+ * Immutable event history captured before action execution.
+ *
+ * NOTE:
+ * - Shared by before-action, action and after-action hooks.
+ * - Event data is cloned and frozen by EventsManager.
+ *
+ * WARNING:
+ * - This is a captured event history, not a continuously
+ *   updated view of the internal event registry.
+ * - Neither the event collection nor its contents
+ *   may be mutated.
+ */
+export type LiveActionContext = DeepReadonly<{
+	events: RuntimeCoreEvent<string>[];
+}>;
 
 /**
- * ActionHook
+ * Developer hook responsible for the selected action execution.
  *
- * Definition of an action hook function.
+ * Supports synchronous and asynchronous execution.
  *
- * This is the final execution layer of the CLI.
+ * NOTE:
+ * - All Core runtime resolution phases are complete.
+ * - Shares common execution capabilities with before-action
+ *   and after-action hooks.
+ * - Provides specifically typed action options and arguments.
  *
- * Characteristics:
- * - Fully resolved context (no optional fields)
- * - Full runtime access (read-only)
- * - Controlled side-effects via tools
- *
- * Context contains:
- * - options: resolved action options
- * - tools: side-effect API
- * - runtime: full runtime facts
- * - snapshot: full system snapshot
+ * WARNING:
+ * - Finalized options, arguments and Core facts are immutable.
+ * - Application-owned runtime state remains mutable.
  */
 export type ActionHook<
 	TEvents extends CoreEventsShape,
@@ -212,30 +229,49 @@ export type ActionHook<
 	TOptions = Record<string, ParsedOptionValue>
 > = (ctx: {
 	/**
-	 * Resolved action options.
+	 * Final resolved action options.
+	 *
+	 * NOTE:
+	 * - References finalized module runtime facts.
+	 *
+	 * WARNING:
+	 * - Action options are immutable at this phase.
 	 */
-	options: TOptions;
+	readonly options: Readonly<TOptions>;
 
-	args: readonly string[];
+	readonly args: readonly string[];
 	/**
 	 * Controlled tools for side-effects.
 	 */
-	tools: ToolsActionContext<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>;
+	readonly tools: ToolsActionContext<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>;
 
 	/**
 	 * Complete immutable Core runtime facts
 	 * and mutable application-owned state.
 	 */
-	runtime: RuntimeFullContext<TApp>;
+	readonly runtime: RuntimeFullContext<TApp>;
 
 	/**
 	 * Full system snapshot.
 	 */
-	snapshot: SnapshotFullContext<TEvents, TChannels, TStages, TGlobals, TModules>;
+	readonly snapshot: SnapshotFullContext<TEvents, TChannels, TStages, TGlobals, TModules>;
 
-	live: LiveActionContext;
+	readonly live: LiveActionContext;
 }) => void | Promise<void>;
 
+/**
+ * Transversal execution hook used before or after
+ * the selected action.
+ *
+ * NOTE:
+ * - Independent of the selected module and action.
+ * - Shares the common action execution context.
+ * - Has access to the complete developer tool surface.
+ *
+ * WARNING:
+ * - Core runtime facts and captured event history are immutable.
+ * - Application-owned runtime state remains mutable.
+ */
 export type RuntimeHook<
 	TEvents extends CoreEventsShape,
 	TChannels extends CoreChannelsShape,
@@ -245,10 +281,10 @@ export type RuntimeHook<
 	TTexts extends CoreTextsShape,
 	TApp extends RuntimeAppShape,
 > = (ctx: {
-	tools: ToolsActionContext<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>;
-	runtime: RuntimeFullContext<TApp>;
-	snapshot: SnapshotFullContext<TEvents, TChannels, TStages, TGlobals, TModules>;
-	live: LiveActionContext;
+	readonly tools: ToolsActionContext<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>;
+	readonly runtime: RuntimeFullContext<TApp>;
+	readonly snapshot: SnapshotFullContext<TEvents, TChannels, TStages, TGlobals, TModules>;
+	readonly live: LiveActionContext;
 }) => void | Promise<void>;
 
 /**

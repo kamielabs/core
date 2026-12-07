@@ -1,13 +1,13 @@
 // NOTE:
 // - Module hooks execute before module runtime facts are finalized.
 // - The complete developer tool surface is available.
+// - All hook payload properties are guaranteed to be provided.
 
 // WARNING:
 // - Finalized Core runtime facts must not be mutated.
 // - Only the active module draft and application state remain mutable.
-// - Hook payload properties are currently declared as optional.
 // - Output listener changes persist beyond the module hook.
-import {
+import type {
 	CoreChannelsShape,
 	CoreEventsShape,
 	CoreGlobalsShape,
@@ -21,7 +21,7 @@ import {
 	RuntimeModuleDraft,
 	RuntimeStageFacts
 } from "@types";
-import {
+import type {
 	GetFilteredEventsMethod,
 	MessageDebugHookMethod,
 	MessageInfoHookMethod,
@@ -48,7 +48,7 @@ import {
 	I18nTextMethod,
 	I18nDescriptionMethod,
 } from "@contexts";
-import { ModulesManager } from "@managers";
+import type { ModulesManager } from "@managers";
 
 /**
  * ModulesHookMethod
@@ -69,11 +69,17 @@ export type ModulesHookMethod<
 	ModulesManager<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>["registerCustomModuleHook"];
 
 /**
- * ToolsModuleContext
+ * Controlled Core capabilities exposed during
+ * module hook execution.
  *
- * Controlled side-effect API exposed to module hooks.
+ * NOTE:
+ * - The complete developer tool surface is available.
+ * - Internationalization is fully resolved.
  *
- * These tools are the ONLY allowed mutation surface.
+ * WARNING:
+ * - Tools do not grant direct mutation access
+ *   to finalized Core runtime facts.
+ * - Output listener changes persist beyond the current hook.
  */
 export type ToolsModuleContext<
 	TEvents extends CoreEventsShape,
@@ -143,13 +149,19 @@ export type ToolsModuleContext<
 		fatal: ConsoleFatalMethod<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>;
 	};
 };
+
 /**
  * Runtime view available during module hook execution.
  *
- * Bootstrap, stage and globals facts are immutable.
- * Module and application state remain mutable.
+ * NOTE:
+ * - Bootstrap, stage and globals contain finalized immutable facts.
+ * - Module contains the active mutable resolution draft.
+ * - App contains mutable application-owned state.
  *
- * Runtime references cannot be replaced.
+ * WARNING:
+ * - Runtime view references cannot be replaced.
+ * - The module draft is not a finalized runtime snapshot.
+ * - Application-owned state must remain mutable.
  */
 export type RuntimeModuleContext<
 	TApp extends RuntimeAppShape
@@ -162,21 +174,19 @@ export type RuntimeModuleContext<
 };
 
 /**
- * ModuleHook
+ * Developer hook executed during module resolution,
+ * before module and action runtime facts are finalized.
  *
- * Definition of a module hook function.
+ * Supports synchronous and asynchronous execution.
  *
- * Characteristics:
- * - Context properties are currently typed as optional on the public surface
- * - Can be sync or async
- * - Must not mutate runtime directly
- * - Must use provided tools for side-effects
+ * NOTE:
+ * - All hook context properties are provided.
+ * - The active module draft remains mutable.
+ * - Application-owned runtime state remains mutable.
  *
- * Context contains:
- * - options: resolved module options
- * - tools: side-effect API
- * - runtime: read-only runtime facts
- * - snapshot: full system snapshot
+ * WARNING:
+ * - Finalized Core runtime facts must not be mutated.
+ * - Module draft mutations affect subsequent finalization.
  */
 export type ModuleHook<
 	TEvents extends CoreEventsShape,
@@ -190,6 +200,13 @@ export type ModuleHook<
 > = (ctx: {
 	/**
 	 * Resolved module options.
+	 *
+	 * NOTE:
+	 * - References the active module draft options.
+	 * - Mutations affect subsequent module finalization.
+	 *
+	 * WARNING:
+	 * - This is not an independent copy of the options.
 	 */
 	options: TOptions;
 
@@ -205,7 +222,8 @@ export type ModuleHook<
 	runtime: RuntimeModuleContext<TApp>;
 
 	/**
-	 * Full system snapshot.
+	 * Fully detached and deeply immutable snapshot
+	 * of Core declarations and effective configuration.
 	 */
 	snapshot: SnapshotFullContext<TEvents, TChannels, TStages, TGlobals, TModules>;
 }) => void | Promise<void>;

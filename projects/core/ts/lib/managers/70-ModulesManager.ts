@@ -933,25 +933,25 @@ export class ModulesManager<
 			});
 		}
 
-		const runtimeCtx = {
+		const runtimeCtx = Object.freeze({
 			tools: this._ctx.services.tools.actionContext(this._ctx),
 			runtime: this._ctx.services.runtime.actionContext(this._ctx),
 			snapshot: this._ctx.services.snapshot.snapshotContext(this._ctx),
-			live: {
+			live: Object.freeze({
 				events: this._ctx.events.getLive().list
-			}
-		};
+			})
+		});
 
 		if (this._beforeActionHook) {
 			await this._beforeActionHook(runtimeCtx);
 		}
 
 		// Execute Action Hook
-		await hook({
+		await hook(Object.freeze({
 			options: resolved.actionOptions,
 			args: resolved.args,
 			...runtimeCtx
-		});
+		}));
 
 		if (this._afterActionHook) {
 			await this._afterActionHook(runtimeCtx);
