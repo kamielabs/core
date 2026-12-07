@@ -191,21 +191,21 @@ export type ModuleHook<
 	/**
 	 * Resolved module options.
 	 */
-	options?: TOptions;
+	options: TOptions;
 
 	/**
 	 * Controlled tools for side-effects.
 	 */
-	tools?: ToolsModuleContext<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>;
+	tools: ToolsModuleContext<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>;
 
 	/**
 	 * Runtime view containing finalized Core facts,
 	 * the mutable module draft and application state.
 	 */
-	runtime?: RuntimeModuleContext<TApp>;
+	runtime: RuntimeModuleContext<TApp>;
 
 	/**
 	 * Full system snapshot.
 	 */
-	snapshot?: SnapshotFullContext<TEvents, TChannels, TStages, TGlobals, TModules>;
+	snapshot: SnapshotFullContext<TEvents, TChannels, TStages, TGlobals, TModules>;
 }) => void | Promise<void>;
