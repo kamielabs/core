@@ -6,10 +6,10 @@
 // - Finalized Core runtime facts must not be mutated.
 // - Only the active globals draft and application state remain mutable.
 // - Output listener changes persist beyond the globals hook.
-import {
+import type {
 	GlobalsManager
 } from "@managers";
-import {
+import type {
 	CoreChannelsShape,
 	CoreEventsShape,
 	CoreGlobalsShape,
@@ -22,7 +22,7 @@ import {
 	RuntimeGlobalsDraft,
 	RuntimeStageFacts
 } from "@types";
-import {
+import type {
 	SnapshotFullContext,
 	SetOutputListenerMethod,
 	SignalTraceHookMethod,
@@ -70,10 +70,15 @@ export type GlobalsHookMethod<
 /**
  * Runtime view available during globals hook execution.
  *
- * Bootstrap and stage facts are immutable.
- * Globals and application state remain mutable.
+ * NOTE:
+ * - Bootstrap and stage contain finalized immutable facts.
+ * - Globals contains the active mutable resolution draft.
+ * - App contains mutable application-owned state.
  *
- * Runtime references cannot be replaced.
+ * WARNING:
+ * - Runtime view references cannot be replaced.
+ * - The globals draft is not a finalized runtime snapshot.
+ * - Application-owned state must remain mutable.
  */
 export type RuntimeGlobalsContext<
 	TApp extends RuntimeAppShape
@@ -85,11 +90,16 @@ export type RuntimeGlobalsContext<
 };
 
 /**
- * ToolsGlobalsContext
+ * Controlled Core capabilities exposed during
+ * globals hook execution.
  *
- * Controlled side-effect API exposed to globals hooks.
+ * NOTE:
+ * - The complete developer tool surface is available.
+ * - Internationalization is fully resolved.
  *
- * These tools are the ONLY allowed mutation surface.
+ * WARNING:
+ * - Tools do not grant direct mutation access to finalized Core runtime facts.
+ * - Output listener changes persist beyond the current hook.
  */
 export type ToolsGlobalsContext<
 	TEvents extends CoreEventsShape,
@@ -183,6 +193,13 @@ export type GlobalsHookContext<
 > = {
 	/**
 	 * Resolved global options.
+	 *
+	 * NOTE:
+	 * - References the active globals resolution draft.
+	 * - Mutations affect subsequent globals finalization.
+	 *
+	 * WARNING:
+	 * - This is not an independent copy of the options.
 	 */
 	options: TGlobalOptions;
 
@@ -198,7 +215,8 @@ export type GlobalsHookContext<
 	tools: ToolsGlobalsContext<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>;
 
 	/**
-	 * Full system snapshot.
+	 * Fully detached and deeply immutable snapshot
+	 * of Core declarations and effective configuration.
 	 */
 	snapshot: SnapshotFullContext<TEvents, TChannels, TStages, TGlobals, TModules>;
 };

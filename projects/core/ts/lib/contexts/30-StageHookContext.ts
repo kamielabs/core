@@ -5,7 +5,7 @@
 // WARNING:
 // - Translation-dependent capabilities must not be exposed at this phase.
 // - Finalized bootstrap facts must not be mutated.
-import {
+import type {
 	CoreChannelsShape,
 	CoreEventsShape,
 	CoreGlobalsShape,
@@ -18,7 +18,7 @@ import {
 	RuntimeStageDraft
 } from "@types";
 
-import {
+import type {
 	GetFilteredEventsMethod,
 	ResolvePathHelperMethod,
 	SignalDebugHookMethod,
@@ -29,17 +29,22 @@ import {
 	SnapshotFullContext
 } from "@contexts";
 
-import { StagesManager } from "@managers";
+import type { StagesManager } from "@managers";
 
-// NOTE:
-// - Tool availability is determined by runtime lifecycle compatibility.
-// - Phase-specific tool contexts remain intentionally independent.
-// - ToolsService delegates capabilities to their owning Core components.
-
-// WARNING:
-// - Do not expose translation-dependent tools before i18n resolution.
-// - Do not introduce business or manager logic into tool bindings.
-// - Tool bindings must preserve the original method contracts.
+/**
+ * Controlled Core capabilities exposed during
+ * stage hook execution.
+ *
+ * Provides signal emission, historical event
+ * retrieval and path resolution.
+ *
+ * NOTE:
+ * - Internationalization is not resolved at this phase.
+ *
+ * WARNING:
+ * - Translation-dependent capabilities must not
+ *   be exposed through this context.
+ */
 export type ToolsStageContext<
 	TEvents extends CoreEventsShape,
 	TChannels extends CoreChannelsShape,
@@ -74,10 +79,15 @@ export type ToolsStageContext<
 /**
  * Runtime view available during stage hook execution.
  *
- * Bootstrap facts are immutable.
- * Stage and application state remain mutable.
+ * NOTE:
+ * - Bootstrap contains finalized immutable Core facts.
+ * - Stage contains the active mutable resolution draft.
+ * - App contains mutable application-owned state.
  *
- * Runtime references cannot be replaced.
+ * WARNING:
+ * - Runtime view references cannot be replaced.
+ * - The stage draft is not a finalized runtime snapshot.
+ * - Application-owned state must remain mutable.
  */
 export type RuntimeStageContext<
 	TApp extends RuntimeAppShape
@@ -108,6 +118,13 @@ export type StageHookContext<
 	 *
 	 * Keys are inferred from declarations.
 	 * Values are runtime-resolved and type-widened.
+	 *
+	 * NOTE:
+	 * - References the active stage draft options.
+	 * - Mutations affect the subsequent stage finalization.
+	 *
+	 * WARNING:
+	 * - This is not an independent copy of the options.
 	 */
 	options: TOptions;
 
@@ -123,7 +140,8 @@ export type StageHookContext<
 	runtime: RuntimeStageContext<TApp>;
 
 	/**
-	 * Full snapshot of Core declaration dictionaries.
+	 * Fully detached and deeply immutable snapshot
+	 * of Core declarations and effective configuration.
 	 */
 	snapshot: SnapshotFullContext<TEvents, TChannels, TStages, TGlobals, TModules>;
 };
