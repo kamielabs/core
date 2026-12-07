@@ -1,90 +1,81 @@
-// NOTE:
-// - This file defines the full immutable snapshot shape exposed by SnapshotService
-// - It is a typed read-only view of the final merged core dictionaries
-// - Used to expose stable runtime data to hooks and internal consumers
+import type { FinalChannels } from "@data";
 
-// WARNING:
-// - This is a typing contract only
-// - Any structural change in final data composition must be reflected here
-
-import { FinalChannels } from "@data";
-import {
+import type {
 	CoreMetaShape,
 	CLISettings,
 	CoreEventsShape,
+	CoreChannelsShape,
+	CoreStagesShape,
 	CoreGlobalsShape,
 	CoreModulesShape,
-	CoreStagesShape,
-	CoreModulesShapeDecl,
-	CoreGlobalsDecl,
-	CoreStagesShapeDecl,
 	CoreEventsShapeDecl,
-	CoreChannelsShape,
+	CoreStagesShapeDecl,
+	CoreGlobalsDecl,
+	CoreModulesShapeDecl,
 	CoreTextsShape,
+	DeepReadonly
 } from "@types";
 
 /**
- * SnapshotFullContext
+ * Complete immutable snapshot of Core declarations
+ * and effective configuration.
  *
- * Full typed snapshot of the core declarative state.
+ * Provides inspection capabilities without exposing
+ * internal managers or mutable runtime state.
  *
- * Purpose:
- * - Expose a stable view of final merged dictionaries
- * - Provide read access to core configuration/state without exposing managers
+ * NOTE:
+ * - Contains declaration dictionaries and their indexes.
+ * - Contains effective CLI settings and metadata.
+ * - Available throughout developer hook execution.
  *
- * Contents:
- * - CLI settings
- * - Final events dictionary
- * - Final stages dictionary
- * - Final translations dictionary
- * - Final globals dictionary
- * - Final modules dictionary
+ * WARNING:
+ * - All snapshot data must be deeply read-only.
+ * - No mutable references to Core internals may be exposed.
+ * - SnapshotService must enforce deep cloning and freezing.
  *
- * @template TEvents - Custom events shape
- * @template TStages - Custom stages shape
- * @template TGlobals - Custom globals shape
- * @template TModules - Custom modules shape
- * @template TTranslations - Custom translations shape
+ * @template TEvents - Event declaration shape.
+ * @template TChannels - Channel declaration shape.
+ * @template TStages - Stage declaration shape.
+ * @template TGlobals - Global option declaration shape.
+ * @template TModules - Module declaration shape.
  */
 export type SnapshotFullContext<
 	TEvents extends CoreEventsShape,
 	TChannels extends CoreChannelsShape,
 	TStages extends CoreStagesShape,
 	TGlobals extends CoreGlobalsShape,
-	TModules extends CoreModulesShape,
-> = {
-	/**
-	 * Final Meta Informations
-	 */
-	meta: CoreMetaShape;
-	/**
-	 * Final CLI settings.
-	 */
-	settings: CLISettings
+	TModules extends CoreModulesShape
+> = DeepReadonly<{
 
-	/**
-	 * Final merged events dictionary.
-	 */
+	/** Core and CLI metadata. */
+	meta: CoreMetaShape;
+
+	/** Effective CLI configuration. */
+	settings: CLISettings;
+
+	/** Final merged event declarations and indexes. */
 	events: CoreEventsShapeDecl<TEvents>;
+
+	/** Final merged channel declarations. */
 	channels: FinalChannels<TChannels>;
 
-	/**
-	 * Final merged stages dictionary.
-	 */
+	/** Final merged stage declarations and indexes. */
 	stages: CoreStagesShapeDecl<TStages>;
 
 	/**
-	 * Final merged translations dictionary.
+	 * Internationalization declaration dictionary.
+	 *
+	 * TODO: Implement snapshot population in a future release.
+	 *
+	 * NOTE:
+	 * - Currently exposed as an empty dictionary.
 	 */
 	i18n: CoreTextsShape;
 
-	/**
-	 * Final merged globals dictionary.
-	 */
+	/** Final merged global declarations and indexes. */
 	globals: CoreGlobalsDecl<TGlobals>;
 
-	/**
-	 * Final merged modules dictionary.
-	 */
+	/** Final merged module declarations and indexes. */
 	modules: CoreModulesShapeDecl<TModules>;
-}
+
+}>;

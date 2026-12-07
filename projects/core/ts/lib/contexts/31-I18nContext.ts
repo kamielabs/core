@@ -16,7 +16,8 @@ import type {
 	CoreGlobalsShape,
 	CoreModulesShape,
 	CoreTextsShape,
-	RuntimeAppShape
+	RuntimeAppShape,
+	CLISettings
 } from "@types";
 
 /**
@@ -50,6 +51,16 @@ export type I18nManagerContext<
 	TTexts extends CoreTextsShape,
 	TApp extends RuntimeAppShape
 > = {
+
+	/**
+	 * Core configuration settings.
+	 *
+	 * NOTE:
+	 * - Intentionally retained for future internationalization
+	 *   configuration and warning controls.
+	 * - skipI18nWarnings is currently reserved and inactive.
+	 */
+	settings: CLISettings;
 
 	/** Internationalization resolution diagnostics. */
 	events: EventsManager<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>;

@@ -1,4 +1,25 @@
 // -----------------------------------------------------
+// IMMUTABLE DATA CONTRACTS
+// -----------------------------------------------------
+
+/**
+ * Recursively projects a data structure as read-only.
+ *
+ * Preserves primitive values, optional properties,
+ * declaration keys, arrays and tuple structures.
+ *
+ * NOTE:
+ * - Intended for plain Core data structures.
+ *
+ * WARNING:
+ * - This is a compile-time protection only.
+ * - Runtime immutability must be enforced separately.
+ */
+export type DeepReadonly<T> =
+	T extends object
+	? { readonly [K in keyof T]: DeepReadonly<T[K]> }
+	: T;
+// -----------------------------------------------------
 // CORE ERROR CONTRACTS
 // -----------------------------------------------------
 

@@ -3,7 +3,7 @@ export function renderFlag(
 		long: string;
 		short?: string;
 		description?: string;
-		aliases?: string[];
+		aliases?: readonly string[];
 		valueHint?: string;
 	}
 ): string {

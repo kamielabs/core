@@ -1,6 +1,9 @@
-import { ActionInfos } from "@types";
+import {
+	ActionInfos,
+	DeepReadonly
+} from "@types";
 
-export function renderFullAction(name: string, action: ActionInfos, description: string | undefined, padding = 2): string {
+export function renderFullAction(name: string, action: DeepReadonly<ActionInfos>, description: string | undefined, padding = 2): string {
 	const indent = " ".repeat(padding);
 	const indentCat = " ".repeat(padding * 2);
 	const indentFlag = " ".repeat(padding * 3);

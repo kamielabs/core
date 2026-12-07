@@ -2,7 +2,7 @@ export function renderFlagInline(
 	flag: {
 		long: string;
 		short?: string;
-		aliases?: string[];
+		aliases?: readonly string[];
 		valueHint?: string;
 	},
 	padding: number,
