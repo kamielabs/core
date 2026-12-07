@@ -44,7 +44,7 @@ export const RuntimeStateToLabel = {
 >;
 
 export type RuntimeStateTransitions = {
-	readonly [state in RuntimeState]: RuntimeState[];
+	readonly [state in RuntimeState]: readonly RuntimeState[];
 }
 
 // -----------------------------------------------------

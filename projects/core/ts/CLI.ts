@@ -168,7 +168,7 @@ export class CLI<
 			},
 			engine: 'fed',
 		},
-		helpers: { core: {} },
+		helpers: {},
 		services: { snapshot: {}, tools: {}, runtime: {} },
 		api: { console: {}, devapi: {} }
 	} as Context<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>;
