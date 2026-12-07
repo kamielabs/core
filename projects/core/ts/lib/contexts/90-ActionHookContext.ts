@@ -110,23 +110,6 @@ export type RuntimeFullContext<
  *
  * These tools are the ONLY allowed mutation surface.
  */
-// export type ToolsActionContext<
-// 	TEvents extends CoreEventsShape,
-// 	TStages extends CoreStagesShape,
-// 	TGlobals extends CoreGlobalsShape,
-// 	TModules extends CoreModulesShape,
-// 	TTranslations extends CoreTranslationsShape
-// > = {
-// 	/**
-// 	 * Emit a signal event.
-// 	 */
-// 	signal: EmitSignalHookMethod<TEvents, TStages, TGlobals, TModules, TTranslations>;
-//
-// 	/**
-// 	 * Emit a user-facing message.
-// 	 */
-// 	message: EmitMessageHookMethod<TEvents, TStages, TGlobals, TModules, TTranslations>;
-// }
 export type ToolsActionContext<
 	TEvents extends CoreEventsShape,
 	TChannels extends CoreChannelsShape,

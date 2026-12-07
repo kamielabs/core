@@ -1,12 +1,10 @@
 // NOTE:
-// - Tool availability is determined by runtime lifecycle compatibility.
-// - Phase-specific tool contexts remain intentionally independent.
-// - ToolsService delegates capabilities to their owning Core components.
+// - Stage hooks execute before internationalization resolution.
+// - The stage draft and application state remain mutable.
 
 // WARNING:
-// - Do not expose translation-dependent tools before i18n resolution.
-// - Do not introduce business or manager logic into tool bindings.
-// - Tool bindings must preserve the original method contracts.
+// - Translation-dependent capabilities must not be exposed at this phase.
+// - Finalized bootstrap facts must not be mutated.
 import {
 	CoreChannelsShape,
 	CoreEventsShape,
@@ -33,11 +31,15 @@ import {
 
 import { StagesManager } from "@managers";
 
-/**
- * Controlled Core capabilities exposed during stage hook execution.
- *
- * Provides event emission, event queries and path resolution.
- */
+// NOTE:
+// - Tool availability is determined by runtime lifecycle compatibility.
+// - Phase-specific tool contexts remain intentionally independent.
+// - ToolsService delegates capabilities to their owning Core components.
+
+// WARNING:
+// - Do not expose translation-dependent tools before i18n resolution.
+// - Do not introduce business or manager logic into tool bindings.
+// - Tool bindings must preserve the original method contracts.
 export type ToolsStageContext<
 	TEvents extends CoreEventsShape,
 	TChannels extends CoreChannelsShape,
