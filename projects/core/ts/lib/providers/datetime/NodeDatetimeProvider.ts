@@ -1,7 +1,5 @@
 import { DatetimeProvider } from "./DatetimeProvider";
 
-// FIX: Date showed in UTC, we should use system timezone ( and we have all env vars i bootstrap )
-
 /**
  * NodeDatetimeProvider
  *
@@ -54,8 +52,15 @@ export class NodeDatetimeProvider implements DatetimeProvider {
 	 * @param timestamp - Time in milliseconds
 	 * @returns string - Formatted time (HH:mm:ss.sss)
 	 */
-	format(timestamp: number): string {
+	public format(timestamp: number): string {
 		const d = new Date(timestamp);
-		return d.toISOString().split("T")[1]!.replace("Z", "");
+		if (Number.isNaN(d.getTime())) return "";
+
+		const hours = String(d.getHours()).padStart(2, "0");
+		const minutes = String(d.getMinutes()).padStart(2, "0");
+		const seconds = String(d.getSeconds()).padStart(2, "0");
+		const milliseconds = String(d.getMilliseconds()).padStart(3, "0");
+
+		return `${hours}:${minutes}:${seconds}.${milliseconds}`;
 	}
 }

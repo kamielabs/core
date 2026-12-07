@@ -3,6 +3,13 @@ import { FsProvider } from "@providers/fs";
 import { DatetimeProvider } from "@providers/datetime";
 import { ProcessProvider } from "./process";
 
+// NOTE:
+// - Node.js is the supported Core runtime.
+// - Providers isolate selected technical operations
+//   where an abstraction provides concrete value.
+// - Direct use of native Node.js APIs remains valid.
+// - Complete abstraction of the Node.js runtime
+//   is not an architectural requirement.
 /**
  * CoreProviders
  *
