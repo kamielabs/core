@@ -10,7 +10,6 @@ import type {
 } from "@managers";
 
 import type {
-	CLISettings,
 	CoreEventsShape,
 	CoreChannelsShape,
 	CoreStagesShape,
@@ -20,15 +19,27 @@ import type {
 	RuntimeAppShape
 } from "@types";
 
-// -----------------------------------------------------
-// I18N MANAGER CONTEXT
-// -----------------------------------------------------
-
 /**
  * Internal dependency context required by I18nManager.
  *
- * Provides access to Core configuration, event capabilities,
- * helper components and finalized stage facts.
+ * Provides access to event capabilities, shared helper
+ * components and finalized stage facts.
+ *
+ * NOTE:
+ * - Internationalization resolution depends on finalized stage facts.
+ * - Translation catalogs are resolved once per execution.
+ *
+ * WARNING:
+ * - Resolution diagnostics must not depend on unresolved translations.
+ * - The active language and resolved catalogs must remain immutable.
+ *
+ * @template TEvents - Event declaration shape.
+ * @template TChannels - Channel declaration shape.
+ * @template TStages - Stage declaration shape.
+ * @template TGlobals - Global option declaration shape.
+ * @template TModules - Module declaration shape.
+ * @template TTexts - Standalone text declaration shape.
+ * @template TApp - Application-owned runtime state shape.
  */
 export type I18nManagerContext<
 	TEvents extends CoreEventsShape,
@@ -39,16 +50,22 @@ export type I18nManagerContext<
 	TTexts extends CoreTextsShape,
 	TApp extends RuntimeAppShape
 > = {
-	settings: CLISettings;
 
+	/** Internationalization resolution diagnostics. */
 	events: EventsManager<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>;
 
 	helpers: {
+
+		/** File loading, cloning and freezing utilities. */
 		core: CoreHelpers;
+
+		/** Catalog validation and placeholder injection utilities. */
 		i18n: I18nHelpers;
 	};
 
 	stages: {
+
+		/** Retrieves finalized stage runtime facts. */
 		getResolved: StagesManager<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>["getResolved"];
 	};
 };
