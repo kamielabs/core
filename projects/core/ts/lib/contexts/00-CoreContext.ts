@@ -5,69 +5,75 @@
 
 // NOTE:
 // - Context is intentionally CYCLIC (all components can access each other)
-// - Lifecycle safety is ensured via "ready" flags, not by restricting access
 // - Consumers MUST respect initialization phases before using components
 
-// TODO: V0.1 — Ensure CORE_STATES alignment with "ready" lifecycle flags
-// TODO: ARCHITECTURE (future)
-// Evaluate stricter typing or segmented contexts per lifecycle phase if needed
-
-import {
+import type {
 	CoreEventsShape,
+	CoreChannelsShape,
 	CoreStagesShape,
 	CoreGlobalsShape,
 	CoreModulesShape,
-	CLISettings,
+	CoreTextsShape,
 	RuntimeAppShape,
-	CoreChannelsShape,
-	CoreTextsShape
+	CLISettings
 } from "@types";
-import {
+
+import type {
+	ChannelsManager,
 	EventsManager,
-	BootstrapManager,
 	MetaManager,
+	BootstrapManager,
 	StagesManager,
 	I18nManager,
-	GlobalsManager,
 	ParserManager,
+	GlobalsManager,
 	ModulesManager,
 	RuntimeManager,
-	ChannelsManager,
-	EnginesManager,
-	// PluginManager
+	EnginesManager
 } from "@managers";
-import { CoreProviders } from "@providers";
-import {
+
+import type { CoreProviders } from "@providers";
+
+import type {
 	CoreAPIsContext,
 	CoreServicesContext,
 	HelpersContext
 } from "@contexts";
 
 /**
- * Context
+ * Central internal context of a Core instance.
  *
- * Central runtime container for the entire core system.
+ * Provides access to configuration, providers, helpers,
+ * managers, services and internal APIs.
  *
- * Responsibilities:
- * - Provide access to ALL core components (managers, services, engine)
- * - Maintain shared runtime state
- * - Enable cross-component communication
+ * The context is progressively assembled by CLI during
+ * synchronous construction and shared by Core components.
  *
- * Design:
- * - Fully cyclic access model (no restriction between components)
- * - Lifecycle controlled via "ready" flags
- * - Strongly typed through generics
+ * Its dependency model is intentionally cyclic.
  *
- * Invariants:
- * - Context is shared across all core components
- * - No component should exist outside of this context
- * - Access does NOT imply readiness (must check lifecycle)
+ * Lifecycle:
+ * - Synchronous component construction.
+ * - Asynchronous component initialization.
+ * - Progressive runtime resolution.
+ * - Application action execution.
  *
- * @template TEvents - Events definition shape
- * @template TStages - Stages definition shape
- * @template TGlobals - Globals definition shape
- * @template TModules - Modules definition shape
- * @template TTranslations - Translations definition shape
+ * Component availability does not imply initialization
+ * or runtime resolution readiness.
+ *
+ * Consumers must respect the lifecycle and availability
+ * requirements of the components they access.
+ *
+ * This context represents the internal component graph,
+ * not the immutable Core runtime facts or the runtime
+ * views exposed to developer hooks.
+ *
+ * @template TEvents - Event declaration shape.
+ * @template TChannels - Channel declaration shape.
+ * @template TStages - Stage declaration shape.
+ * @template TGlobals - Global option declaration shape.
+ * @template TModules - Module declaration shape.
+ * @template TTexts - Standalone text declaration shape.
+ * @template TApp - Application-owned runtime state shape.
  */
 export type Context<
 	TEvents extends CoreEventsShape,
@@ -79,86 +85,97 @@ export type Context<
 	TApp extends RuntimeAppShape
 > = {
 
-	/**
-	 * CLI configuration settings.
-	 */
+	// -----------------------------------------------------
+	// CONFIGURATION AND FOUNDATIONS
+	// -----------------------------------------------------
+
+	/** Effective CLI configuration settings. */
 	settings: CLISettings;
 
-	/**
-	 * External/system providers (env, platform, etc.).
-	 */
+	/** Low-level system and utility providers. */
 	providers: CoreProviders;
 
-	/**
-	 * Lifecycle readiness flags.
-	 */
-
-	/**
-	 * Helpers exposed to the core and hooks.
-	 */
+	/** Internal Core helper components. */
 	helpers: HelpersContext;
 
+	// -----------------------------------------------------
+	// OUTPUT AND EVENT INFRASTRUCTURE
+	// -----------------------------------------------------
+
 	/**
-	 * Channels system Manager 
+	 * Owns output listener management, filtering,
+	 * routing, replay and native console dispatch.
 	 */
 	channels: ChannelsManager<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>;
 
 	/**
-	 * Events system manager.
+	 * Owns runtime event creation, history, flow
+	 * listeners and event dispatch semantics.
 	 */
 	events: EventsManager<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>;
 
-	// ─────────────────────────────
-	// SERVICES
-	// ─────────────────────────────
+	// -----------------------------------------------------
+	// SERVICES AND APIS
+	// -----------------------------------------------------
+
 	/**
-	 * Snapshot service (immutable runtime exposure).
-	 */
-	/**
-	 * Tools exposed to hooks.
-	 */
-	/**
-	 * Runtime state orchestration service.
+	 * Services responsible for constructing runtime views,
+	 * declaration snapshots and developer hook tools.
 	 */
 	services: CoreServicesContext;
 
 	/**
-	 * Developer API service.
+	 * Developer hook registration API and builtin
+	 * console presentation service.
 	 */
-	/**
-	 * Core console abstraction (output layer).
-	 */
-	api: CoreAPIsContext<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>
+	api: CoreAPIsContext<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>;
 
+	// -----------------------------------------------------
+	// RUNTIME ORCHESTRATION
+	// -----------------------------------------------------
+
+	/**
+	 * Owns runtime state progression and the progressive
+	 * assembly of finalized Core runtime facts.
+	 *
+	 * Also owns the application runtime state reference.
+	 */
 	runtime: RuntimeManager<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>;
 
-
-	// ─────────────────────────────
-	// ENGINE
-	// ─────────────────────────────
-
 	/**
-	 * Core execution engine.
+	 * Selects, instantiates and delegates execution
+	 * to the configured Core engine.
 	 */
 	engine: EnginesManager<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>;
 
-	// ─────────────────────────────
-	// MANAGERS
-	// ─────────────────────────────
+	// -----------------------------------------------------
+	// DECLARATION AND RESOLUTION MANAGERS
+	// -----------------------------------------------------
 
+	/** Owns Core and application metadata. */
 	meta: MetaManager;
 
+	/** Resolves initial process and script runtime facts. */
 	bootstrap: BootstrapManager<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>;
 
+	/** Owns stage declarations and active stage resolution. */
 	stages: StagesManager<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>;
 
+	/**
+	 * Resolves internationalization catalogs and provides
+	 * event, text and declaration translation capabilities.
+	 */
 	i18n: I18nManager<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>;
 
+	/** Owns progressive command-line parsing and parser snapshots. */
 	parser: ParserManager<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>;
 
+	/** Owns global option declarations and runtime resolution. */
 	globals: GlobalsManager<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>;
 
+	/**
+	 * Owns module and action declarations, runtime selection,
+	 * hook registration and action execution.
+	 */
 	modules: ModulesManager<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>;
-
-	// plugins?: future extension point
 };
