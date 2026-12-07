@@ -1,16 +1,13 @@
 // NOTE:
-// - This file defines the hook context for globals resolution phase
-// - It exposes a controlled execution environment for global-level hooks
-// - Used internally by ToolsService to provide a safe API surface
+// - Internationalization is fully resolved before globals hooks.
+// - The complete developer tool surface is available from this phase.
 
 // WARNING:
-// - No direct mutation of runtime state is allowed
-// - All side-effects must go through provided tools
-// - Runtime data is read-only and reflects resolved state
-
+// - Finalized Core runtime facts must not be mutated.
+// - Only the active globals draft and application state remain mutable.
+// - Output listener changes persist beyond the globals hook.
 import {
-	GlobalsManager,
-	I18nManager
+	GlobalsManager
 } from "@managers";
 import {
 	CoreChannelsShape,
@@ -41,7 +38,16 @@ import {
 	ResolvePathHelperMethod,
 	GetFilteredEventsMethod,
 	UnsetOutputListenerMethod,
-	ResetOutputListenersMethod
+	ResetOutputListenersMethod,
+	ConsoleTraceMethod,
+	ConsoleDebugMethod,
+	ConsoleInfoMethod,
+	ConsoleLogMethod,
+	ConsoleWarnMethod,
+	ConsoleErrorMethod,
+	ConsoleFatalMethod,
+	I18nTextMethod,
+	I18nDescriptionMethod,
 } from "@contexts";
 
 /**
@@ -94,10 +100,7 @@ export type ToolsGlobalsContext<
 	TTexts extends CoreTextsShape,
 	TApp extends RuntimeAppShape
 > = {
-
-	/*
-	 * Emit a signal event.
-	 */
+	/** Signal event emission capabilities. */
 	signal: {
 		trace: SignalTraceHookMethod<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>;
 		debug: SignalDebugHookMethod<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>;
@@ -105,9 +108,8 @@ export type ToolsGlobalsContext<
 		warn: SignalWarnHookMethod<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>;
 		throw: SignalThrowHookMethod<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>;
 	};
-	/**
-	 * Emit a user-facing message.
-	 */
+
+	/** Translatable message event emission capabilities. */
 	message: {
 		trace: MessageTraceHookMethod<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>;
 		debug: MessageDebugHookMethod<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>;
@@ -115,28 +117,48 @@ export type ToolsGlobalsContext<
 		warn: MessageWarnHookMethod<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>;
 		throw: MessageThrowHookMethod<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>;
 	};
-	/**
-	 * Register an output listener.
-	 *
-	 * WARNING:
-	 * - Impacts global output behavior
-	 * - Registers passive output listeners only, never flow listeners
-	 */
+
+	/** Historical event retrieval capabilities. */
 	events: {
 		get: GetFilteredEventsMethod<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>;
 	};
+
+	/**
+	 * Runtime output listener management capabilities.
+	 *
+	 * WARNING:
+	 * - These methods modify global runtime output behavior.
+	 * - Listener registrations are not scoped to the current hook.
+	 * - Reset affects all channels.
+	 */
 	outputs: {
 		set: SetOutputListenerMethod<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>;
 		unset: UnsetOutputListenerMethod<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>;
 		reset: ResetOutputListenersMethod<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>;
 	};
+
+	/** Path resolution capabilities. */
 	paths: {
 		resolve: ResolvePathHelperMethod;
 	};
+
+	/** Resolved internationalization capabilities. */
 	i18n: {
-		text: I18nManager<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>["trText"];
+		text: I18nTextMethod<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>;
+		description: I18nDescriptionMethod<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>;
 	};
-}
+
+	/** Text output capabilities through declared channels. */
+	console: {
+		trace: ConsoleTraceMethod<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>;
+		debug: ConsoleDebugMethod<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>;
+		info: ConsoleInfoMethod<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>;
+		log: ConsoleLogMethod<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>;
+		warn: ConsoleWarnMethod<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>;
+		error: ConsoleErrorMethod<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>;
+		fatal: ConsoleFatalMethod<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>;
+	};
+};
 
 /**
  * GlobalsHookContext

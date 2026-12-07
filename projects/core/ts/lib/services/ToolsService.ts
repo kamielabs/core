@@ -1,76 +1,49 @@
-import {
+import type {
 	Context,
 	ToolsActionContext,
 	ToolsGlobalsContext,
 	ToolsModuleContext,
 	ToolsStageContext
 } from "@contexts";
-import {
-	CoreChannelsShape,
+
+import type {
 	CoreEventsShape,
+	CoreChannelsShape,
+	CoreStagesShape,
 	CoreGlobalsShape,
 	CoreModulesShape,
-	CoreStagesShape,
 	CoreTextsShape,
-	RuntimeAppShape,
+	RuntimeAppShape
 } from "@types";
 
 /**
- * ToolsService
+ * Developer hook tools exposure service.
  *
- * Controlled exposure service for runtime tools available in hooks.
+ * Constructs the tool surface available during each
+ * Core runtime phase.
  *
- * Responsibilities:
- * - Provide a restricted set of utilities to hook contexts
- * - Scope available tools depending on lifecycle phase
- * - Delegate event emission to EventsManager
+ * Stage hooks receive capabilities that do not require
+ * finalized internationalization.
  *
- * Scope:
- * - signal emission (all contexts)
- * - message emission (globals/module/action contexts)
- * - event listener registration (globals context only)
- * - future runtime utilities (e.g. setCwd)
+ * Globals, module and action hooks receive the complete
+ * developer tool surface.
  *
- * Context separation:
- * - stageContext:
- *   - signal only
- *   - limited capabilities (pre-runtime phase)
+ * NOTE:
+ * - Tool availability is determined by runtime lifecycle
+ *   compatibility, not by assumed application usage.
+ * - Phase-specific tool contexts remain intentionally independent.
+ * - All tools are directly bound to their owning Core components.
  *
- * - globalsContext:
- *   - signal + message
- *   - addListener (attach output listeners)
- *
- * - moduleContext:
- *   - signal + message
- *
- * - actionContext:
- *   - signal + message
- *
- * Design principles:
- * - Strict capability scoping per lifecycle phase
- * - No direct access to core internals
- * - Thin wrapper over EventsManager
- * - Safe extension surface for future features
- *
- * Notes:
- * - setCwd() is reserved for future implementation (runtime mutation tool)
- * - Additional tools may be injected later (plugin system)
- *
- * @template TEvents
- * @template TStages
- * @template TGlobals
- * @template TModules
- * @template TTranslations
+ * WARNING:
+ * - Do not expose translation-dependent tools before i18n resolution.
+ * - Do not implement event, translation, output routing or
+ *   path resolution logic within this service.
+ * - Do not introduce business or manager logic into tool bindings.
+ * - Tool bindings must preserve the original method contracts.
  */
 export class ToolsService {
 
-	/**
-	 * Constructor.
-	 *
-	 * @param ctx - Global execution context
-	 */
-	private constructor() {
-	}
+	private constructor() { }
 
 	public static create(): ToolsService {
 		return new ToolsService();
@@ -78,13 +51,14 @@ export class ToolsService {
 
 	public init: () => Promise<void> = async (): Promise<void> => { };
 
+	// -----------------------------------------------------
+	// STAGE TOOLS
+	// -----------------------------------------------------
+
 	/**
-	 * Tools available in stage hooks.
+	 * Constructs the tools available during stage hook execution.
 	 *
-	 * Exposes:
-	 * - signal emission
-	 *
-	 * Stage hooks intentionally do not receive message emission capabilities.
+	 * Internationalization has not been resolved yet.
 	 */
 	public stageContext<
 		TEvents extends CoreEventsShape,
@@ -99,31 +73,31 @@ export class ToolsService {
 	): ToolsStageContext<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp> {
 		return {
 			signal: {
-				trace: (key, options) => ctx.events.signalTrace(key, options),
-				debug: (key, options) => ctx.events.signalDebug(key, options),
-				info: (key, options) => ctx.events.signalInfo(key, options),
-				warn: (key, options) => ctx.events.signalWarn(key, options),
-				throw: (key, options) => ctx.events.signalThrow(key, options),
+				trace: ctx.events.signalTrace.bind(ctx.events),
+				debug: ctx.events.signalDebug.bind(ctx.events),
+				info: ctx.events.signalInfo.bind(ctx.events),
+				warn: ctx.events.signalWarn.bind(ctx.events),
+				throw: ctx.events.signalThrow.bind(ctx.events),
 			},
 			events: {
-				get: (filter) => ctx.events.getFilteredEvents(filter),
+				get: ctx.events.getFilteredEvents.bind(ctx.events),
 			},
 			paths: {
-				resolve: (input, options) => ctx.helpers.core.resolvePath(input, options)
-			}
+				resolve: ctx.helpers.core.resolvePath.bind(ctx.helpers.core),
+			},
 		};
 	}
 
+	// -----------------------------------------------------
+	// GLOBALS TOOLS
+	// -----------------------------------------------------
+
 	/**
-	 * Tools available in globals hooks.
+	 * Constructs the tools available during globals hook execution.
 	 *
-	 * Includes:
-	 * - signal
-	 * - message
-	 * - addListener (attach output listeners only)
-	 *
-	 * `addListener()` delegates to the runtime output layer and does not expose
-	 * flow or system listener registration.
+	 * Internationalization is fully resolved.
+	 * Runtime output listener management and console
+	 * output capabilities are available.
 	 */
 	public globalsContext<
 		TEvents extends CoreEventsShape,
@@ -138,45 +112,54 @@ export class ToolsService {
 	): ToolsGlobalsContext<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp> {
 		return {
 			signal: {
-				trace: (key, options) => ctx.events.signalTrace(key, options),
-				debug: (key, options) => ctx.events.signalDebug(key, options),
-				info: (key, options) => ctx.events.signalInfo(key, options),
-				warn: (key, options) => ctx.events.signalWarn(key, options),
-				throw: (key, options) => ctx.events.signalThrow(key, options),
+				trace: ctx.events.signalTrace.bind(ctx.events),
+				debug: ctx.events.signalDebug.bind(ctx.events),
+				info: ctx.events.signalInfo.bind(ctx.events),
+				warn: ctx.events.signalWarn.bind(ctx.events),
+				throw: ctx.events.signalThrow.bind(ctx.events),
 			},
 			message: {
-				trace: (key, options) => ctx.events.messageTrace(key, options),
-				debug: (key, options) => ctx.events.messageDebug(key, options),
-				info: (key, options) => ctx.events.messageInfo(key, options),
-				warn: (key, options) => ctx.events.messageWarn(key, options),
-				throw: (key, options) => ctx.events.messageThrow(key, options),
+				trace: ctx.events.messageTrace.bind(ctx.events),
+				debug: ctx.events.messageDebug.bind(ctx.events),
+				info: ctx.events.messageInfo.bind(ctx.events),
+				warn: ctx.events.messageWarn.bind(ctx.events),
+				throw: ctx.events.messageThrow.bind(ctx.events),
 			},
 			events: {
-				get: (filter) => ctx.events.getFilteredEvents(filter),
+				get: ctx.events.getFilteredEvents.bind(ctx.events),
 			},
 			outputs: {
-				set: (handler, options) => ctx.channels.setOutputListener(handler, options),
-				unset: (channel) => ctx.channels.unsetOutputListener(channel),
-				reset: () => ctx.channels.resetOutputListeners(),
+				set: ctx.channels.setOutputListener.bind(ctx.channels),
+				unset: ctx.channels.unsetOutputListener.bind(ctx.channels),
+				reset: ctx.channels.resetOutputListeners.bind(ctx.channels),
 			},
 			paths: {
-				resolve: (input, options) => ctx.helpers.core.resolvePath(input, options)
+				resolve: ctx.helpers.core.resolvePath.bind(ctx.helpers.core),
 			},
 			i18n: {
 				text: ctx.i18n.trText.bind(ctx.i18n),
-			}
+				description: ctx.i18n.trDeclarations.bind(ctx.i18n),
+			},
+			console: {
+				trace: ctx.channels.consoleTrace.bind(ctx.channels),
+				debug: ctx.channels.consoleDebug.bind(ctx.channels),
+				info: ctx.channels.consoleInfo.bind(ctx.channels),
+				log: ctx.channels.consoleLog.bind(ctx.channels),
+				warn: ctx.channels.consoleWarn.bind(ctx.channels),
+				error: ctx.channels.consoleError.bind(ctx.channels),
+				fatal: ctx.channels.consoleFatal.bind(ctx.channels),
+			},
 		};
 	}
 
+	// -----------------------------------------------------
+	// MODULE TOOLS
+	// -----------------------------------------------------
+
 	/**
-	 * Tools available in module hooks.
+	 * Constructs the tools available during module hook execution.
 	 *
-	 * Includes:
-	 * - signal
-	 * - message
-	 *
-	 * This context intentionally mirrors the action-level event API,
-	 * without output listener registration.
+	 * Exposes the complete developer tool surface.
 	 */
 	public moduleContext<
 		TEvents extends CoreEventsShape,
@@ -191,44 +174,55 @@ export class ToolsService {
 	): ToolsModuleContext<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp> {
 		return {
 			signal: {
-				trace: (key, options) => ctx.events.signalTrace(key, options),
-				debug: (key, options) => ctx.events.signalDebug(key, options),
-				info: (key, options) => ctx.events.signalInfo(key, options),
-				warn: (key, options) => ctx.events.signalWarn(key, options),
-				throw: (key, options) => ctx.events.signalThrow(key, options),
+				trace: ctx.events.signalTrace.bind(ctx.events),
+				debug: ctx.events.signalDebug.bind(ctx.events),
+				info: ctx.events.signalInfo.bind(ctx.events),
+				warn: ctx.events.signalWarn.bind(ctx.events),
+				throw: ctx.events.signalThrow.bind(ctx.events),
 			},
 			message: {
-				trace: (key, options) => ctx.events.messageTrace(key, options),
-				debug: (key, options) => ctx.events.messageDebug(key, options),
-				info: (key, options) => ctx.events.messageInfo(key, options),
-				warn: (key, options) => ctx.events.messageWarn(key, options),
-				throw: (key, options) => ctx.events.messageThrow(key, options),
+				trace: ctx.events.messageTrace.bind(ctx.events),
+				debug: ctx.events.messageDebug.bind(ctx.events),
+				info: ctx.events.messageInfo.bind(ctx.events),
+				warn: ctx.events.messageWarn.bind(ctx.events),
+				throw: ctx.events.messageThrow.bind(ctx.events),
 			},
 			events: {
-				get: (filter) => ctx.events.getFilteredEvents(filter),
+				get: ctx.events.getFilteredEvents.bind(ctx.events),
 			},
 			outputs: {
-				set: (handler, options) => ctx.channels.setOutputListener(handler, options),
-				unset: (channel) => ctx.channels.unsetOutputListener(channel),
-				reset: () => ctx.channels.resetOutputListeners(),
+				set: ctx.channels.setOutputListener.bind(ctx.channels),
+				unset: ctx.channels.unsetOutputListener.bind(ctx.channels),
+				reset: ctx.channels.resetOutputListeners.bind(ctx.channels),
 			},
 			paths: {
-				resolve: (input, options) => ctx.helpers.core.resolvePath(input, options)
+				resolve: ctx.helpers.core.resolvePath.bind(ctx.helpers.core),
 			},
 			i18n: {
 				text: ctx.i18n.trText.bind(ctx.i18n),
-			}
+				description: ctx.i18n.trDeclarations.bind(ctx.i18n),
+			},
+			console: {
+				trace: ctx.channels.consoleTrace.bind(ctx.channels),
+				debug: ctx.channels.consoleDebug.bind(ctx.channels),
+				info: ctx.channels.consoleInfo.bind(ctx.channels),
+				log: ctx.channels.consoleLog.bind(ctx.channels),
+				warn: ctx.channels.consoleWarn.bind(ctx.channels),
+				error: ctx.channels.consoleError.bind(ctx.channels),
+				fatal: ctx.channels.consoleFatal.bind(ctx.channels),
+			},
 		};
 	}
 
+	// -----------------------------------------------------
+	// ACTION TOOLS
+	// -----------------------------------------------------
+
 	/**
-	 * Tools available in action hooks.
+	 * Constructs the tools available during action execution.
 	 *
-	 * Includes:
-	 * - signal
-	 * - message
-	 *
-	 * This is the broadest stable hook tool surface currently exposed by the core.
+	 * Used by before-action, action and after-action hooks.
+	 * Exposes the complete developer tool surface.
 	 */
 	public actionContext<
 		TEvents extends CoreEventsShape,
@@ -243,48 +237,43 @@ export class ToolsService {
 	): ToolsActionContext<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp> {
 		return {
 			signal: {
-				trace: (key, options) => ctx.events.signalTrace(key, options),
-				debug: (key, options) => ctx.events.signalDebug(key, options),
-				info: (key, options) => ctx.events.signalInfo(key, options),
-				warn: (key, options) => ctx.events.signalWarn(key, options),
-				throw: (key, options) => ctx.events.signalThrow(key, options),
+				trace: ctx.events.signalTrace.bind(ctx.events),
+				debug: ctx.events.signalDebug.bind(ctx.events),
+				info: ctx.events.signalInfo.bind(ctx.events),
+				warn: ctx.events.signalWarn.bind(ctx.events),
+				throw: ctx.events.signalThrow.bind(ctx.events),
 			},
 			message: {
-				trace: (key, options) => ctx.events.messageTrace(key, options),
-				debug: (key, options) => ctx.events.messageDebug(key, options),
-				info: (key, options) => ctx.events.messageInfo(key, options),
-				warn: (key, options) => ctx.events.messageWarn(key, options),
-				throw: (key, options) => ctx.events.messageThrow(key, options),
+				trace: ctx.events.messageTrace.bind(ctx.events),
+				debug: ctx.events.messageDebug.bind(ctx.events),
+				info: ctx.events.messageInfo.bind(ctx.events),
+				warn: ctx.events.messageWarn.bind(ctx.events),
+				throw: ctx.events.messageThrow.bind(ctx.events),
 			},
 			events: {
-				get: (filter) => ctx.events.getFilteredEvents(filter),
+				get: ctx.events.getFilteredEvents.bind(ctx.events),
 			},
 			outputs: {
-				set: (handler, options) => ctx.channels.setOutputListener(handler, options),
-				unset: (channel) => ctx.channels.unsetOutputListener(channel),
-				reset: () => ctx.channels.resetOutputListeners(),
+				set: ctx.channels.setOutputListener.bind(ctx.channels),
+				unset: ctx.channels.unsetOutputListener.bind(ctx.channels),
+				reset: ctx.channels.resetOutputListeners.bind(ctx.channels),
 			},
 			paths: {
-				resolve: (input, options) => ctx.helpers.core.resolvePath(input, options)
+				resolve: ctx.helpers.core.resolvePath.bind(ctx.helpers.core),
 			},
 			i18n: {
-				description: ctx.i18n.trDeclarations.bind(ctx.i18n),
 				text: ctx.i18n.trText.bind(ctx.i18n),
+				description: ctx.i18n.trDeclarations.bind(ctx.i18n),
 			},
 			console: {
 				trace: ctx.channels.consoleTrace.bind(ctx.channels),
 				debug: ctx.channels.consoleDebug.bind(ctx.channels),
 				info: ctx.channels.consoleInfo.bind(ctx.channels),
 				log: ctx.channels.consoleLog.bind(ctx.channels),
+				warn: ctx.channels.consoleWarn.bind(ctx.channels),
 				error: ctx.channels.consoleError.bind(ctx.channels),
-				fatal: ctx.channels.consoleFatal.bind(ctx.channels)
-			}
+				fatal: ctx.channels.consoleFatal.bind(ctx.channels),
+			},
 		};
 	}
-
-
-	/**
-	 * Future extension point:
-	 * - Additional tools (plugins, runtime mutation helpers, etc.)
-	 */
 }

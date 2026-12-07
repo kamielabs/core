@@ -1,6 +1,32 @@
-import { ChannelsManager, EventsManager } from "@managers";
-import { CLISettings, CoreChannelsShape, CoreEventsShape, CoreGlobalsShape, CoreModulesShape, CoreStagesShape, CoreTextsShape, RuntimeAppShape } from "@types";
+import type {
+	ChannelsManager,
+	EventsManager
+} from "@managers";
 
+import type {
+	CoreEventsShape,
+	CoreChannelsShape,
+	CoreStagesShape,
+	CoreGlobalsShape,
+	CoreModulesShape,
+	CoreTextsShape,
+	RuntimeAppShape
+} from "@types";
+
+// -----------------------------------------------------
+// CHANNELS MANAGER CONTEXT
+// -----------------------------------------------------
+
+/**
+ * Internal dependency context required by ChannelsManager.
+ *
+ * Provides access to event selector resolution and
+ * historical event retrieval for output filtering
+ * and replay.
+ *
+ * Event creation, history ownership and flow listener
+ * management remain the responsibility of EventsManager.
+ */
 export type ChannelsManagerContext<
 	TEvents extends CoreEventsShape,
 	TChannels extends CoreChannelsShape,
@@ -10,30 +36,40 @@ export type ChannelsManagerContext<
 	TTexts extends CoreTextsShape,
 	TApp extends RuntimeAppShape
 > = {
-	settings: CLISettings;
 	events: {
+
+		/** Resolves event selectors to canonical event names. */
 		selectorToName: EventsManager<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>["selectorToName"];
+
+		/** Retrieves historical events matching replay criteria. */
 		getFilteredEvents: EventsManager<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>["getFilteredEvents"];
-	}
-}
+	};
+};
+
+// -----------------------------------------------------
+// DEVELOPER OUTPUT LISTENER METHODS
+// -----------------------------------------------------
 
 /**
- * SetOutputListenerMethod
+ * Registers or replaces the runtime output listener
+ * associated with a selected channel.
  *
- * Type alias for EventsManager.setOutputListener.
+ * Supports listener filtering and optional historical
+ * event replay.
  *
- * Allows hooks to register passive output listeners only.
+ * An eligible runtime listener takes precedence over
+ * the system listener registered on the same channel.
  *
  * WARNING:
- * - This impacts global output behavior
- * - Should be used carefully in hooks
- * - Channels are reserved for output listeners and do not apply to flow listeners
+ * - This impacts global output behavior for the selected channel.
+ * - The registration persists beyond the current hook.
+ * - A new registration replaces the previous runtime listener.
+ * - Returning undefined suppresses native console rendering.
+ * - Replay may immediately invoke the registered handler.
  *
- * @template TEvents
- * @template TStages
- * @template TGlobals
- * @template TModules
- * @template TTranslations
+ * NOTE:
+ * - Channels are reserved for output listeners.
+ * - Flow listeners are independent of channel routing.
  */
 export type SetOutputListenerMethod<
 	TEvents extends CoreEventsShape,
@@ -44,8 +80,21 @@ export type SetOutputListenerMethod<
 	TTexts extends CoreTextsShape,
 	TApp extends RuntimeAppShape
 > =
-	ChannelsManager<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>['setOutputListener'];
+	ChannelsManager<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>["setOutputListener"];
 
+/**
+ * Removes the runtime output listener associated
+ * with a selected channel.
+ *
+ * Returns whether a runtime listener was removed.
+ *
+ * WARNING:
+ * - This changes subsequent output behavior for the selected channel.
+ *
+ * NOTE:
+ * - Preserves the underlying system listener registration.
+ * - Restores system listener eligibility for subsequent outputs.
+ */
 export type UnsetOutputListenerMethod<
 	TEvents extends CoreEventsShape,
 	TChannels extends CoreChannelsShape,
@@ -55,8 +104,18 @@ export type UnsetOutputListenerMethod<
 	TTexts extends CoreTextsShape,
 	TApp extends RuntimeAppShape
 > =
-	ChannelsManager<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>['unsetOutputListener'];
+	ChannelsManager<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>["unsetOutputListener"];
 
+/**
+ * Removes all registered runtime output listeners.
+ *
+ * WARNING:
+ * - This affects every channel, not only the default channel.
+ * - All runtime output listener overrides are removed.
+ *
+ * NOTE:
+ * - System listener registrations are preserved.
+ */
 export type ResetOutputListenersMethod<
 	TEvents extends CoreEventsShape,
 	TChannels extends CoreChannelsShape,
@@ -66,4 +125,116 @@ export type ResetOutputListenersMethod<
 	TTexts extends CoreTextsShape,
 	TApp extends RuntimeAppShape
 > =
-	ChannelsManager<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>['resetOutputListeners'];
+	ChannelsManager<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>["resetOutputListeners"];
+
+// -----------------------------------------------------
+// DEVELOPER CONSOLE METHODS
+// -----------------------------------------------------
+
+/**
+ * Dispatches console text at trace level.
+ */
+export type ConsoleTraceMethod<
+	TEvents extends CoreEventsShape,
+	TChannels extends CoreChannelsShape,
+	TStages extends CoreStagesShape,
+	TGlobals extends CoreGlobalsShape,
+	TModules extends CoreModulesShape,
+	TTexts extends CoreTextsShape,
+	TApp extends RuntimeAppShape
+> =
+	ChannelsManager<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>["consoleTrace"];
+
+/**
+ * Dispatches console text at debug level.
+ */
+export type ConsoleDebugMethod<
+	TEvents extends CoreEventsShape,
+	TChannels extends CoreChannelsShape,
+	TStages extends CoreStagesShape,
+	TGlobals extends CoreGlobalsShape,
+	TModules extends CoreModulesShape,
+	TTexts extends CoreTextsShape,
+	TApp extends RuntimeAppShape
+> =
+	ChannelsManager<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>["consoleDebug"];
+
+/**
+ * Dispatches console text at info level.
+ */
+export type ConsoleInfoMethod<
+	TEvents extends CoreEventsShape,
+	TChannels extends CoreChannelsShape,
+	TStages extends CoreStagesShape,
+	TGlobals extends CoreGlobalsShape,
+	TModules extends CoreModulesShape,
+	TTexts extends CoreTextsShape,
+	TApp extends RuntimeAppShape
+> =
+	ChannelsManager<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>["consoleInfo"];
+
+/**
+ * Dispatches console text at info level.
+ *
+ * Alias of the info-level console method.
+ */
+export type ConsoleLogMethod<
+	TEvents extends CoreEventsShape,
+	TChannels extends CoreChannelsShape,
+	TStages extends CoreStagesShape,
+	TGlobals extends CoreGlobalsShape,
+	TModules extends CoreModulesShape,
+	TTexts extends CoreTextsShape,
+	TApp extends RuntimeAppShape
+> =
+	ChannelsManager<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>["consoleLog"];
+
+/**
+ * Dispatches console text at warning level.
+ */
+export type ConsoleWarnMethod<
+	TEvents extends CoreEventsShape,
+	TChannels extends CoreChannelsShape,
+	TStages extends CoreStagesShape,
+	TGlobals extends CoreGlobalsShape,
+	TModules extends CoreModulesShape,
+	TTexts extends CoreTextsShape,
+	TApp extends RuntimeAppShape
+> =
+	ChannelsManager<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>["consoleWarn"];
+
+/**
+ * Dispatches console text at error level.
+ *
+ * WARNING:
+ * - This is an output operation, not a terminal event.
+ * - The error level alone does not interrupt execution.
+ */
+export type ConsoleErrorMethod<
+	TEvents extends CoreEventsShape,
+	TChannels extends CoreChannelsShape,
+	TStages extends CoreStagesShape,
+	TGlobals extends CoreGlobalsShape,
+	TModules extends CoreModulesShape,
+	TTexts extends CoreTextsShape,
+	TApp extends RuntimeAppShape
+> =
+	ChannelsManager<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>["consoleError"];
+
+/**
+ * Dispatches console text at fatal level.
+ *
+ * WARNING:
+ * - This is an output operation, not a terminal event.
+ * - The fatal level alone does not terminate the process.
+ */
+export type ConsoleFatalMethod<
+	TEvents extends CoreEventsShape,
+	TChannels extends CoreChannelsShape,
+	TStages extends CoreStagesShape,
+	TGlobals extends CoreGlobalsShape,
+	TModules extends CoreModulesShape,
+	TTexts extends CoreTextsShape,
+	TApp extends RuntimeAppShape
+> =
+	ChannelsManager<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>["consoleFatal"];

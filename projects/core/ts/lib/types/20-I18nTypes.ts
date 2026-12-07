@@ -369,8 +369,9 @@ export type CoreModuleI18nKey<
 /**
  * Complete description key domain for Core declarations.
  *
- * Used by trDeclarations() and exposed to action-related
- * hooks through tools.i18n.description().
+ * Used by trDeclarations() and exposed to developer
+ * hooks through tools.i18n.description() after
+ * internationalization resolution.
  */
 export type CoreDeclarativeI18nKey<
 	TChannels extends CoreChannelsShape,

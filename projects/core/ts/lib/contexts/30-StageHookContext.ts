@@ -1,8 +1,12 @@
-// TODO: V0.1 — Implement setCwd() tool in ToolsService (required for WSC integration)
 // NOTE:
-// - setCwd() is exposed in hook context but not yet implemented
-// - Must provide controlled mutation via RuntimeService (no direct state mutation)
+// - Tool availability is determined by runtime lifecycle compatibility.
+// - Phase-specific tool contexts remain intentionally independent.
+// - ToolsService delegates capabilities to their owning Core components.
 
+// WARNING:
+// - Do not expose translation-dependent tools before i18n resolution.
+// - Do not introduce business or manager logic into tool bindings.
+// - Tool bindings must preserve the original method contracts.
 import {
 	CoreChannelsShape,
 	CoreEventsShape,
