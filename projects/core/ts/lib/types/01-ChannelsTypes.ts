@@ -88,6 +88,7 @@ export type OutputEventFilter =
  *
  * The level filter applies to both events and console outputs.
  * Scope and event filters apply to events only.
+ * Warning, error and fatal events bypass scope filtering.
  * An omitted level accepts every severity level.
  */
 export type OutputListener = {
