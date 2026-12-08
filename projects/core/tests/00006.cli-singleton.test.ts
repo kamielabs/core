@@ -8,7 +8,7 @@ import {
 
 describe("CLI singleton lifecycle", () => {
 
-	it("rejects duplicate initialization of the same CLI module", async () => {
+	it("error rejects duplicate initialization of the same CLI module", async () => {
 
 		const { CLI } = await loadCLI();
 
@@ -31,7 +31,7 @@ describe("CLI singleton lifecycle", () => {
 		}
 	});
 
-	it("allows initialization after reloading the CLI module", async () => {
+	it("happy allows initialization after reloading the CLI module", async () => {
 
 		const first = await loadCLI();
 

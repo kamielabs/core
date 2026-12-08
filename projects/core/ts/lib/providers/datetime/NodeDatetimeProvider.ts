@@ -1,31 +1,13 @@
 import { DatetimeProvider } from "./DatetimeProvider";
 
 /**
- * NodeDatetimeProvider
- *
  * Default Node.js implementation of DatetimeProvider.
  *
- * Implementation details:
- * - Uses native Date API
- * - Provides ISO-based formatting
- *
- * Behavior:
- * - now(): returns Date.now()
- * - format():
- *   - Converts timestamp to ISO string
- *   - Extracts time portion (HH:mm:ss.sss)
- *   - Removes trailing "Z"
- *
- * Example output:
- * - "14:32:10.123"
- *
- * Design considerations:
- * - Lightweight and deterministic
- * - Suitable for logging and event timestamps
- * - Can be replaced by custom providers if needed
- *
- * @class NodeDatetimeProvider
- * @implements DatetimeProvider
+ * NOTE:
+ * - Timestamps are represented in milliseconds since epoch.
+ * - Formatting uses the local timezone of the Node.js process.
+ * - Formatted timestamps use the fixed HH:mm:ss.sss format.
+ * - Invalid timestamps produce an empty string.
  */
 export class NodeDatetimeProvider implements DatetimeProvider {
 	private constructor() { }
@@ -44,13 +26,11 @@ export class NodeDatetimeProvider implements DatetimeProvider {
 	}
 
 	/**
-	 * Format a timestamp into a time string.
+	 * Formats a timestamp using the local process timezone.
 	 *
-	 * Format:
-	 * - ISO string → extract time portion → remove "Z"
-	 *
-	 * @param timestamp - Time in milliseconds
-	 * @returns string - Formatted time (HH:mm:ss.sss)
+	 * @param timestamp - Time in milliseconds since epoch.
+	 * @returns Local time (HH:mm:ss.sss), or an empty string
+	 *          for invalid timestamps.
 	 */
 	public format(timestamp: number): string {
 		const d = new Date(timestamp);

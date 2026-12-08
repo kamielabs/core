@@ -10,6 +10,8 @@ import {
 	RuntimeAppShape
 } from "@types";
 
+import type { ConsoleCall } from "./helpers";
+
 export type RuntimeTest<TSetup = unknown> = {
 	name: string;
 	args?: string[];
@@ -20,6 +22,7 @@ export type RuntimeTest<TSetup = unknown> = {
 
 	assert?: (ctx: {
 		output: string;
+		calls: readonly ConsoleCall[];
 		setup: TSetup | undefined;
 	}) => void | Promise<void>;
 };

@@ -23,7 +23,8 @@ export async function withArgsAndEnv(
 	try {
 		// argv
 		if (args) {
-			process.argv = [...originalArgv.slice(0, 2), ...args];
+			// The rendered usage fixtures include the script basename.
+			process.argv = [process.execPath, "forks.js", ...args];
 		}
 
 		// env
@@ -43,71 +44,39 @@ export async function withArgsAndEnv(
 	}
 }
 
+export type ConsoleCall = {
+	method: "debug" | "info" | "log" | "warn" | "error";
+	content: string;
+};
+
 export function captureOutput() {
-	let output = "";
+	const calls: ConsoleCall[] = [];
+	const methods = ["debug", "info", "log", "warn", "error"] as const;
+	const spies = methods.map(method => vi.spyOn(console, method)
+		.mockImplementation((...args: unknown[]) => {
+			calls.push({ method, content: args.join(" ") });
+		}));
 
-	const debugSpy = vi
-		.spyOn(console, "debug")
-		.mockImplementation((...args: unknown[]) => {
-			output += args.join(" ") + "\n";
-		});
-	const infoSpy = vi
-		.spyOn(console, "info")
-		.mockImplementation((...args: unknown[]) => {
-			output += args.join(" ") + "\n";
-		});
-	const logSpy = vi
-		.spyOn(console, "log")
-		.mockImplementation((...args: unknown[]) => {
-			output += args.join(" ") + "\n";
-		});
-
-	const warnSpy = vi
-		.spyOn(console, "warn")
-		.mockImplementation((...args: unknown[]) => {
-			output += args.join(" ") + "\n";
-		});
-
-	const errorSpy = vi
-		.spyOn(console, "error")
-		.mockImplementation((...args: unknown[]) => {
-			output += args.join(" ") + "\n";
-		});
-
-	const exitSpy = vi
-		.spyOn(process, "exit")
-		.mockImplementation(((code?: number) => {
-			throw new ProcessExitError(code ?? 0);
-		}) as never);
+	const exitSpy = vi.spyOn(process, "exit").mockImplementation(code => {
+		throw new ProcessExitError(Number(code ?? 0));
+	});
 
 	return {
-		getOutput: () => output,
-		restore: () => {
+		getOutput: () => calls.map(call => call.content + "\n").join(""),
+		calls,
+		restore() {
 			exitSpy.mockRestore();
-			debugSpy.mockRestore();
-			infoSpy.mockRestore();
-			logSpy.mockRestore();
-			warnSpy.mockRestore();
-			errorSpy.mockRestore();
+			for (const spy of spies) spy.mockRestore();
 		}
 	};
 }
 
-// export async function withTempEnvFile(content: string, path: string, fn: (path: string) => Promise<void>) {
-// 	// const filePath = join(tmpdir(), `test-env-${Date.now()}.env`);
-//
-// 	writeFileSync(path, content);
-//
-// 	return fn(path).finally(() => {
-// 		unlinkSync(path);
-// 	});
-// }
 export async function withTempEnvFile(
 	content: string,
 	path: string,
 	fn: (path: string) => Promise<void>
 ) {
-	writeFileSync(path, content);
+	writeFileSync(path, content, { flag: "wx" });
 
 	try {
 		await fn(path);
