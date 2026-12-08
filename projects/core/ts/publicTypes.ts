@@ -12,6 +12,8 @@ export type {
 	GlobalOption,
 	Option,
 	CoreEvent,
-	RuntimeCoreEvent
+	RuntimeCoreEvent,
+	OutputContent,
+	OutputListenerHandler
 } from "@types";
 
