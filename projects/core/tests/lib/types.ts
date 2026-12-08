@@ -1,5 +1,16 @@
 import { CLI } from "@kamie-oss/core";
-import { CLIOptions, CoreChannelsShape, CoreEventsShape, CoreGlobalsShape, CoreModulesShape, CoreStagesShape, CoreTextsShape, RuntimeAppShape } from "@types";
+import {
+	CLIInitOptions,
+	CoreChannelsShape,
+	CoreEventsShape,
+	CoreGlobalsShape,
+	CoreModulesShape,
+	CoreStagesShape,
+	CoreTextsShape,
+	RuntimeAppShape
+} from "@types";
+
+import type { ConsoleCall } from "./helpers";
 
 export type RuntimeTest<TSetup = unknown> = {
 	name: string;
@@ -11,6 +22,7 @@ export type RuntimeTest<TSetup = unknown> = {
 
 	assert?: (ctx: {
 		output: string;
+		calls: readonly ConsoleCall[];
 		setup: TSetup | undefined;
 	}) => void | Promise<void>;
 };
@@ -27,7 +39,7 @@ export type RuntimeTestSuite<
 > = {
 	describe: string;
 
-	cli?: CLIOptions<
+	cli?: CLIInitOptions<
 		TEvents,
 		TChannels,
 		TStages,
@@ -38,14 +50,16 @@ export type RuntimeTestSuite<
 	>;
 
 	setup?: (
-		cli: CLI<
-			TEvents,
-			TChannels,
-			TStages,
-			TGlobals,
-			TModules,
-			TTexts,
-			TApp
+		cli: ReturnType<
+			typeof CLI.init<
+				TEvents,
+				TChannels,
+				TStages,
+				TGlobals,
+				TModules,
+				TTexts,
+				TApp
+			>
 		>
 	) => TSetup;
 

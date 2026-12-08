@@ -21,37 +21,37 @@ createRuntimeTests({
 	},
 	tests: [
 		{
-			name: "should fallback to help usage error on unknown stage env var",
+			name: "error falls back to help usage error on unknown stage env var",
 			args: ["help", "-s=UNKNOWN"],
 			expectedExitCode: 1,
 			expectOutput: [outputs.unknownStageEnvHelpError, outputs.stageEnvsHelpList]
 		}, {
-			name: "should fallback to help usage error on unknown global option/flag",
+			name: "error falls back to help usage error on unknown global option/flag",
 			args: ["help", "-g=-u"],
 			expectedExitCode: 1,
 			expectOutput: [outputs.unknownGlobalHelpError, outputs.globalsHelpList]
 		}, {
-			name: "should fallback to help usage error on unknown module",
+			name: "error falls back to help usage error on unknown module",
 			args: ["help", "unknown"],
 			expectedExitCode: 1,
 			expectOutput: [outputs.unknownModuleHelpError, outputs.modulesHelpList]
 		}, {
-			name: "should fallback to help usage error on unupported named action on default action module",
+			name: "error falls back to help usage error on unsupported named action on default action module",
 			args: ["help", "help", "unknown"],
 			expectedExitCode: 1,
 			expectOutput: [outputs.unsupportedNamedActionHelpError, outputs.moduleHelpList]
 		}, {
-			name: "should fallback to help usage error on unknown action",
+			name: "error falls back to help usage error on unknown action",
 			args: ["help", "test", "unknown"],
 			expectedExitCode: 1,
 			expectOutput: [outputs.unknownActionHelpError, outputs.moduleActionsHelpList]
 		}, {
-			name: "should fallback to help usage error on unknown module flag",
+			name: "error falls back to help usage error on unknown module flag",
 			args: ["help", "test", "-u"],
 			expectedExitCode: 1,
 			expectOutput: [outputs.unknownModuleFlagHelpError, outputs.moduleFlagsHelpList]
 		}, {
-			name: "should fallback to help usage error on unknown action flag",
+			name: "error falls back to help usage error on unknown action flag",
 			args: ["help", "test", "test1", "-u"],
 			expectedExitCode: 1,
 			expectOutput: [outputs.unknownActionFlagHelpError, outputs.actionFlagsHelpList]

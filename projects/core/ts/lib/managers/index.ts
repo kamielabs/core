@@ -11,4 +11,4 @@ export * from "./60-GlobalsManager";
 export * from "./70-ModulesManager";
 export * from "./80-RuntimeManager";
 export * from "./90-PluginsManager";
-export * from "./I18nCatalogValidation";
+export * from "./99-EnginesManager";

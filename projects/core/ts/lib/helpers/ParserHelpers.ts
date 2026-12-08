@@ -458,12 +458,20 @@ export class ParserHelpers {
 		TModules extends CoreModulesShape,
 		TTexts extends CoreTextsShape,
 		TApp extends RuntimeAppShape
-	>(
-		ctx: ParserHelpersContext<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>,
+	>(ctx: ParserHelpersContext<
+		TEvents,
+		TChannels,
+		TStages,
+		TGlobals,
+		TModules,
+		TTexts,
+		TApp
+	>,
 		tokens: string[],
 		startCursor: number,
 		index: FlagIndex,
-		keyMode: FlagRuntimeKeyMode
+		keyMode: FlagRuntimeKeyMode,
+		isGlobalModule?: (meta: ParsedFlagMeta) => boolean
 	): Promise<FlagsPhaseResult> {
 		const values: Record<string, ParsedOptionValue> = {};
 		const meta: Record<string, ParsedFlagMeta> = {};
@@ -499,14 +507,19 @@ export class ParserHelpers {
 					await this.applyFlag(ctx, item.entry, item.value, values, meta, token, keyMode);
 				}
 			}
-
 			cursor++;
-			// Hardcoded help and version detection
-			const hasHelp = values["help"] === true;
-			const hasVersion = values["version"] === true;
-			if (hasHelp || hasVersion) {
-				stopParsing = true;
-				break;
+
+			if (isGlobalModule) {
+
+				const hasGlobalModule = Object.values(meta).some(
+					(entry) =>
+						values[entry.optionName] === true
+						&& isGlobalModule(entry)
+				);
+
+				if (hasGlobalModule) {
+					break;
+				}
 			}
 		}
 

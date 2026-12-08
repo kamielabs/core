@@ -164,7 +164,7 @@ export const BUILTIN_PARSER_EVENTS = {
 		name: 'core.parser.usage.module',
 		level: CoreLevel.error,
 		kind: CoreEventKind.message,
-		template: "Help: {helpCli} -M",
+		template: "Help: {helpCli} {module}",
 		phase: CoreEventPhase.parser,
 		scope: CoreEventScope.app
 	},
@@ -172,7 +172,7 @@ export const BUILTIN_PARSER_EVENTS = {
 		name: 'core.parser.usage.action',
 		level: CoreLevel.error,
 		kind: CoreEventKind.message,
-		template: "Help: {helpCli} -G",
+		template: "Help: {helpCli} {module} {action}",
 		phase: CoreEventPhase.parser,
 		scope: CoreEventScope.app
 	},

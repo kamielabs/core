@@ -1,14 +1,32 @@
-import { ApiService, CoreConsoleService } from "@api"
-import {
-	CoreChannelsShape,
+import type {
+	ApiService,
+	CoreConsoleService
+} from "@api";
+
+import type {
 	CoreEventsShape,
+	CoreChannelsShape,
+	CoreStagesShape,
 	CoreGlobalsShape,
 	CoreModulesShape,
-	CoreStagesShape,
 	CoreTextsShape,
 	RuntimeAppShape
-} from "@types"
+} from "@types";
 
+/**
+ * Internal Core API components container.
+ *
+ * Groups the developer hook registration interface
+ * and the builtin console presentation component.
+ *
+ * @template TEvents - Event declaration shape.
+ * @template TChannels - Channel declaration shape.
+ * @template TStages - Stage declaration shape.
+ * @template TGlobals - Global option declaration shape.
+ * @template TModules - Module declaration shape.
+ * @template TTexts - Standalone text declaration shape.
+ * @template TApp - Application-owned runtime state shape.
+ */
 export type CoreAPIsContext<
 	TEvents extends CoreEventsShape,
 	TChannels extends CoreChannelsShape,
@@ -18,6 +36,10 @@ export type CoreAPIsContext<
 	TTexts extends CoreTextsShape,
 	TApp extends RuntimeAppShape
 > = {
-	devapi: ApiService<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>,
+
+	/** Developer-facing hook registration API. */
+	devapi: ApiService<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>;
+
+	/** Builtin console output presentation component. */
 	console: CoreConsoleService<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>;
-}
+};

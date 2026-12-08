@@ -2,7 +2,6 @@ import { FinalChannels, FinalEvents } from "@data";
 import {
 	CoreLevel,
 	CoreLevelLabel,
-	CoreEventReplayPolicyLabel,
 	CoreEventScope,
 	CoreEventScopeLabel,
 	CoreEventsShape,
@@ -14,14 +13,26 @@ import {
 // CHANNELS
 // -----------------------------------------------------
 
+/**
+ * Declarative channel metadata.
+ *
+ * A channel identifies an output destination and may expose
+ * a translatable description.
+ */
 export type CoreChannel = {
 	description?: string;
 };
 
+/**
+ * Dictionary of declarative channels indexed by their canonical names.
+ */
 export type CoreChannelsShape = {
 	[Name: string]: CoreChannel;
 };
 
+/**
+ * Canonical names of all builtin and custom channels.
+ */
 export type ChannelName<
 	TChannels extends CoreChannelsShape
 > = keyof FinalChannels<TChannels> & string;
@@ -30,6 +41,13 @@ export type ChannelName<
 // OUTPUT LISTENER HANDLER
 // -----------------------------------------------------
 
+/**
+ * Synchronous or asynchronous handler for a channel output.
+ *
+ * A returned string is rendered through the native console.
+ * Returning undefined suppresses native rendering without
+ * requesting fallback to another listener.
+ */
 export type OutputListenerHandler = (
 	content: OutputContent
 ) => Promise<string | undefined> | string | undefined;
@@ -39,16 +57,14 @@ export type OutputListenerHandler = (
 // -----------------------------------------------------
 
 /**
- * Public event selector accepted by listener registration methods.
+ * Declarative event selection accepted by output listeners.
  *
- * - `"*"`: all events
- * - one selector: one event
- * - selector array: an explicit event set
+ * Supports one event selector or an array of selectors.
+ * A wildcard or an empty array accepts all events.
  */
 export type OutputEventSelection<
 	TEvents extends CoreEventsShape
 > =
-	| "*"
 	| EventSelector<FinalEvents<TEvents>>
 	| readonly EventSelector<FinalEvents<TEvents>>[];
 
@@ -66,10 +82,13 @@ export type OutputEventFilter =
 // -----------------------------------------------------
 
 /**
- * Output listener stored against one channel.
+ * Resolved output listener stored against one channel.
  *
- * The channel itself is not duplicated here: it is the key of the listener
- * store and therefore remains the single source of truth.
+ * The channel name is owned by the listener store.
+ *
+ * The level filter applies to both events and console outputs.
+ * Scope and event filters apply to events only.
+ * An omitted level accepts every severity level.
  */
 export type OutputListener = {
 	handler: OutputListenerHandler;
@@ -78,7 +97,12 @@ export type OutputListener = {
 	scope: CoreEventScope;
 };
 
-export type OutputListenerStore<TChannels extends CoreChannelsShape> = Map<ChannelName<TChannels>, OutputListener>;
+/**
+ * Listener registry containing at most one listener per channel.
+ */
+export type OutputListenerStore<
+	TChannels extends CoreChannelsShape
+> = Map<ChannelName<TChannels>, OutputListener>;
 
 // -----------------------------------------------------
 // INTERNAL REGISTRATION OPTIONS
@@ -101,6 +125,38 @@ export type RegisterOutputListenerOptions<
 };
 
 // -----------------------------------------------------
+// EVENT REPLAY POLICY
+// -----------------------------------------------------
+
+/**
+ * Historical event replay policy applied when registering
+ * a runtime output listener.
+ *
+ * - `none`: do not replay historical events.
+ * - `missing`: replay events not previously delivered to the channel.
+ * - `full`: replay all historical events.
+ *
+ * Listener filters remain applicable to every replayed event.
+ */
+export enum CoreEventReplayPolicy {
+	none,
+	missing,
+	full
+}
+
+export type EventReplayPolicyRecords =
+	Record<string, CoreEventReplayPolicy>;
+
+/**
+ * Canonical string-to-enum mapping for event replay policies.
+ */
+export const CoreEventReplayPolicyLabel = {
+	none: CoreEventReplayPolicy.none,
+	missing: CoreEventReplayPolicy.missing,
+	full: CoreEventReplayPolicy.full
+} as const satisfies EventReplayPolicyRecords;
+
+// -----------------------------------------------------
 // TOOLS API OPTIONS
 // -----------------------------------------------------
 
@@ -108,7 +164,8 @@ export type RegisterOutputListenerOptions<
  * Hook-facing listener options exposed through ToolsService bindings.
  *
  * Labels are intentionally accepted here. The ChannelsManager owns their
- * conversion to enum values; ToolsService only exposes bound methods.
+ * conversion to enum values when required, event selector resolution
+ * and historical replay. ToolsService only exposes bound methods.
  */
 export type SetOutputListenerOptions<
 	TEvents extends CoreEventsShape,
@@ -122,34 +179,16 @@ export type SetOutputListenerOptions<
 };
 
 // -----------------------------------------------------
-// ACTIVE LISTENER
-// -----------------------------------------------------
-
-export type ActiveOutputListener = {
-	source: "system" | "runtime";
-	listener: OutputListener;
-};
-
-// -----------------------------------------------------
-// OUTPUT RESULT
-// -----------------------------------------------------
-
-export type OutputResult =
-	| string
-	| undefined
-	| {
-		dispatched: true;
-	};
-
-// -----------------------------------------------------
-// FUTURE RUNTIME STRING DISPATCH
+// OUTPUT CONTENT AND ROUTING
 // -----------------------------------------------------
 
 /**
- * Minimal runtime message routed through a resolved channel.
+ * Routing options for textual console outputs.
  *
- * This is not an event: it has no lifecycle identity, count, scope, origin,
- * phase or dispatch history.
+ * - Omitted channel selection broadcasts to all declared channels.
+ * - A single channel targets one destination.
+ * - An array targets an explicit set of destinations.
+ * - An empty array suppresses dispatch.
  */
 export type ConsoleOutputOptions<
 	TChannels extends CoreChannelsShape
@@ -159,6 +198,14 @@ export type ConsoleOutputOptions<
 	| readonly ChannelName<TChannels>[];
 };
 
+/**
+ * Unified content accepted by output listeners.
+ *
+ * An output is either a runtime event or a textual console message.
+ *
+ * Textual messages carry a severity level but no event identity,
+ * lifecycle metadata or dispatch history.
+ */
 export type OutputContent =
 	| RuntimeCoreEvent<string>
 	| {

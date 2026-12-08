@@ -8,8 +8,14 @@ import {
 	buildChannels
 } from "@builders";
 import { Context } from "@contexts";
-import { CoreEngine } from "@engines";
-import { CoreError, CoreEventError, CoreHelpers, ModulesHelpers, ParserHelpers } from "@helpers";
+import {
+	CoreError,
+	CoreEventError,
+	CoreHelpers,
+	ModulesHelpers,
+	ParserHelpers,
+	I18nHelpers
+} from "@helpers";
 import {
 	BootstrapManager,
 	ChannelsManager,
@@ -20,7 +26,8 @@ import {
 	ModulesManager,
 	ParserManager,
 	RuntimeManager,
-	StagesManager
+	StagesManager,
+	EnginesManager
 } from "@managers";
 import { CoreProviders } from "@providers";
 import { NodeDatetimeProvider } from "@providers/datetime";
@@ -33,9 +40,9 @@ import {
 	ToolsService
 } from "@services";
 import {
-	CLIOptions,
+	CLIInitOptions,
 	CLISettings,
-	CLIUserSettings,
+	CLIOptions,
 	CoreEventsShape,
 	CoreChannelsShape,
 	CoreStagesShape,
@@ -43,11 +50,10 @@ import {
 	CoreModulesShape,
 	RuntimeAppShape,
 	CoreTextsShape,
+	CustomGlobalsWithModuleActions,
 } from "@types";
 
 /**
- * TODO: Review instance lifecycle management (remove destroy(), enforce single runtime lifecycle)
- *
  * TODO: Refine public API exposure (hooks accessor vs future higher-level CLI builder)
  */
 
@@ -61,7 +67,7 @@ import {
  * - Instantiate and wire all managers, services and providers
  * - Initialize execution context
  * - Expose developer API (hooks)
- * - Delegate execution to CoreEngine
+ * - Delegate execution to EnginesManager
  *
  * Architectural role:
  * - Acts as the core bootstrapper
@@ -89,10 +95,20 @@ import {
  * - managers/services → runtime components
  *
  * Design principles:
+ * - Static declarative structure with dynamic application behavior
  * - Deterministic initialization order
  * - Explicit dependency wiring
  * - Async-capable initialization without lazy runtime wiring
  * - Centralized error handling
+ *
+ * Declarative lifecycle:
+ * - Modules, actions, flags and other declaration domains
+ *   are supplied before Core construction.
+ * - Declaration dictionaries and lookup indexes are finalized
+ *   during initialization.
+ * - Dynamic declaration registration during runtime is unsupported.
+ * - Application-specific dynamic data remains the responsibility
+ *   of action implementations and application-owned runtime state.
  *
  * Error handling:
  * - All errors routed through handleCoreError()
@@ -100,13 +116,15 @@ import {
  * - Unknown errors converted to UNHANDLED_ERROR
  *
  * Instance model:
- * - Singleton-like behavior enforced via static flag
- * - Multiple instantiations are forbidden
+ * - One initialization lifecycle per loaded CLI module.
+ * - Multiple instance creation is explicitly forbidden.
+ * - Instance recreation and runtime reset are unsupported.
+ * - Independent application executions use independent processes.
+ * - Test isolation is the responsibility of the test infrastructure.
  *
  * Notes:
  * - This class is a low-level constructor, not final DX layer
  * - Future abstraction (cliCreator) will wrap this API
- * - destroy() exists for testing purposes only (not production design)
  *
  * @template TEvents
  * @template TStages
@@ -123,6 +141,14 @@ export class CLI<
 	const TTexts extends CoreTextsShape,
 	const TApp extends RuntimeAppShape
 > {
+	/**
+	 * Indicates whether the loaded CLI class has already
+	 * entered its unique initialization lifecycle.
+	 *
+	 * The Core does not support instance recreation
+	 * or runtime reset within the same loaded module.
+	 */
+	private static _instanceClaimed = false;
 
 	/**
 	 * Internal execution context.
@@ -133,15 +159,16 @@ export class CLI<
 			console: {
 				level: 'info',
 				scope: 'app',
-				showScope: false,
-				showOrigin: false,
-				showLevel: false,
-				showTS: false,
-				showPhase: false,
+				colors: true,
+				showEventScope: false,
+				showEventOrigin: false,
+				showEventLevel: false,
+				showEventTS: false,
+				showEventPhase: false,
 			},
 			engine: 'fed',
 		},
-		helpers: { core: {} },
+		helpers: {},
 		services: { snapshot: {}, tools: {}, runtime: {} },
 		api: { console: {}, devapi: {} }
 	} as Context<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>;
@@ -157,7 +184,7 @@ export class CLI<
 	 * - `EventsManager` is created immediately
 	 * - all other managers/services are only instantiated here and initialized later
 	 */
-	private constructor(options: CLIUserSettings<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>) {
+	private constructor(options: CLIOptions<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>) {
 
 		// Basic CLI settings ovverriding
 		this._overrideSettings(options.settings);
@@ -169,6 +196,7 @@ export class CLI<
 		this._ctx.helpers.core = CoreHelpers.create(this._ctx);
 		this._ctx.helpers.parser = ParserHelpers.create();
 		this._ctx.helpers.modules = ModulesHelpers.create();
+		this._ctx.helpers.i18n = I18nHelpers.create();
 
 		// the channels are transverse to the core, it defines the output policies and capabilities
 		this._ctx.channels = ChannelsManager.create(this._ctx, options.channels);
@@ -188,7 +216,7 @@ export class CLI<
 	 * At this stage components are only constructed, not fully initialized.
 	 * Their async `init()` methods are executed later by `_initContext()`.
 	 */
-	private _setupContext(options: CLIUserSettings<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>) {
+	private _setupContext(options: CLIOptions<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>) {
 
 		// Start all APIs
 		this._ctx.api.console = CoreConsoleService.create(this._ctx);
@@ -220,7 +248,7 @@ export class CLI<
 		this._ctx.modules = ModulesManager.create(this._ctx, options.modules);
 
 		// And finally engine
-		this._ctx.engine = CoreEngine.create(this._ctx);
+		this._ctx.engine = EnginesManager.create(this._ctx);
 
 	}
 
@@ -264,11 +292,12 @@ export class CLI<
 				this._ctx.settings.console ??= {};
 				if (settings.console.level !== undefined) this._ctx.settings.console.level = settings.console.level;
 				if (settings.console.scope !== undefined) this._ctx.settings.console.scope = settings.console.scope;
-				if (settings.console.showScope !== undefined) this._ctx.settings.console.showScope = settings.console.showScope;
-				if (settings.console.showOrigin !== undefined) this._ctx.settings.console.showOrigin = settings.console.showOrigin;
-				if (settings.console.showLevel !== undefined) this._ctx.settings.console.showLevel = settings.console.showLevel;
-				if (settings.console.showTS !== undefined) this._ctx.settings.console.showTS = settings.console.showTS;
-				if (settings.console.showPhase !== undefined) this._ctx.settings.console.showPhase = settings.console.showPhase;
+				if (settings.console.colors !== undefined) this._ctx.settings.console.colors = settings.console.colors;
+				if (settings.console.showEventScope !== undefined) this._ctx.settings.console.showEventScope = settings.console.showEventScope;
+				if (settings.console.showEventOrigin !== undefined) this._ctx.settings.console.showEventOrigin = settings.console.showEventOrigin;
+				if (settings.console.showEventLevel !== undefined) this._ctx.settings.console.showEventLevel = settings.console.showEventLevel;
+				if (settings.console.showEventTS !== undefined) this._ctx.settings.console.showEventTS = settings.console.showEventTS;
+				if (settings.console.showEventPhase !== undefined) this._ctx.settings.console.showEventPhase = settings.console.showEventPhase;
 			}
 		}
 	}
@@ -292,13 +321,16 @@ export class CLI<
 	}
 
 	/**
-	 * Centralized error handler.
+	 * Handle structural Core errors and unexpected failures.
 	 *
-	 * This method normalizes both `CoreError` and unexpected thrown errors into
-	 * the same final panic path, so raw Node.js stacks do not leak into the
-	 * default CLI output.
+	 * Registered CoreError instances are reported through
+	 * the synchronous panic handler.
+	 *
+	 * Unexpected errors are rethrown after optionally
+	 * reporting the supplied contextual description.
 	 *
 	 * @throws never
+	 *
 	 */
 	private static handleCoreError(
 		err: unknown,
@@ -340,22 +372,6 @@ export class CLI<
 		return CLI.handleCoreError(err, desc);
 
 	}
-	// private static handleCoreError(err: unknown, desc?: string): never {
-	// 	if (err instanceof CoreError) {
-	// 		CoreError.panic(err.key, err.desc);
-	// 	}
-	//
-	// 	if (err instanceof CoreEventError) {
-	// 		console.error(err.message);
-	// 		process.exit(err.exitCode);
-	// 	}
-	//
-	// 	if (desc) console.error(desc);
-	// 	throw err;
-	// 	// CoreError.panic("unknownError", desc);
-	//
-	//
-	// }
 
 	/**
 	 * Build the public CLI instance from declarative user options.
@@ -376,19 +392,37 @@ export class CLI<
 		const TTexts extends CoreTextsShape,
 		TApp extends RuntimeAppShape
 	>(
-		options?: CLIOptions<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>,
-	): CLI<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp> {
+		options?: CLIInitOptions<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>,
+	): CLI<TEvents, TChannels, TStages, CustomGlobalsWithModuleActions<TGlobals, TModules>, TModules, TTexts, TApp> {
 
 		try {
+			if (CLI._instanceClaimed) {
+				throw new CoreError(
+					"instanceDuplicated",
+					"Only one Core instance is allowed per loaded CLI module."
+				);
+			}
 
-			const instance = new CLI({
+			CLI._instanceClaimed = true;
+
+			type EffectiveGlobals = CustomGlobalsWithModuleActions<TGlobals, TModules>;
+
+			const instance = new CLI<
+				TEvents,
+				TChannels,
+				TStages,
+				EffectiveGlobals,
+				TModules,
+				TTexts,
+				TApp
+			>({
 				meta: options?.meta,
 				settings: options?.settings,
 				texts: buildTexts(options?.texts),
 				events: buildEvents(options?.events),
 				channels: buildChannels(options?.channels),
 				stages: buildStages(options?.stages),
-				globals: buildGlobals(options?.globals),
+				globals: buildGlobals(options?.globals, options?.modules),
 				modules: buildModules(options?.modules),
 				app: options?.app || {} as TApp
 			});

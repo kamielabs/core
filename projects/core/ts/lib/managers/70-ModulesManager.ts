@@ -24,11 +24,10 @@ import {
 	BuiltinModuleFlags,
 	CustomModuleFlags,
 	ParsedOptionValue,
-	SingleAction,
-	DefaultAction,
-	ModuleAction,
+	ActionInfos,
 	BuiltinModuleWithOptionsKey,
 	CustomModuleWithOptionsKey,
+	RuntimeModuleDraft,
 	RuntimeGlobalsFacts,
 	RuntimeCoreEvent,
 	UsageRoute,
@@ -36,10 +35,11 @@ import {
 	ActionFlagIndexEntry,
 	RuntimeAppShape,
 	CoreChannelsShape,
-	CoreTextsShape
+	CoreTextsShape,
+	ModuleIndex
 } from "@types";
 
-import { BUILTIN_MODULES, FinalModules } from "@data";
+import { FinalModules } from "@data";
 
 import { helpAction, versionAction } from "@data/modules";
 
@@ -115,7 +115,7 @@ export class ModulesManager<
 
 	private _ctx: Context<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>;
 	private _dict: CoreModulesShapeDecl<TModules>;
-	private _draft?: RuntimeModuleFacts | undefined;
+	private _draft?: RuntimeModuleDraft | undefined;
 	private _resolved?: RuntimeModuleFacts;
 
 
@@ -169,10 +169,10 @@ export class ModulesManager<
 	 * Builtin action hooks registry.
 	 */
 	private _builtinActionHooks: {
-		[M in BuiltinModuleKey<TModules>]?: {
-			[A in keyof BuiltinActions<TModules, M>]?: ActionHook<
+		[M in BuiltinModuleKey]?: {
+			[A in keyof BuiltinActions<M>]?: ActionHook<
 				TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp,
-				BuiltinActionFlags<TModules, M, A>
+				BuiltinActionFlags<M, A>
 			>
 		}
 	} = {};
@@ -269,28 +269,22 @@ export class ModulesManager<
 	}
 
 	/**
-	 * Store the mutable runtime module draft before final freezing.
-	 *
-	 * The draft represents the transient resolution state used between
-	 * `_resolveRuntime()` and `_setResolved()`.
+	 * Store the mutable runtime module draft before finalization.
 	 */
-	private _setDraft(state: RuntimeModuleFacts) {
+	private _setDraft(state: RuntimeModuleDraft) {
 		this._draft = state;
 	}
 
 	/**
-	 * Return the current mutable runtime draft.
-	 *
-	 * This state only exists during module resolution, before the final
-	 * runtime facts are frozen.
+	 * Return the current mutable runtime module draft.
 	 */
-	public getDraft(): RuntimeModuleFacts {
+	public getDraft(): RuntimeModuleDraft {
 		if (!this._draft) {
 			this._ctx.events.throw('modulesMissingDraft');
 		}
+
 		return this._draft;
 	}
-
 
 	/**
 	 * Clear the mutable runtime draft once resolution has completed.
@@ -300,15 +294,13 @@ export class ModulesManager<
 	}
 
 	/**
-	 * Freeze and persist the final runtime module facts.
-	 *
-	 * Once stored, module runtime facts become immutable and define the single
-	 * source of truth consumed later by the selected engine and action runner.
+	 * Freeze and persist the final immutable runtime module facts.
 	 */
-	private _setResolved(state: RuntimeModuleFacts): void | never {
+	private _setResolved(state: RuntimeModuleDraft): void | never {
 		if (this._resolved) {
 			this._ctx.events.throw('modulesAlreadyResolved');
 		}
+
 		this._resolved = this._ctx.helpers.core.deepClone(state);
 		this._resolved = this._ctx.helpers.core.deepFreeze(this._resolved);
 	}
@@ -344,30 +336,48 @@ export class ModulesManager<
 		return Object.entries(this._dict.modules) as Array<[string, ModuleInfos]>;
 	}
 
+
 	/**
-	 * Build all module-related indexes.
+	 * Validate module coexistence and build module-related indexes.
 	 *
-	 * Includes:
-	 * - module name/alias resolution
-	 * - action indexes
-	 * - flag indexes
+	 * Builds:
+	 * - Module name and alias indexes.
+	 * - Action name and alias indexes.
+	 * - Module-level and action-level flag indexes.
 	 *
-	 * Validation:
-	 * - "__defaultModule__" cannot coexist with other modules
+	 * When the implicit "__defaultModule__" entry is present,
+	 * additional modules are allowed only if they expose
+	 * a declarative global entry point.
 	 *
-	 * This step is purely declarative:
-	 * it prepares lookup structures used later by parser-driven runtime resolution.
+	 * This rule applies equally to builtin and custom modules.
 	 *
+	 * This step operates exclusively on declarations and
+	 * prepares the lookup structures used during runtime
+	 * module and action resolution.
 	 */
 	private async _resolveIndexes() {
+
 		const modules = this._getModuleEntries();
+		const hasDefaultModule = modules.some(
+			([name]) => name === "__defaultModule__"
+		);
 
-		const customModules = modules.filter(([name]) => !(name in BUILTIN_MODULES));
+		if (hasDefaultModule) {
 
-		const hasDefaultModule = customModules.some(([name]) => name === "__defaultModule__");
+			for (const [moduleName, module] of modules) {
 
-		if (hasDefaultModule && customModules.length > 1) {
-			this._ctx.events.throw('modulesConflictModule');
+				if (moduleName === "__defaultModule__") continue;
+
+				if (module.defaultAction?.__defaultAction__?.global) {
+					continue;
+				}
+
+				this._ctx.events.throw('modulesConflictModule', {
+					details: [
+						`module: ${moduleName}`
+					]
+				});
+			}
 		}
 
 		for (const [moduleName, module] of modules) {
@@ -387,16 +397,18 @@ export class ModulesManager<
 	}
 
 	/**
-	 * Extract action entries from module.
+	 * Extract canonical action entries from a module declaration.
 	 *
-	 * Supports:
-	 * - actions
-	 * - defaultAction
-	 * - singleAction
+	 * Supports named actions, default actions and single actions.
+	 * Default actions with global entry points use the same
+	 * defaultAction container as ordinary default actions.
+	 *
+	 * Returns an empty collection when no action container
+	 * is declared.
 	 */
 	private _getActionEntries(
 		module: ModuleInfos
-	): Array<[string, ModuleAction | DefaultAction | SingleAction]> {
+	): Array<[string, ActionInfos]> {
 
 		if ("actions" in module && module.actions) {
 			return Object.entries(module.actions);
@@ -414,7 +426,14 @@ export class ModulesManager<
 	}
 
 	/**
-	 * Validate that module defines only one action container.
+	 * Validate action container compatibility within a module.
+	 *
+	 * Action containers are optional.
+	 * A module cannot declare multiple action container
+	 * forms simultaneously.
+	 *
+	 * This validation checks container conflicts rather than
+	 * requiring an action declaration.
 	 */
 	private _validateActionContainer(moduleName: string, module: ModuleInfos): void | never {
 		const hasActions = "actions" in module && !!module.actions;
@@ -638,20 +657,38 @@ export class ModulesManager<
 	// -----------------------------------------------------
 
 	/**
-	 * Resolve builtin override from globals.
+	 * Resolve a module selected through its global option.
 	 *
-	 * Supports:
-	 * - help
-	 * - version
-	 *
-	 * These overrides short-circuit normal module/action resolution.
+	 * Only explicitly declared module entry points
+	 * are considered.
 	 */
-	private _resolveBuiltinOverride(globals: RuntimeGlobalsFacts) {
-		if (globals.core?.help) return "help";
-		if (globals.core?.version) return "version";
+	private _resolveGlobalModule(
+		globals: RuntimeGlobalsFacts,
+		moduleIndex: ModuleIndex
+	): string | null {
+
+		for (const groupName of ["core", "actions"]) {
+
+			const group = globals[groupName];
+
+			if (!group) continue;
+
+			for (const [optionName, value] of Object.entries(group)) {
+
+				if (value !== true) continue;
+
+				if (this._ctx.helpers.modules.isGlobalModule(
+					moduleIndex,
+					groupName,
+					optionName
+				)) {
+					return optionName;
+				}
+			}
+		}
+
 		return null;
 	}
-
 	/**
 	 * Detect single-module runtime mode.
 	 *
@@ -675,66 +712,74 @@ export class ModulesManager<
 	 */
 	public async resolve(): Promise<void> {
 		const draft = await this._resolveRuntime();
-		this._setDraft(draft);
 
+		this._setDraft(draft);
 
 		await this._executeModuleHook(draft);
 
-		this._setResolved(this._ctx.helpers.core.deepClone(draft));
+		this._setResolved(
+			this._ctx.helpers.core.deepClone(draft)
+		);
+
 		this._clearDraft();
 	}
-
 	// -----------------------------------------------------
 	// RUNTIME RESOLUTION
 	// -----------------------------------------------------
 
 	/**
-	 * Compute RuntimeModuleFacts.
-	 *
-	 * Handles:
-	 * - builtin overrides (help/version)
-	 * - single module mode
-	 * - full module/action parsing
-	 *
-	 * Parsing behavior:
-	 * - consumes the parser progressively
-	 * - relies on left-to-right state progression only
-	 * - never rewinds or replays tokens
+	 * Construct an independent mutable module runtime draft.
 	 *
 	 * Resolution order:
-	 * - builtin global override
-	 * - single-module shortcut
-	 * - standard parser-driven module/action resolution
+	 * - Declarative global module entry point selection.
+	 * - Implicit single-action execution.
+	 * - Standard module and action parsing.
+	 *
+	 * Consumes immutable parser snapshots and creates
+	 * independent mutable option dictionaries and arguments.
+	 *
+	 * The resulting draft can be modified by the module
+	 * hook without affecting any published parser snapshot.
 	 */
-	private async _resolveRuntime(): Promise<RuntimeModuleFacts> {
+	private async _resolveRuntime(): Promise<RuntimeModuleDraft> {
 		const parser = this._ctx.parser;
 		const dict = this.getDict();
 
 		const moduleFlags = this._dict.flagIndex.module;
 		const actionFlags = this._dict.flagIndex.action;
 
+		const globalModule = this._resolveGlobalModule(
+			this._ctx.globals.getResolved(),
+			dict.moduleIndex
+		);
 
-		const overrideAction = this._resolveBuiltinOverride(this._ctx.globals.getResolved()!);
 
-		if (overrideAction) {
+		if (globalModule) {
+			const defaultActionFlags = actionFlags[globalModule]?.__defaultAction__;
+
+			const selectedActionFlags = defaultActionFlags
+				? { [globalModule]: { __defaultAction__: defaultActionFlags } }
+				: {};
+
 			await parser.resolveModule(
 				dict.moduleIndex,
 				dict.actionIndex,
-				this._ctx.helpers.modules.buildParserFlagIndexFromModule(dict.modules, moduleFlags),
-				this._ctx.helpers.modules.buildParserFlagIndexFromAction(dict.modules, actionFlags),
-				overrideAction
+				undefined,
+				this._ctx.helpers.modules.buildParserFlagIndexFromAction(
+					dict.modules,
+					selectedActionFlags
+				),
+				globalModule
 			);
 
-
 			const parsed = parser.getContext();
-
 			return {
 				moduleName: parsed.module!,
 				moduleOptions: {},
 				actionName: parsed.action!,
-				actionOptions: parsed.actionOptions ?? {},
-				args: parsed.args ?? []
-			}
+				actionOptions: { ...parsed.actionOptions },
+				args: [...(parsed.args ?? [])]
+			};
 		}
 
 		if (this._isSingleModuleRuntime()) {
@@ -747,7 +792,7 @@ export class ModulesManager<
 				moduleOptions: {},
 				actionName: "__singleAction__",
 				actionOptions: {},
-				args: parsed.args ?? []
+				args: [...(parsed.args ?? [])]
 			};
 		}
 
@@ -763,11 +808,12 @@ export class ModulesManager<
 
 		return {
 			moduleName: parsed.module ?? "",
-			moduleOptions: parsed.moduleOptions ?? {},
+			moduleOptions: { ...parsed.moduleOptions },
 			actionName: parsed.action ?? "",
-			actionOptions: parsed.actionOptions ?? {},
-			args: parsed.args ?? []
+			actionOptions: { ...parsed.actionOptions },
+			args: [...(parsed.args ?? [])]
 		};
+
 	}
 
 	private _resolveUsageRoute(events: RuntimeCoreEvent<string>[]): UsageRoute {
@@ -887,25 +933,25 @@ export class ModulesManager<
 			});
 		}
 
-		const runtimeCtx = {
+		const runtimeCtx = Object.freeze({
 			tools: this._ctx.services.tools.actionContext(this._ctx),
 			runtime: this._ctx.services.runtime.actionContext(this._ctx),
 			snapshot: this._ctx.services.snapshot.snapshotContext(this._ctx),
-			live: {
+			live: Object.freeze({
 				events: this._ctx.events.getLive().list
-			}
-		};
+			})
+		});
 
 		if (this._beforeActionHook) {
 			await this._beforeActionHook(runtimeCtx);
 		}
 
 		// Execute Action Hook
-		await hook({
+		await hook(Object.freeze({
 			options: resolved.actionOptions,
 			args: resolved.args,
 			...runtimeCtx
-		});
+		}));
 
 		if (this._afterActionHook) {
 			await this._afterActionHook(runtimeCtx);
@@ -1001,7 +1047,7 @@ export class ModulesManager<
 	 *
 	 * Module hooks run after runtime resolution and before the final action runner.
 	 */
-	private async _executeModuleHook(runtime: RuntimeModuleFacts) {
+	private async _executeModuleHook(runtime: RuntimeModuleDraft) {
 		const hook = this.getModuleHook(runtime.moduleName);
 
 		if (!hook) return;
@@ -1060,8 +1106,8 @@ export class ModulesManager<
 	 * such as `help` and `version`.
 	 */
 	private _registerBuiltinActionHook<
-		M extends BuiltinModuleKey<TModules>,
-		A extends keyof BuiltinActions<TModules, M>
+		M extends BuiltinModuleKey,
+		A extends keyof BuiltinActions<M>
 	>(
 		module: M,
 		action: A,
@@ -1073,7 +1119,7 @@ export class ModulesManager<
 			TModules,
 			TTexts,
 			TApp,
-			BuiltinActionFlags<TModules, M, A>
+			BuiltinActionFlags<M, A>
 		>
 	) {
 		this._builtinActionHooks[module] ??= {};

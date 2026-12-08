@@ -1,28 +1,55 @@
 // NOTE:
-// - This file defines hook-level method exposures for the Events system
-// - It does NOT implement logic, only re-exports typed methods from EventsManager
-// - Used by ToolsService to expose controlled capabilities to hooks
+// - This file defines internal EventsManager dependencies
+//   and canonical developer event method projections.
+// - Method signatures are derived directly from EventsManager.
 
 // WARNING:
-// - These types directly mirror EventsManager methods
-// - Any change in EventsManager signatures MUST be reflected here
+// - Preserve the generic event key and payload constraints.
+// - Signal and message methods have distinct lifecycle requirements.
+// - Terminal event methods must preserve their throwing semantics.
 
-import {
+import type {
 	CLISettings,
-	CoreChannelsShape,
 	CoreEventsShape,
+	CoreChannelsShape,
+	CoreStagesShape,
 	CoreGlobalsShape,
 	CoreModulesShape,
-	CoreStagesShape,
 	CoreTextsShape,
-	RuntimeAppShape,
-} from "@types"
+	RuntimeAppShape
+} from "@types";
 
-import { ChannelsManager, EventsManager, I18nManager } from "@managers"
-import { CoreProviders } from "@providers";
-import { CoreHelpers } from "@helpers";
+import type {
+	ChannelsManager,
+	EventsManager,
+	I18nManager
+} from "@managers";
 
+import type { CoreProviders } from "@providers";
+import type { CoreHelpers } from "@helpers";
 
+// -----------------------------------------------------
+// EVENTS MANAGER CONTEXT
+// -----------------------------------------------------
+
+/**
+ * Internal dependency context required by EventsManager.
+ *
+ * Provides access to execution settings, system providers,
+ * Core utilities, channel dispatch and event translation.
+ *
+ * NOTE:
+ * - Output routing remains owned by ChannelsManager.
+ * - Event translation remains owned by I18nManager.
+ *
+ * @template TEvents - Event declaration shape.
+ * @template TChannels - Channel declaration shape.
+ * @template TStages - Stage declaration shape.
+ * @template TGlobals - Global option declaration shape.
+ * @template TModules - Module declaration shape.
+ * @template TTexts - Standalone text declaration shape.
+ * @template TApp - Application-owned runtime state shape.
+ */
 export type EventsManagerContext<
 	TEvents extends CoreEventsShape,
 	TChannels extends CoreChannelsShape,
@@ -32,27 +59,40 @@ export type EventsManagerContext<
 	TTexts extends CoreTextsShape,
 	TApp extends RuntimeAppShape
 > = {
+
+	/** Core execution settings. */
 	settings: CLISettings;
-	providers: CoreProviders,
+
+	/** System and utility providers. */
+	providers: CoreProviders;
+
 	helpers: {
-		core: CoreHelpers
-	},
-	channels: { dispatchEvent: ChannelsManager<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>["dispatchEvent"] },
-	i18n: { trEvent: I18nManager<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>["trEvent"] }
-}
+
+		/** Shared Core utilities. */
+		core: CoreHelpers;
+	};
+
+	channels: {
+
+		/** Dispatches runtime events through declared channels. */
+		dispatchEvent: ChannelsManager<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>["dispatchEvent"];
+	};
+
+	i18n: {
+
+		/** Resolves event message translations. */
+		trEvent: I18nManager<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>["trEvent"];
+	};
+};
+
+// -----------------------------------------------------
+// DEVELOPER SIGNAL METHODS
+// -----------------------------------------------------
 
 /**
- * SignalTraceHookMethod
+ * Emits a custom non-terminal signal at trace level.
  *
- * Type alias for EventsManager.signalTrace.
- *
- * Exposed to hooks to emit "trace" level low-level signals.
- *
- * @template TEvents
- * @template TStages
- * @template TGlobals
- * @template TModules
- * @template TTranslations
+ * Available before and after internationalization resolution.
  */
 export type SignalTraceHookMethod<
 	TEvents extends CoreEventsShape,
@@ -63,20 +103,12 @@ export type SignalTraceHookMethod<
 	TTexts extends CoreTextsShape,
 	TApp extends RuntimeAppShape
 > =
-	EventsManager<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>['signalTrace'];
+	EventsManager<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>["signalTrace"];
 
 /**
- * SignalDebugHookMethod
+ * Emits a custom non-terminal signal at debug level.
  *
- * Type alias for EventsManager.signalDebug.
- *
- * Exposed to hooks to emit "debug" level low-level signals
- *
- * @template TEvents
- * @template TStages
- * @template TGlobals
- * @template TModules
- * @template TTranslations
+ * Available before and after internationalization resolution.
  */
 export type SignalDebugHookMethod<
 	TEvents extends CoreEventsShape,
@@ -87,20 +119,12 @@ export type SignalDebugHookMethod<
 	TTexts extends CoreTextsShape,
 	TApp extends RuntimeAppShape
 > =
-	EventsManager<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>['signalDebug'];
+	EventsManager<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>["signalDebug"];
 
 /**
- * SignalInfoHookMethod
+ * Emits a custom non-terminal signal at info level.
  *
- * Type alias for EventsManager.signalInfo.
- *
- * Exposed to hooks to emit "info" level low-level signals.
- *
- * @template TEvents
- * @template TStages
- * @template TGlobals
- * @template TModules
- * @template TTranslations
+ * Available before and after internationalization resolution.
  */
 export type SignalInfoHookMethod<
 	TEvents extends CoreEventsShape,
@@ -111,20 +135,12 @@ export type SignalInfoHookMethod<
 	TTexts extends CoreTextsShape,
 	TApp extends RuntimeAppShape
 > =
-	EventsManager<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>['signalInfo'];
+	EventsManager<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>["signalInfo"];
 
 /**
- * SignalWarnHookMethod
+ * Emits a custom non-terminal signal at warning level.
  *
- * Type alias for EventsManager.signalWarn.
- *
- * Exposed to hooks to emit "warning" level low-level signals.
- *
- * @template TEvents
- * @template TStages
- * @template TGlobals
- * @template TModules
- * @template TTranslations
+ * Available before and after internationalization resolution.
  */
 export type SignalWarnHookMethod<
 	TEvents extends CoreEventsShape,
@@ -135,20 +151,18 @@ export type SignalWarnHookMethod<
 	TTexts extends CoreTextsShape,
 	TApp extends RuntimeAppShape
 > =
-	EventsManager<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>['signalWarn'];
+	EventsManager<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>["signalWarn"];
 
 /**
- * SignalThrowHookMethod
+ * Throws a custom terminal signal event.
  *
- * Type alias for EventsManager.signalThrow.
+ * Available before and after internationalization resolution.
  *
- * Exposed to hooks to emit terminal signal events.
- *
- * @template TEvents
- * @template TStages
- * @template TGlobals
- * @template TModules
- * @template TTranslations
+ * WARNING:
+ * - Throws synchronously and never returns.
+ * - Interrupts the current execution flow.
+ * - Terminal event dispatch is deferred to Core error handling.
+ * - This is not equivalent to console error or fatal output.
  */
 export type SignalThrowHookMethod<
 	TEvents extends CoreEventsShape,
@@ -159,20 +173,17 @@ export type SignalThrowHookMethod<
 	TTexts extends CoreTextsShape,
 	TApp extends RuntimeAppShape
 > =
-	EventsManager<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>['signalThrow'];
+	EventsManager<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>["signalThrow"];
+
+// -----------------------------------------------------
+// DEVELOPER MESSAGE METHODS
+// -----------------------------------------------------
 
 /**
- * MessageTraceHookMethod
+ * Emits a custom non-terminal translated message
+ * at trace level.
  *
- * Type alias for EventsManager.messageTrace.
- *
- * Exposed to hooks to emit "trace" level i18n-capable messages.
- *
- * @template TEvents
- * @template TStages
- * @template TGlobals
- * @template TModules
- * @template TTranslations
+ * Requires finalized internationalization facts.
  */
 export type MessageTraceHookMethod<
 	TEvents extends CoreEventsShape,
@@ -183,20 +194,13 @@ export type MessageTraceHookMethod<
 	TTexts extends CoreTextsShape,
 	TApp extends RuntimeAppShape
 > =
-	EventsManager<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>['messageTrace'];
+	EventsManager<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>["messageTrace"];
 
 /**
- * MessageDebugHookMethod
+ * Emits a custom non-terminal translated message
+ * at debug level.
  *
- * Type alias for EventsManager.messageDebug.
- *
- * Exposed to hooks to emit "debug" level i18n-capable messages.
- *
- * @template TEvents
- * @template TStages
- * @template TGlobals
- * @template TModules
- * @template TTranslations
+ * Requires finalized internationalization facts.
  */
 export type MessageDebugHookMethod<
 	TEvents extends CoreEventsShape,
@@ -207,20 +211,13 @@ export type MessageDebugHookMethod<
 	TTexts extends CoreTextsShape,
 	TApp extends RuntimeAppShape
 > =
-	EventsManager<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>['messageDebug'];
+	EventsManager<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>["messageDebug"];
 
 /**
- * MessageInfoHookMethod
+ * Emits a custom non-terminal translated message
+ * at info level.
  *
- * Type alias for EventsManager.messageInfo.
- *
- * Exposed to hooks to emit "info" level i18n-capable messages.
- *
- * @template TEvents
- * @template TStages
- * @template TGlobals
- * @template TModules
- * @template TTranslations
+ * Requires finalized internationalization facts.
  */
 export type MessageInfoHookMethod<
 	TEvents extends CoreEventsShape,
@@ -231,20 +228,13 @@ export type MessageInfoHookMethod<
 	TTexts extends CoreTextsShape,
 	TApp extends RuntimeAppShape
 > =
-	EventsManager<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>['messageInfo'];
+	EventsManager<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>["messageInfo"];
 
 /**
- * MessageWarnHookMethod
+ * Emits a custom non-terminal translated message
+ * at warning level.
  *
- * Type alias for EventsManager.messageWarn.
- *
- * Exposed to hooks to emit "warning" level i18n-capable messages.
- *
- * @template TEvents
- * @template TStages
- * @template TGlobals
- * @template TModules
- * @template TTranslations
+ * Requires finalized internationalization facts.
  */
 export type MessageWarnHookMethod<
 	TEvents extends CoreEventsShape,
@@ -255,20 +245,17 @@ export type MessageWarnHookMethod<
 	TTexts extends CoreTextsShape,
 	TApp extends RuntimeAppShape
 > =
-	EventsManager<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>['messageWarn'];
+	EventsManager<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>["messageWarn"];
 
 /**
- * MessageThrowHookMethod
+ * Throws a custom terminal message event.
  *
- * Type alias for EventsManager.messageThrow.
- *
- * Exposed to hooks to emit terminal i18n-capable messages.
- *
- * @template TEvents
- * @template TStages
- * @template TGlobals
- * @template TModules
- * @template TTranslations
+ * WARNING:
+ * - Requires finalized internationalization facts.
+ * - Throws synchronously and never returns.
+ * - Interrupts the current execution flow.
+ * - Terminal event dispatch is deferred to Core error handling.
+ * - This is not equivalent to console error or fatal output.
  */
 export type MessageThrowHookMethod<
 	TEvents extends CoreEventsShape,
@@ -279,10 +266,27 @@ export type MessageThrowHookMethod<
 	TTexts extends CoreTextsShape,
 	TApp extends RuntimeAppShape
 > =
-	EventsManager<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>['messageThrow'];
+	EventsManager<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>["messageThrow"];
 
+// -----------------------------------------------------
+// DEVELOPER EVENT QUERY METHODS
+// -----------------------------------------------------
 
-
+/**
+ * Retrieves historical runtime events matching
+ * optional filter criteria.
+ *
+ * Available throughout developer hook execution.
+ *
+ * NOTE:
+ * - Active filter criteria are combined using intersection semantics.
+ * - Results are returned in chronological emission order.
+ *
+ * WARNING:
+ * - Returned event objects reference the internal runtime history.
+ * - Results are not independent immutable snapshots.
+ * - Consumers must not mutate returned event objects.
+ */
 export type GetFilteredEventsMethod<
 	TEvents extends CoreEventsShape,
 	TChannels extends CoreChannelsShape,
@@ -292,5 +296,4 @@ export type GetFilteredEventsMethod<
 	TTexts extends CoreTextsShape,
 	TApp extends RuntimeAppShape
 > =
-	EventsManager<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>['getFilteredEvents'];
-
+	EventsManager<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>["getFilteredEvents"];

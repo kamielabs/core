@@ -1,87 +1,60 @@
-import {
+import type {
 	Context,
 	SnapshotFullContext
 } from "@contexts";
-import {
-	CoreChannelsShape,
+
+import type {
 	CoreEventsShape,
+	CoreChannelsShape,
+	CoreStagesShape,
 	CoreGlobalsShape,
 	CoreModulesShape,
-	CoreStagesShape,
 	CoreTextsShape,
 	RuntimeAppShape,
+	DeepReadonly
 } from "@types";
 
 /**
- * SnapshotService
- *
- * Read-only exposure service for core declarations.
+ * Immutable exposure service for Core declarations
+ * and effective configuration.
  *
  * Responsibilities:
- * - Provide a consistent snapshot of all core configuration dictionaries
- * - Expose static data structures (settings, events, stages, globals, modules, i18n)
- * - Allow hooks to inspect the full declared configuration at any time
+ * - Aggregate Core metadata, settings and declaration dictionaries.
+ * - Construct a fully detached snapshot of these data structures.
+ * - Enforce deep runtime immutability before publication.
  *
- * Scope:
- * - Only returns declaration data (no runtime state)
- * - No mutation, no transformation, no logic
+ * NOTE:
+ * - Snapshots contain declaration data, not runtime facts.
+ * - Snapshots are available after Core initialization.
+ * - Each invocation constructs an independent snapshot.
  *
- * Snapshot content:
- * - settings → CLI configuration
- * - events → event definitions
- * - stages → stage declarations
- * - i18n → translations dictionary
- * - globals → global options declaration
- * - modules → module definitions
- *
- * Design principles:
- * - Pure read-only access
- * - No side effects
- * - No dependency on runtime lifecycle state
- * - Always available (safe to call from any hook)
- *
- * Guarantees:
- * - All managers are initialized before usage
- * - All dictionaries are validated at construction time
- * - Snapshot is consistent and immutable from consumer perspective
- *
- * Usage:
- * - Accessed via ctx.snapshot.snapshotContext()
- * - Intended for inspection, debugging, and advanced hook logic
- *
- * Notes:
- * - This service must remain minimal and stable
- * - No runtime logic should be introduced here
- *
- * @template TEvents
- * @template TStages
- * @template TGlobals
- * @template TModules
- * @template TTranslations
+ * WARNING:
+ * - Never expose mutable references to Core internals.
+ * - Always clone the complete snapshot before freezing it.
+ * - Do not freeze manager-owned data through shared references.
+ * - Do not introduce runtime resolution or business logic here.
  */
 export class SnapshotService {
 
-	/**
-	 * Constructor.
-	 *
-	 */
 	private constructor() { }
 
 	public static create(): SnapshotService {
 		return new SnapshotService();
 	}
 
-
 	public init: () => Promise<void> = async (): Promise<void> => { };
+
 	/**
-	 * Return full snapshot of core declarations.
+	 * Constructs an independent immutable snapshot
+	 * of Core declarations and effective configuration.
 	 *
-	 * Behavior:
-	 * - Aggregates all manager dictionaries into a single object
-	 * - Provides read-only access to declared structures
-	 * - Intended to be called once the core context has been initialized
+	 * Construction steps:
+	 * - Aggregate the current declaration dictionaries.
+	 * - Deeply clone the complete data structure.
+	 * - Deeply freeze the detached copy.
 	 *
-	 * @returns SnapshotFullContext
+	 * WARNING:
+	 * - The aggregated source object must never be returned directly.
 	 */
 	public snapshotContext<
 		TEvents extends CoreEventsShape,
@@ -95,17 +68,24 @@ export class SnapshotService {
 		ctx: Context<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>
 	): SnapshotFullContext<TEvents, TChannels, TStages, TGlobals, TModules> {
 
-		const snap: SnapshotFullContext<TEvents, TChannels, TStages, TGlobals, TModules> = {
+		const snap = {
 			meta: ctx.meta.getMeta(),
 			settings: ctx.settings,
 			events: ctx.events.getDict(),
 			channels: ctx.channels.get(),
 			stages: ctx.stages.getDict(),
+
+			// TODO: Populate the internationalization snapshot dictionary.
 			i18n: {},
+
 			globals: ctx.globals.getDict(),
 			modules: ctx.modules.getDict(),
-		}
+		};
 
-		return snap
+		const frozen = ctx.helpers.core.deepFreeze(
+			ctx.helpers.core.deepClone(snap)
+		);
+
+		return frozen as typeof frozen & DeepReadonly<typeof frozen>;
 	}
 }

@@ -1,35 +1,23 @@
-// NOTE:
-// - CoreError is used for early-phase errors (before EventsManager is available)
-// - It provides a minimal, synchronous error handling mechanism
-
-import { CoreErrorsShape } from "@types";
-
-// WARNING:
-// - Should ONLY be used during initialization / pre-runtime phases
-// - Once EventsManager is available, prefer event-based error handling
-// - panic() will terminate the process immediately
-
-export class SilentPanicError extends Error {
-	constructor() {
-		super();
-	}
-}
+import {
+	CoreErrorCode,
+	CoreErrorName,
+	CoreErrorsShape
+} from "@types";
 
 /**
- * CoreError
+ * Specialized structural error used by the Core.
  *
- * Specialized core error class used before the event system becomes available.
+ * Current responsibilities:
+ * - Core construction and builder validation failures.
+ * - Early failures before event-based reporting is available.
+ * - Selected runtime failure scenarios requiring direct
+ *   error reporting outside the event dispatch pipeline.
  *
- * Current scope:
- * - bootstrap / pre-init failures
- * - builder-time validation failures
- * - a few transitional structural/runtime cases that are expected to become
- *   regular core events later
+ * Provides normalized error metadata and a synchronous
+ * terminal reporting mechanism.
  *
- * Design intent:
- * - keep early failures synchronous and deterministic
- * - avoid leaking raw Node.js stack traces in normal CLI output
- * - provide a normalized error shape until EventsManager is ready
+ * The error registry and reporting policy remain subject
+ * to future Core error handling consolidation.
  */
 export class CoreError extends Error {
 
@@ -60,7 +48,7 @@ export class CoreError extends Error {
 			source: 'Builders.buildEvents'
 		},
 		channelDuplicateName: {
-			name: 'CORE_EVENTS_DUPLICATE_NAME',
+			name: 'CORE_CHANNELS_DUPLICATE_NAME',
 			code: 'F00104',
 			source: 'Builders.buildChannels'
 		},
@@ -121,8 +109,8 @@ export class CoreError extends Error {
 		}
 	} satisfies CoreErrorsShape;
 
-	public readonly nameCode: string;
-	public readonly code: string;
+	public readonly nameCode: CoreErrorName;
+	public readonly code: CoreErrorCode;
 	public readonly source: string;
 
 	/**
@@ -187,12 +175,5 @@ export class CoreError extends Error {
 
 		}
 		process.exit(1);
-	}
-
-	/**
-	 * Return a raw registered CoreError definition.
-	 */
-	public static get(key: keyof typeof CoreError._coreErrors) {
-		return CoreError._coreErrors[key];
 	}
 }

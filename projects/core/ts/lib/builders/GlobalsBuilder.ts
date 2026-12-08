@@ -1,89 +1,117 @@
 // NOTE: Builders Role
 // - Builders perform minimal checks only
 // - Full validation (structure, duplicates, indexing) is handled by GlobalsManager
-// - "core" namespace is RESERVED and cannot be overridden or extended
+// - "core" and "actions" namespaces are RESERVED and cannot be overridden or extended
 
-// TODO: ARCHITECTURE (future)
-// Evaluate moving validation + indexing into Builders instead of Managers
-// (Builders = full producers, Managers = consumers)
+import {
+	BUILTIN_GLOBALS,
+	BUILTIN_MODULES
+} from "@data";
 
-import { BUILTIN_GLOBALS } from "@data";
-import { CoreGlobalsShape } from "@types";
+import type {
+	FinalGlobals
+} from "@data";
+
+import type {
+	CoreGlobalsShape,
+	CoreModulesShape,
+	CustomGlobalsWithModuleActions,
+	GlobalsShape,
+	ModuleInfos
+} from "@types";
+
 import { CoreError } from "@helpers";
 
 /**
- * buildGlobals
+ * Collect global options declared by module default actions.
  *
- * Merges built-in globals with user-defined globals.
- *
- * Lifecycle position:
- * - executed during `CLI.init()` static bootstrap
- * - runs before managers exist
- * - cannot rely on the core event system yet
- * - therefore reports failures through `CoreError` only
- *
- * Responsibilities:
- * - Prevent usage of reserved "core" namespace
- * - Perform shallow merge
- * - Preserve typing
- *
- * Non-responsibilities:
- * - No deep validation (structure, constraints)
- * - No index building
- * - No duplicate detection at option level
- *
- * These are handled by GlobalsManager during initialization.
- *
- * Architectural note:
- * - this builder is expected to disappear with RFC-0002 once validation/indexing
- *   fully moves into manager initialization
- *
- * @template TCustomGlobals - Custom globals shape
- * @param custom - Optional custom globals definition
- *
- * @throws CoreError if "core" namespace is defined in custom globals
- *
- * @returns Merged globals dictionary (builtins + custom)
+ * The canonical module name is used as the global option name.
+ * Original global option declarations are preserved.
  */
-export function buildGlobals<TCustomGlobals extends CoreGlobalsShape = {}>(
-	custom?: TCustomGlobals
-) {
+function extractModuleGlobals(
+	modules: CoreModulesShape
+): GlobalsShape {
 
-	/**
-	 * Clone built-ins to avoid accidental mutation.
-	 */
-	const validatedBuiltins = { ...BUILTIN_GLOBALS };
+	const globals: GlobalsShape = {};
 
-	/**
-	 * Prevent override or extension of reserved "core" namespace.
-	 *
-	 * Invariant:
-	 * - "core" is reserved for internal globals only
-	 * - Users cannot define or extend this group
-	 */
-	if (custom && "core" in custom) {
-		throw new CoreError(
-			"globalsNamespace",
-			`"core" namespace is reserved and cannot be defined in custom globals`
-		);
+	const entries = Object.entries(modules) as
+		Array<[string, ModuleInfos]>;
+
+	for (const [moduleName, module] of entries) {
+
+		const global =
+			module.defaultAction?.__defaultAction__?.global;
+
+		if (!global) continue;
+
+		globals[moduleName] = global;
 	}
 
-	/**
-	 * Fast path: no custom globals provided.
-	 */
-	if (!custom) {
-		return validatedBuiltins as typeof BUILTIN_GLOBALS & TCustomGlobals;
+	return globals;
+}
+
+/**
+ * Build the final global declarations dictionary.
+ *
+ * Sources:
+ * - builtin global declarations;
+ * - builtin module declarations;
+ * - custom global declarations;
+ * - custom module declarations.
+ *
+ * Reserved groups:
+ * - "core": builtin globals and builtin module globals;
+ * - "actions": custom module globals.
+ *
+ * Operates exclusively on source declarations,
+ * independently of other builders.
+ *
+ * Index construction and runtime resolution remain
+ * the responsibility of GlobalsManager.
+ */
+export function buildGlobals<
+	TCustomGlobals extends CoreGlobalsShape = {},
+	TCustomModules extends CoreModulesShape = {}
+>(
+	custom?: TCustomGlobals,
+	modules?: TCustomModules
+): FinalGlobals<
+	CustomGlobalsWithModuleActions<
+		TCustomGlobals,
+		TCustomModules
+	>
+> {
+
+	// Protect reserved global group namespaces.
+	for (const groupName of ["core", "actions"]) {
+
+		if (custom && groupName in custom) {
+			throw new CoreError(
+				"globalsNamespace",
+				`"${groupName}" namespace is reserved and cannot be defined in custom globals`
+			);
+		}
 	}
 
-	/**
-	 * Merge built-in and custom globals.
-	 *
-	 * NOTE: No override of built-ins possible due to "core" protection, other groups are freely extendable
-	 */
-	const merged = {
-		...validatedBuiltins,
-		...(custom ?? {})
+	// Collect builtin global declarations.
+	const core = {
+		...BUILTIN_GLOBALS.core,
+		...extractModuleGlobals(BUILTIN_MODULES)
 	};
 
-	return merged as typeof BUILTIN_GLOBALS & TCustomGlobals;
+	// Collect custom module global declarations.
+	const actions = extractModuleGlobals(modules ?? {});
+
+	// Build final declarations.
+	return {
+		...BUILTIN_GLOBALS,
+		...custom,
+		core,
+		actions
+	} as FinalGlobals<
+		CustomGlobalsWithModuleActions<
+			TCustomGlobals,
+			TCustomModules
+		>
+	>;
 }

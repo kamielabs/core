@@ -1,7 +1,15 @@
 import { describe, it, expect } from "vitest";
 
 import type { RuntimeTestSuite } from "./types";
-import { CoreChannelsShape, CoreEventsShape, CoreGlobalsShape, CoreModulesShape, CoreStagesShape, CoreTextsShape, RuntimeAppShape } from "@types";
+import {
+	CoreChannelsShape,
+	CoreEventsShape,
+	CoreGlobalsShape,
+	CoreModulesShape,
+	CoreStagesShape,
+	CoreTextsShape,
+	RuntimeAppShape
+} from "@types";
 
 import {
 	captureOutput,
@@ -39,80 +47,37 @@ export function createRuntimeTests<
 
 			it(test.name, async () => {
 
-				const { CLI } = await loadCLI();
+				const capture = captureOutput();
+				let setup: TSetup | undefined;
 
-				const cli = CLI.init(
-					suite.cli ?? {}
-				);
-
-				const setup =
-					await suite.setup?.(cli);
-
-				const { getOutput, restore } =
-					captureOutput();
+				const execute = async () => {
+					await withArgsAndEnv(test.args, test.envs, async () => {
+						const { CLI } = await loadCLI();
+						const cli = CLI.init(suite.cli ?? {});
+						setup = await suite.setup?.(cli);
+						await cli.run();
+					});
+				};
 
 				try {
+					const run = test.envFile
+						? withTempEnvFile(test.envFile.content, test.envFile.path, execute)
+						: execute();
 
-					const runCli = async () => {
-						await withArgsAndEnv(
-							test.args,
-							test.envs,
-							async () => {
-								await cli.run();
-							}
-						);
-					};
-
-					if (test.envFile) {
-						const content = test.envFile.content;
-						const path = test.envFile.path;
-
-						const execute = async () => {
-							await withTempEnvFile(
-								content,
-								path,
-								async () => {
-									await runCli();
-								}
-							);
-						};
-
-						if (test.expectedExitCode) {
-							await expect(execute())
-								.rejects
-								.toThrow(ProcessExitError);
-						} else {
-							await execute();
-						}
-
+					if (test.expectedExitCode === undefined) {
+						await run;
 					} else {
-
-						if (test.expectedExitCode) {
-							await expect(runCli)
-								.rejects
-								.toThrow(ProcessExitError);
-						} else {
-							await runCli();
-						}
+						await expect(run).rejects.toBeInstanceOf(ProcessExitError);
+						await expect(run).rejects.toMatchObject({ code: test.expectedExitCode });
 					}
 
-					const output = getOutput();
-
-					for (
-						const expected of
-						test.expectOutput ?? []
-					) {
-						expect(output)
-							.toContain(expected);
+					const output = capture.getOutput();
+					for (const expected of test.expectOutput ?? []) {
+						expect(output).toContain(expected);
 					}
-
-					await test.assert?.({
-						output,
-						setup
-					});
-
+					await test.assert?.({ output, calls: capture.calls, setup });
 				} finally {
-					restore();
+					capture.restore();
 				}
 			});
 		}

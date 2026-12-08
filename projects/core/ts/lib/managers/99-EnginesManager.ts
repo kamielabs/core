@@ -8,7 +8,6 @@
 // - Unknown engines result in a fatal error
 // - Runner is resolved from ModulesManager and injected into the engine
 
-// TODO: V0.x — Refactor into EngineManager to align with core architecture (Managers pattern)
 // TODO: V2.0 — Make engines fully generic with global core shape
 
 import {
@@ -22,8 +21,7 @@ import {
 } from "@types";
 import { Context } from "@contexts";
 import { BUILTIN_ENGINES } from "@data";
-import { StandardEngine } from "./StandardEngine";
-import { FedEngine } from "./FedEngine";
+import { StandardEngine, FedEngine } from "@engines";
 
 /**
  * CoreEngine
@@ -62,7 +60,7 @@ import { FedEngine } from "./FedEngine";
  * @template TModules
  * @template TTranslations
  */
-export class CoreEngine<
+export class EnginesManager<
 	TEvents extends CoreEventsShape,
 	TChannels extends CoreChannelsShape,
 	TStages extends CoreStagesShape,
@@ -101,8 +99,8 @@ export class CoreEngine<
 		TApp extends RuntimeAppShape
 	>(
 		ctx: Context<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>,
-	): CoreEngine<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp> {
-		return new CoreEngine(ctx);
+	): EnginesManager<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp> {
+		return new EnginesManager(ctx);
 	}
 
 	/**

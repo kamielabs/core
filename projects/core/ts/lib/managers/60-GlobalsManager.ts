@@ -11,7 +11,10 @@ import {
 	RuntimeStageFacts,
 	RuntimeAppShape,
 	CoreChannelsShape,
-	CoreTextsShape
+	CoreTextsShape,
+	RuntimeGlobalsDraft,
+	CLIFlag,
+	ParsedOptionValue
 } from "@types";
 
 
@@ -78,7 +81,7 @@ export class GlobalsManager<
 
 	private _ctx: Context<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>;
 	private _dict: CoreGlobalsDecl<TGlobals>;
-	private _draft?: RuntimeGlobalsFacts | undefined;
+	private _draft?: RuntimeGlobalsDraft | undefined;
 	private _resolved?: RuntimeGlobalsFacts;
 
 	/**
@@ -142,9 +145,9 @@ export class GlobalsManager<
 	}
 
 	/**
-	 * Store the mutable globals draft before the final runtime snapshot is frozen.
+	 * Store the mutable globals draft before finalization.
 	 */
-	private _setDraft(state: RuntimeGlobalsFacts) {
+	private _setDraft(state: RuntimeGlobalsDraft) {
 		this._draft = state;
 	}
 
@@ -158,10 +161,11 @@ export class GlobalsManager<
 	/**
 	 * Freeze and persist the final immutable runtime globals facts.
 	 */
-	private _setResolved(state: RuntimeGlobalsFacts): void | never {
+	private _setResolved(state: RuntimeGlobalsDraft): void | never {
 		if (this._resolved) {
 			this._ctx.events.throw('globalsAlreadyResolved');
 		}
+
 		this._resolved = this._ctx.helpers.core.deepClone(state);
 		this._resolved = this._ctx.helpers.core.deepFreeze(this._resolved);
 	}
@@ -174,13 +178,12 @@ export class GlobalsManager<
 
 	/**
 	 * Return the current mutable globals draft.
-	 *
-	 * This state only exists during resolution, before final freezing.
 	 */
-	public getDraft(): RuntimeGlobalsFacts {
+	public getDraft(): RuntimeGlobalsDraft {
 		if (!this._draft) {
 			this._ctx.events.throw('globalsMissingDraft');
 		}
+
 		return this._draft;
 	}
 
@@ -231,13 +234,10 @@ export class GlobalsManager<
 		const fileEnv = this._ctx.helpers.core.loadEnvFile(stage.file);
 
 		const envVars = bootstrap.envs;
-		const hasDefaultModule =
-			Object.prototype.hasOwnProperty.call(this._ctx.modules.getDict().modules, "__defaultModule__");
 
-		const nextPhase = hasDefaultModule ? "args" : "module";
 
 		// Parse CLI globals
-		await this._ctx.parser.resolveGlobals(this._dict.flagIndex, nextPhase);
+		await this._ctx.parser.resolveGlobals(this._dict.flagIndex);
 
 		const resolved = this._resolveGlobalsValues(envVars, fileEnv);
 		this._setDraft(resolved);
@@ -306,83 +306,92 @@ export class GlobalsManager<
 
 				if (!opt.cli) continue;
 
-				for (const flag of opt.cli) {
-					const longRawkey = `--${flag.long}`;
-					if (decl.flagIndex.byKey[longRawkey]) {
+				if (Array.isArray(opt.cli)) {
+
+					for (const flag of opt.cli) {
+						this._addFlagIndex(groupName, optionName, flag);
+					}
+				} else {
+					this._addFlagIndex(groupName, optionName, opt.cli);
+				}
+			}
+		}
+	}
+
+	private _addFlagIndex(groupName: string, optionName: string, flag: CLIFlag<string, ParsedOptionValue>) {
+
+		const longRawkey = `--${flag.long}`;
+		if (this._dict.flagIndex.byKey[longRawkey]) {
+			this._ctx.events.throw('globalsDuplicateFlag', {
+				details: [
+					`${longRawkey}`
+				]
+			});
+		}
+		this._dict.flagIndex.byKey[longRawkey] = {
+			key: flag.long,
+			raw: longRawkey,
+			kind: 'long',
+			groupName,
+			optionName,
+			cliOption: flag
+		};
+
+		if (flag.short) {
+			const shortRawkey = `-${flag.short}`;
+			if (this._dict.flagIndex.byKey[shortRawkey]) {
+				this._ctx.events.throw('globalsDuplicateFlag', {
+					details: [
+						`${flag.short}`
+					]
+				});
+			}
+			this._dict.flagIndex.byKey[shortRawkey] = {
+				key: flag.short,
+				raw: shortRawkey,
+				kind: 'short',
+				groupName,
+				optionName,
+				cliOption: flag
+			};
+		}
+
+		if (flag.aliases) {
+			for (const alias of flag.aliases) {
+				if (alias.length === 1) {
+					const shortAliasRawKey = `-${alias}`;
+					if (this._dict.flagIndex.byKey[shortAliasRawKey]) {
 						this._ctx.events.throw('globalsDuplicateFlag', {
 							details: [
-								`${longRawkey}`
+								`${shortAliasRawKey}`
 							]
 						});
 					}
-					decl.flagIndex.byKey[longRawkey] = {
-						key: flag.long,
-						raw: longRawkey,
+					this._dict.flagIndex.byKey[shortAliasRawKey] = {
+						key: alias,
+						raw: shortAliasRawKey,
+						kind: 'short',
+						groupName,
+						optionName,
+						cliOption: flag
+					};
+				} else {
+					const longAliasRawKey = `--${alias}`
+					if (this._dict.flagIndex.byKey[longAliasRawKey]) {
+						this._ctx.events.throw('globalsDuplicateFlag', {
+							details: [
+								`${longAliasRawKey}`
+							]
+						});
+					}
+					this._dict.flagIndex.byKey[longAliasRawKey] = {
+						key: alias,
+						raw: longAliasRawKey,
 						kind: 'long',
 						groupName,
 						optionName,
 						cliOption: flag
 					};
-
-					if (flag.short) {
-						const shortRawkey = `-${flag.short}`;
-						if (decl.flagIndex.byKey[shortRawkey]) {
-							this._ctx.events.throw('globalsDuplicateFlag', {
-								details: [
-									`${flag.short}`
-								]
-							});
-						}
-						decl.flagIndex.byKey[shortRawkey] = {
-							key: flag.short,
-							raw: shortRawkey,
-							kind: 'short',
-							groupName,
-							optionName,
-							cliOption: flag
-						};
-					}
-
-					if (flag.aliases) {
-						for (const alias of flag.aliases) {
-							if (alias.length === 1) {
-								const shortAliasRawKey = `-${alias}`;
-								if (decl.flagIndex.byKey[shortAliasRawKey]) {
-									this._ctx.events.throw('globalsDuplicateFlag', {
-										details: [
-											`${shortAliasRawKey}`
-										]
-									});
-								}
-								decl.flagIndex.byKey[shortAliasRawKey] = {
-									key: alias,
-									raw: shortAliasRawKey,
-									kind: 'short',
-									groupName,
-									optionName,
-									cliOption: flag
-								};
-							} else {
-								const longAliasRawKey = `--${alias}`
-								if (decl.flagIndex.byKey[longAliasRawKey]) {
-									this._ctx.events.throw('globalsDuplicateFlag', {
-										details: [
-											`${longAliasRawKey}`
-										]
-									});
-								}
-								decl.flagIndex.byKey[longAliasRawKey] = {
-									key: alias,
-									raw: longAliasRawKey,
-									kind: 'long',
-									groupName,
-									optionName,
-									cliOption: flag
-								};
-							}
-						}
-					}
-
 				}
 			}
 		}
@@ -404,15 +413,15 @@ export class GlobalsManager<
 	 *
 	 * @param envVars - Environment variables from bootstrap
 	 * @param fileEnv - Parsed ENV file values
-	 * @returns RuntimeGlobalsFacts
+	 * @returns RuntimeGlobalsDraft
 	 */
 	private _resolveGlobalsValues(
 		envVars: Record<string, string | undefined>,
 		fileEnv: Record<string, string>
-	): RuntimeGlobalsFacts | never {
+	): RuntimeGlobalsDraft | never {
 
 		const decl = this._dict;
-		const resolved: RuntimeGlobalsFacts = {};
+		const resolved: RuntimeGlobalsDraft = {};
 		const parserContext = this._ctx.parser.getContext();
 
 		const cliGlobals = parserContext.globals ?? {};

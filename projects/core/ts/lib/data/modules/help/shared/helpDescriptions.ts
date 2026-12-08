@@ -1,4 +1,7 @@
-import type { ModuleInfos } from "@types";
+import type {
+	DeepReadonly,
+	ModuleInfos
+} from "@types";
 
 type DescriptionPath = `${"stages" | "globals" | "modules"}.${string}`;
 
@@ -10,7 +13,7 @@ export type HelpDescription = (
 export function helpActionPath(
 	moduleName: string,
 	actionName: string,
-	module: ModuleInfos
+	module: DeepReadonly<ModuleInfos>
 ): `modules.${string}` {
 	const branch =
 		actionName === "__defaultAction__" && module.defaultAction !== undefined

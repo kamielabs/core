@@ -13,7 +13,8 @@ import {
 	ActionIndex,
 	RuntimeAppShape,
 	CoreChannelsShape,
-	CoreTextsShape
+	CoreTextsShape,
+	RuntimeParserFacts
 } from "@types";
 
 /**
@@ -37,7 +38,8 @@ import {
  * - Delegate parsing logic to specialized helpers
  * - Collect parsing issues (non-fatal errors)
  * - Maintain parsing state (cursor, phase, stop flag)
- * - Produce ParsedCliContextResult snapshots after each resolved phase
+ * - Accumulate parsed data in a mutable ParsedCliContextResult
+ * - Publish immutable RuntimeParserFacts snapshots as parsing progresses
  *
  * Core design:
  * - Single-pass, left-to-right parsing
@@ -58,8 +60,14 @@ import {
  *
  * Special behaviors:
  * - "--" stop token is handled by helpers (stopParsing flag)
- * - help/version flags shortcut parsing to args phase
- * - defaultAction modules skip module flags and action parsing
+ * - Declarative global module entry points are recognized during global flag parsing
+ * - Builtin module entry points belong to the reserved "core" global group
+ * - Custom module entry points belong to the reserved "actions" global group
+ * - Encountering a global module entry point ends global flag parsing
+ * - Global module selection is resolved by ModulesManager from finalized globals
+ * - Selected global modules bypass explicit module keyword parsing
+ * - Default action modules skip module flag parsing and explicit action selection
+ * - Single-action runtimes without a selected global module skip directly to args
  *
  * Output structure:
  * - context → structured CLI input (globals, module, action, args)
@@ -89,8 +97,10 @@ export class ParserManager<
 > {
 
 	private _ctx: Context<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>;
+
 	/**
-	 * Accumulated parsing result.
+	 * Mutable parsing result accumulated throughout
+	 * the procedural parser lifecycle.
 	 *
 	 * - context → parsed CLI structure
 	 * - ignored → unused tokens
@@ -101,7 +111,7 @@ export class ParserManager<
 		ignored: [],
 	};
 
-	private _resolved?: ParsedCliContextResult;
+	private _resolved?: RuntimeParserFacts;
 
 	/**
 	 * Raw CLI tokens extracted from process arguments.
@@ -150,6 +160,15 @@ export class ParserManager<
 
 	public init: () => Promise<void> = async (): Promise<void> => { };
 
+	/**
+	 * Return the current mutable parser draft.
+	 *
+	 * Used internally during parsing and diagnostic
+	 * generation before the next snapshot is published.
+	 *
+	 * The draft remains available until finalize()
+	 * completes the parser lifecycle.
+	 */
 	public getDraft(): ParsedCliContextResult {
 		if (!this._draft) {
 			this._ctx.events.throw('parserMissingDraft');
@@ -161,25 +180,30 @@ export class ParserManager<
 		this._draft = undefined;
 	}
 
+
 	/**
-	 * Refresh the latest resolved parser snapshot.
+	 * Freeze and publish a detached parser snapshot.
 	 *
-	 * Unlike other managers, parser resolution is incremental: each completed
-	 * phase updates `_resolved` so downstream runtime steps can safely consume
-	 * the latest strict procedural state.
+	 * The supplied state must be independent of the
+	 * mutable parser draft.
+	 *
+	 * Unlike other managers, ParserManager publishes
+	 * successive immutable snapshots throughout resolution.
+	 * Publishing a new snapshot does not mutate previous ones.
 	 */
 	private _setResolved(state: ParsedCliContextResult) {
-		this._resolved = state;
-		this._resolved = this._ctx.helpers.core.deepFreeze(this._resolved);
+		this._resolved = this._ctx.helpers.core.deepFreeze(state);
 	}
 
 	/**
-	 * Return the latest resolved parser snapshot.
+	 * Return the latest immutable parser snapshot.
 	 *
-	 * This may represent a partial but valid state while the parser lifecycle
-	 * is still in progress.
+	 * The snapshot may represent a partial parsing result
+	 * while subsequent phases remain in progress.
+	 *
+	 * Fails if no snapshot has been published yet.
 	 */
-	public getResolved(): ParsedCliContextResult {
+	public getResolved(): RuntimeParserFacts {
 		if (!this._resolved) {
 			this._ctx.events.throw('parserMissingResolved');
 		}
@@ -187,7 +211,11 @@ export class ParserManager<
 	}
 
 	/**
-	 * Indicates if state is resolved.
+	 * Indicates whether an immutable parser snapshot
+	 * is available.
+	 *
+	 * Does not imply that parsing has completed or that
+	 * the mutable draft has been discarded.
 	 */
 	public isResolved(): boolean {
 		return !!this._resolved;
@@ -228,27 +256,24 @@ export class ParserManager<
 	// -----------------------------------------------------
 
 	/**
-	 * Parse global CLI flags.
+	 * Parse global CLI flags using the global flag index.
 	 *
-	 * Behavior:
-	 * - Uses flagIndex to resolve CLI flags
-	 * - Groups values by global group
-	 * - Stores results in context.globals
-	 * - Collects parsing issues
+	 * Groups parsed values by their declared global groups
+	 * and stores them in the mutable parser draft.
 	 *
-	 * Special handling:
-	 * - Detects "help" and "version" flags
-	 * - Forces phase transition to "args" if detected
-	 * - Persists an intermediate resolved snapshot once the phase is complete
+	 * Declarative global module entry points terminate
+	 * global flag parsing and preserve subsequent tokens
+	 * for the next applicable parsing phases.
+	 *
+	 * Publishes an immutable snapshot of the parsed global
+	 * values for consumption by GlobalsManager.
 	 *
 	 * Phase transition:
-	 * - "globalFlags" → nextPhase OR "args"
+	 * - globalFlags → module
 	 *
-	 * @param flagIndex - Global flags index
-	 * @param nextPhase - Next phase ("module" or "args")
-	 *
+	 * @param flagIndex - Global flag lookup index.
 	 */
-	public async resolveGlobals(flagIndex: FlagIndex, nextPhase: 'module' | 'args' = 'module') {
+	public async resolveGlobals(flagIndex: FlagIndex) {
 
 		const neededPhase = 'globalFlags';
 
@@ -258,12 +283,19 @@ export class ParserManager<
 			});
 		}
 
+		const moduleIndex = this._ctx.modules.getDict().moduleIndex;
+
 		const parsed = await this._ctx.helpers.parser.parseFlagsPhase(
 			this._ctx,
 			this.tokens,
 			this.cursor,
 			flagIndex,
-			'optionName'
+			'optionName',
+			(entry) => this._ctx.helpers.modules.isGlobalModule(
+				moduleIndex,
+				entry.groupName,
+				entry.optionName
+			)
 		);
 
 		this.cursor = parsed.cursor;
@@ -286,37 +318,36 @@ export class ParserManager<
 
 		this.getDraft().context.globals = grouped;
 
-
-		// Hardcoded help and version detection
-		const hasHelp = parsed.values["help"] === true;
-		const hasVersion = parsed.values["version"] === true;
-
-		if (hasHelp || hasVersion) {
-			this.phase = "module";
-		} else {
-			this.phase = nextPhase;
-		}
+		this.phase = "module";
 
 		this._setResolved(this._ctx.helpers.core.deepClone(this.getDraft()));
 	}
 
+
 	/**
-	 * Finalize parsing directly to args phase.
+	 * Skip module and action parsing and collect
+	 * the remaining tokens as positional arguments.
 	 *
-	 * Used when parsing must skip module/action resolution.
-	 *
+	 * Used by single-action runtimes.
 	 */
 	public finalizeArgsPhase() {
-		const neededPhase = 'args';
+
+		const neededPhase = 'module';
 
 		if (this.phase !== neededPhase) {
 			this._ctx.events.throw('parserInvalidPhase', {
-				values: { neededPhase, currentPhase: this.phase, method: 'finalizeArgsPhase' }
+				values: {
+					neededPhase,
+					currentPhase: this.phase,
+					method: 'finalizeArgsPhase'
+				}
 			});
 		}
+
+		this.phase = "args";
+
 		this._finalizeArgs();
-		return;
-	};
+	}
 
 	// -----------------------------------------------------
 	// MODULE / ACTION / ARGS
@@ -568,22 +599,20 @@ export class ParserManager<
 	// -----------------------------------------------------
 
 	/**
-	 * Get parsed CLI context.
-	 *
-	 * @returns RuntimeCliContext
+	 * Return the parsed CLI context from the latest
+	 * immutable parser snapshot.
 	 */
-	public getContext(): RuntimeCliContext {
+	public getContext(): RuntimeParserFacts["context"] {
 		return this.getResolved().context;
 	}
 
 	/**
-	 * Get ignored tokens.
+	 * Return ignored tokens from the latest immutable
+	 * parser snapshot.
 	 *
 	 * Reserved for future use.
-	 *
-	 * @returns string[]
 	 */
-	public getIgnored(): string[] {
+	public getIgnored(): readonly string[] {
 		return this.getResolved().ignored;
 	}
 

@@ -1,37 +1,131 @@
 import { FinalGlobals } from "@data";
-import { GlobalOption, ParsedOptionValue, EnvIndex, FlagIndex } from "@types"
+import {
+	GlobalOption,
+	ParsedOptionValue,
+	FlagIndex,
+	WidenLiteral,
+	CoreModulesShape
+} from "@types";
 
+// -----------------------------------------------------
+// GLOBAL DECLARATIONS
+// -----------------------------------------------------
 
-export type GlobalsShape = Record<string, GlobalOption<string, ParsedOptionValue>>;
+/**
+ * Declarative group of global options.
+ *
+ * Each option is associated with an environment variable
+ * and may expose one or more CLI flags.
+ */
+export type GlobalsShape = Record<
+	string,
+	GlobalOption<string, ParsedOptionValue>
+>;
 
+/**
+ * Dictionary of declarative global option groups.
+ *
+ * Group names define the namespaces used by resolved
+ * runtime global values.
+ */
 export type CoreGlobalsShape = Record<string, GlobalsShape>;
 
+// -----------------------------------------------------
+// ENVIRONMENT INDEX
+// -----------------------------------------------------
+
+/**
+ * Environment variable binding within a global option group.
+ *
+ * Identifies the owning group and its associated logical option.
+ */
+export interface EnvIndexEntry {
+	/** Canonical environment variable name. */
+	env: string;
+
+	/** Logical name of the associated global option. */
+	optionName: string;
+
+	/** Group owning the global option. */
+	groupName: string;
+}
+
+/**
+ * Global option declarations indexed by environment variable name.
+ *
+ * Used for environment binding validation, stage collision
+ * detection and declarative introspection.
+ */
+export interface EnvIndex {
+	byEnv: Record<string, EnvIndexEntry>;
+}
+
+// -----------------------------------------------------
+// DECLARATIVE GLOBALS REGISTRY
+// -----------------------------------------------------
+
+/**
+ * Final declarative globals registry owned by GlobalsManager.
+ *
+ * Contains the merged builtin and custom global groups,
+ * together with their CLI flag and environment lookup indexes.
+ *
+ * The registry is frozen after index construction
+ * and declaration validation.
+ */
 export interface CoreGlobalsDecl<
 	TGlobals extends CoreGlobalsShape
 > {
+	/** Final builtin and custom global declarations. */
 	options: FinalGlobals<TGlobals>;
+
+	/** CLI flag lookup index. */
 	flagIndex: FlagIndex;
+
+	/** Environment variable lookup index. */
 	envIndex: EnvIndex;
 }
 
+// -----------------------------------------------------
+// RUNTIME GLOBALS STATE
+// -----------------------------------------------------
 
-export type RuntimeGlobalOption = Record<string, ParsedOptionValue>;
-export type RuntimeGlobalOptions = Record<string, RuntimeGlobalOption>;
-
-// export type RuntimeGlobalsFacts = Record<string, Record<string, ParsedOptionValue>>;
-
-export type RuntimeGlobalsFacts = {
+/**
+ * Mutable global options during globals resolution
+ * and developer hook execution.
+ *
+ * Values are organized by their declared group
+ * and logical option names.
+ */
+export type RuntimeGlobalsDraft = {
 	[Group in string]: {
 		[Key in string]: ParsedOptionValue;
-	}
-}
+	};
+};
 
-type WidenLiteral<T> =
-	T extends string ? string :
-	T extends number ? number :
-	T extends boolean ? boolean :
-	T;
+/**
+ * Immutable global options finalized after globals resolution.
+ *
+ * Both group references and individual option values
+ * remain immutable throughout subsequent runtime phases.
+ */
+export type RuntimeGlobalsFacts = {
+	readonly [Group in string]: {
+		readonly [Key in string]: ParsedOptionValue;
+	};
+};
 
+// -----------------------------------------------------
+// GLOBAL OPTION PROJECTIONS
+// -----------------------------------------------------
+
+/**
+ * Project a declarative global option group
+ * into its resolved runtime value types.
+ *
+ * Option keys and existing declaration property modifiers
+ * are preserved while declared default value types are widened.
+ */
 type ExtractGlobalsGroupValues<TGroup> = {
 	[K in keyof TGroup]:
 	TGroup[K] extends GlobalOption<string, infer D>
@@ -39,22 +133,71 @@ type ExtractGlobalsGroupValues<TGroup> = {
 	: ParsedOptionValue;
 };
 
-export type ExtractGlobalsValues<TGlobals extends CoreGlobalsShape> = {
-	[G in keyof FinalGlobals<TGlobals>]:
-	ExtractGlobalsGroupValues<FinalGlobals<TGlobals>[G]>;
-};
+/**
+ * Project final global declarations into resolved runtime values.
+ *
+ * Preserves group and option keys while widening declared
+ * default values to their runtime primitive types.
+ *
+ * Includes both builtin and custom global groups.
+ * Used to provide typed global options during hook execution.
+ */
+export type ExtractGlobals<
+	TGlobals extends CoreGlobalsShape
+> = {
+		[G in keyof FinalGlobals<TGlobals>]:
+		ExtractGlobalsGroupValues<FinalGlobals<TGlobals>[G]>;
+	};
 
-export type ExtractGlobals<TGlobals extends CoreGlobalsShape> = {
+// -----------------------------------------------------
+// MODULE GLOBAL DECLARATION PROJECTIONS
+// -----------------------------------------------------
 
-	[G in keyof FinalGlobals<TGlobals>]: {
-		[K in keyof FinalGlobals<TGlobals>[G]]:
-		FinalGlobals<TGlobals>[G][K] extends GlobalOption<string, infer D>
-		? WidenLiteral<D>
-		: ParsedOptionValue;
+/**
+ * Extract the global option explicitly declared
+ * by a module's default action.
+ */
+type ExtractModuleGlobal<TModule> =
+	TModule extends {
+		readonly defaultAction: {
+			readonly __defaultAction__: {
+				readonly global: infer TGlobal extends GlobalOption<
+					string,
+					ParsedOptionValue
+				>;
+			};
+		};
 	}
-}
+	? TGlobal
+	: never;
 
+/**
+ * Project module global declarations into a global option group.
+ *
+ * Canonical module names become global option names.
+ * Modules without an explicit global declaration are excluded.
+ *
+ * Original declaration types are preserved.
+ */
+export type ExtractModuleGlobals<
+	TModules extends CoreModulesShape
+> = {
+		[M in keyof TModules as
+		M extends string
+		? ExtractModuleGlobal<TModules[M]> extends never
+		? never
+		: M
+		: never
+		]: ExtractModuleGlobal<TModules[M]>;
+	};
 
-
-
-
+/**
+ * Extend custom global declarations with the reserved group
+ * containing global options declared by custom modules.
+ */
+export type CustomGlobalsWithModuleActions<
+	TGlobals extends CoreGlobalsShape,
+	TModules extends CoreModulesShape
+> = TGlobals & {
+	actions: ExtractModuleGlobals<TModules>;
+};

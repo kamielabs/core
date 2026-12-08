@@ -1,5 +1,13 @@
 import { BuiltinStages, FinalStages } from "@data";
-import { Option, ParsedOptionValue } from "@types";
+import {
+	Option,
+	ParsedOptionValue,
+	WidenLiteral
+} from "@types";
+
+// -----------------------------------------------------
+// STAGE DECLARATIONS
+// -----------------------------------------------------
 
 /**
  * Stage option declaration.
@@ -10,28 +18,29 @@ import { Option, ParsedOptionValue } from "@types";
  * - an optional description
  *
  * At declaration time, the option keeps its source type.
- * At runtime, the option will be resolved to a concrete value.
+ * At runtime, the option is resolved to a concrete value.
  */
 export type StageOption = Option<string, ParsedOptionValue>;
 
 /**
  * Dictionary of declarative stage options.
  *
- * Key = logical option name used inside the stage definition.
- * Value = stage option declaration.
+ * Keys are logical option names within the stage declaration.
  */
 export type StageOptions = Record<string, StageOption>;
 
 /**
- * Declarative shape of a single stage.
+ * Declarative shape of a stage.
  *
- * - `file` is the env file associated to the stage
- * - `options` contains all declarative stage options
+ * - `file`: associated environment file.
+ * - `localesDir`: optional directory containing locale catalogs.
+ * - `options`: declarative stage options.
  *
- * Notes:
- * - `file` stays outside of `options` because it is used first to load
- *   the env file before resolving option values.
- * - `options` contains both builtin and custom stage options.
+ * File and locale configuration remain separate from options
+ * because they describe external stage resources.
+ *
+ * Builtin stage extensions extend the existing option dictionary.
+ * Custom stages must declare their own environment file.
  */
 export type StageShape = {
 	file?: string;
@@ -40,58 +49,38 @@ export type StageShape = {
 };
 
 /**
- * Full user-defined stages dictionary.
- *
- * Key = stage name
- * Value = stage declaration
+ * Dictionary of declarative stages indexed by their canonical names.
  */
 export type CoreStagesShape = {
 	[stageName: string]: StageShape;
 };
 
-/**
- * Stage name index.
- *
- * This index gives direct access to a stage declaration from its name.
- * It avoids re-walking the whole declarative dictionary during resolution.
- */
-export type StageIndex = {
-	byName: Record<string, StageShape>;
-};
+// -----------------------------------------------------
+// ENVIRONMENT INDEX
+// -----------------------------------------------------
 
 /**
- * Full ENV index entry for stages.
+ * Environment variable binding within a stage declaration.
  *
- * This is the detailed runtime mapping used by the stage manager.
+ * Identifies both the owning stage and the associated logical option.
  */
 export interface StageEnvIndexEntry {
-	/**
-	 * Real ENV variable name, ex: NODE_CLI_LANG
-	 */
+	/** Canonical environment variable name. */
 	env: string;
 
-	/**
-	 * Stage name owning this ENV declaration.
-	 */
+	/** Stage owning the environment variable declaration. */
 	stageName: string;
 
-	/**
-	 * Logical option name inside the stage declaration.
-	 */
+	/** Logical option associated with the environment variable. */
 	optionName: string;
 }
 
 /**
- * ENV index grouped by stage.
+ * Environment variable declarations indexed by stage
+ * and canonical environment variable name.
  *
- * Shape:
- * - byStage
- *   - [stageName]
- *     - byEnv
- *       - [envName] -> StageEnvIndexEntry
- *
- * This structure is kept because other managers already rely on this
- * lookup model, so it remains part of the internal shared API.
+ * Used to detect duplicate stage environment bindings
+ * and collisions with global environment bindings.
  */
 export interface StageEnvIndex {
 	byStage: Record<
@@ -102,131 +91,104 @@ export interface StageEnvIndex {
 	>;
 }
 
+// -----------------------------------------------------
+// DECLARATIVE STAGE REGISTRY
+// -----------------------------------------------------
+
 /**
- * Full declarative dictionary owned by StagesManager.
+ * Final declarative stage registry owned by StagesManager.
  *
- * It contains:
- * - all final stages (builtin + custom)
- * - stage index
- * - ENV index
+ * Contains the merged builtin and custom stages and their
+ * environment variable lookup index.
+ *
+ * Stage declarations are directly accessible by their names.
  */
-export type CoreStagesShapeDecl<TStages extends CoreStagesShape> = {
-	/**
-	 * Final declared stages dictionary.
-	 *
-	 * This is the merged source of truth used by the manager:
-	 * builtin stages + user custom stages.
-	 */
+export type CoreStagesShapeDecl<
+	TStages extends CoreStagesShape
+> = {
 	stages: FinalStages<TStages>;
-
-	/**
-	 * ENV lookup index.
-	 */
 	envIndex: StageEnvIndex;
-
-	/**
-	 * Stage name lookup index.
-	 */
-	stageIndex: StageIndex;
 };
 
+// -----------------------------------------------------
+// RUNTIME STAGE STATE
+// -----------------------------------------------------
+
 /**
- * Resolved runtime facts for the active stage.
- *
- * This type represents the final resolved state after:
- * - declaration reading
- * - env file loading
- * - ENV overrides
- * - builtin defaults overrides
- * - stage hooks processing
- *
- * Notes:
- * - `name` is the real internal stage key used by the core
- * - `file` is the resolved env file path
- * - `options` contains resolved runtime values only
+ * Mutable stage state used during resolution and hook execution.
  */
-export type RuntimeStageFacts = {
-	/**
-	 * Internal stage name effectively used by the core.
-	 */
+export type RuntimeStageDraft = {
+	/** Internal name of the active stage. */
 	name: string;
 
-	/**
-	 * Resolved env file associated to the active stage.
-	 */
+	/** Environment file associated with the active stage. */
 	file: string;
 
-	/**
-	 * Optional locales directory configured for the active stage.
-	 * I18n only uses it when an external process locale is requested.
-	 */
+	/** Optional directory containing external locale catalogs. */
 	localesDir?: string;
-	/**
-	 * Final resolved stage options.
-	 *
-	 * Key = logical option name
-	 * Value = final runtime value
-	 */
+
+	/** Resolved stage option values. */
 	options: Record<string, ParsedOptionValue>;
 };
 
-/* -------------------------------------------------------------------------- */
-/* Hook typing utilities                                                      */
-/* -------------------------------------------------------------------------- */
+/**
+ * Immutable stage facts finalized after stage resolution.
+ */
+export type RuntimeStageFacts = {
+	/** Internal name of the active stage. */
+	readonly name: string;
+
+	/** Environment file associated with the active stage. */
+	readonly file: string;
+
+	/** Optional directory containing external locale catalogs. */
+	readonly localesDir?: string;
+
+	/** Final resolved stage option values. */
+	readonly options: Readonly<Record<string, ParsedOptionValue>>;
+};
+
+// -----------------------------------------------------
+// STAGE KEY PROJECTIONS
+// -----------------------------------------------------
 
 /**
  * Builtin stage keys available in the final stages dictionary.
  *
- * This type is used to target builtin stages while keeping them correlated
- * to the merged final stages dictionary.
+ * Extensions supplied by the developer do not change
+ * the builtin identity of a stage.
  */
-export type BuiltinStageKey<TStages extends CoreStagesShape> =
-	Extract<keyof FinalStages<TStages>, keyof BuiltinStages>;
+export type BuiltinStageKey<
+	TStages extends CoreStagesShape
+> = Extract<
+	keyof FinalStages<TStages>,
+	keyof BuiltinStages
+>;
 
 /**
  * Custom stage keys declared by the developer.
  *
- * Only user-defined stages are extracted here.
+ * Builtin stage extensions are excluded because they remain
+ * builtin stages and use builtin hook registration.
  */
-export type CustomStageKey<TStages extends CoreStagesShape> =
-	Extract<keyof FinalStages<TStages>, keyof TStages>;
+export type CustomStageKey<
+	TStages extends CoreStagesShape
+> = Exclude<
+	keyof TStages,
+	keyof BuiltinStages
+>;
 
-/**
- * Widen a literal type to its runtime primitive counterpart.
- *
- * Examples:
- * - "fr" -> string
- * - 42 -> number
- * - true -> boolean
- *
- * This is important for stage hooks because hooks work on runtime values,
- * not on exact declaration literals.
- */
-type WidenLiteral<T> =
-	T extends string ? string :
-	T extends number ? number :
-	T extends boolean ? boolean :
-	T;
+// -----------------------------------------------------
+// STAGE OPTION PROJECTIONS
+// -----------------------------------------------------
 
 /**
  * Extract resolved runtime options from a stage declaration.
  *
- * Input:
- * - a stage declaration containing `options`
+ * Declaration keys are preserved, while default value types
+ * are widened to their runtime primitive counterparts.
  *
- * Output:
- * - an object keyed by declared option names
- * - each value widened from the declared default type
- *
- * Example:
- * {
- *   lang: Option<"NODE_CLI_LANG", "en">
- * }
- *
- * becomes:
- * {
- *   lang: string
- * }
+ * Existing declaration property modifiers are preserved.
  */
 export type ExtractStageOptions<T> =
 	T extends { options: infer OPT extends StageOptions }
@@ -239,23 +201,21 @@ export type ExtractStageOptions<T> =
 	: {};
 
 /**
- * Builtin default stage options.
+ * Resolved option types of the builtin default stage.
  *
- * This type is used by the DX helper allowing the developer to override
- * builtin default-stage values before final runtime resolution.
+ * Only builtin options are included.
+ * Options added through custom stage extensions are excluded.
  *
- * Important:
- * - only builtin options are exposed here
- * - custom options added to the builtin stage are intentionally excluded
+ * Consumers may use Partial to express selective overrides.
  */
-export type DefaultStageOptions = ExtractStageOptions<BuiltinStages["default"]>;
+export type DefaultStageOptions =
+	ExtractStageOptions<BuiltinStages["default"]>;
 
 /**
  * Resolved options shape for a builtin stage hook.
  *
- * The hook receives:
- * - builtin declared keys
- * - runtime-friendly widened value types
+ * Includes builtin options and any additional options declared
+ * through a custom extension of the builtin stage.
  */
 export type BuiltinStageOptions<
 	TStages extends CoreStagesShape,
@@ -265,9 +225,8 @@ export type BuiltinStageOptions<
 /**
  * Resolved options shape for a custom stage hook.
  *
- * The hook receives:
- * - custom declared keys
- * - runtime-friendly widened value types
+ * Option keys are inferred exclusively from the corresponding
+ * custom stage declaration.
  */
 export type CustomStageOptions<
 	TStages extends CoreStagesShape,

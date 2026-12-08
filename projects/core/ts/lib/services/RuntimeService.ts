@@ -5,6 +5,7 @@ import {
 	RuntimeModuleContext,
 	RuntimeStageContext
 } from "@contexts";
+
 import {
 	CoreChannelsShape,
 	CoreEventsShape,
@@ -18,71 +19,23 @@ import {
 /**
  * RuntimeService
  *
- * Central orchestrator of the core execution lifecycle.
+ * Exposes contextual runtime views for developer hooks.
  *
- * Responsibilities:
- * - Control and enforce runtime state transitions
- * - Orchestrate resolution order of all managers
- * - Build the global runtime facts progressively (draft → resolved)
- * - Emit lifecycle events at each step
- * - Expose contextual runtime views for hooks
+ * Each runtime view contains:
+ * - immutable facts from finalized resolution phases;
+ * - the mutable draft of the active resolution phase, if any;
+ * - application-owned mutable runtime state.
  *
- * Core role:
- * - Single source of truth for runtime progression
- * - Guarantees deterministic execution flow
- * - Prevents invalid lifecycle transitions
+ * Runtime view containers are shallow-frozen to prevent
+ * replacement of their references.
  *
- * Lifecycle phases (ordered):
- * - init → bootstrap → stage → i18n → globals → module → ready
+ * Finalized Core facts are independently deep-frozen
+ * by their respective managers.
  *
- * Each phase:
- * - Resolves a specific manager
- * - Updates runtime draft
- * - Emits lifecycle events
- * - Advances internal state machine
- *
-	 * State machine:
-	 * - Enforced via _runtimeState and _runtimeTransitions
-	 * - Any invalid transition emits a terminal runtime event
-	 * - Ensures strict execution order
- *
- * Draft model:
- * - _draft is progressively filled during lifecycle
- * - Each phase injects its resolved facts
- * - Final runtime is frozen at "ready"
- *
- * Context exposure:
- * - stageContext(): partial runtime (bootstrap + stage draft)
- * - globalsContext(): adds globals draft
- * - moduleContext(): adds module draft
- * - actionContext(): full resolved runtime
- *
- * Design principles:
- * - Deterministic lifecycle orchestration
- * - Strict state enforcement
- * - Progressive runtime construction
- * - No mutation after ready state
- *
- * Notes:
- * - This service does NOT contain business logic
- * - It only orchestrates managers and enforces invariants
- * - All side effects are delegated to managers and events
- *
- * @template TEvents
- * @template TStages
- * @template TGlobals
- * @template TModules
- * @template TTranslations
+ * Application-owned state is never frozen by this service.
  */
 export class RuntimeService {
 
-	/**
-	 * Constructor.
-	 *
-	 * Initializes runtime in "init" state.
-	 *
-	 * @param ctx - Global execution context
-	 */
 	private constructor() { };
 
 	public static create(): RuntimeService {
@@ -91,15 +44,12 @@ export class RuntimeService {
 
 	public init: () => Promise<void> = async (): Promise<void> => { };
 
-
 	/**
 	 * Stage-level runtime context.
 	 *
-	 * Includes:
-	 * - bootstrap (resolved)
-	 * - stage (draft from StagesManager)
-	 *
-	 * This is the earliest runtime view exposed to hooks.
+	 * Bootstrap: immutable facts.
+	 * Stage: mutable draft.
+	 * App: mutable application state.
 	 */
 	public stageContext<
 		TEvents extends CoreEventsShape,
@@ -109,21 +59,30 @@ export class RuntimeService {
 		TModules extends CoreModulesShape,
 		TTexts extends CoreTextsShape,
 		TApp extends RuntimeAppShape
-	>(ctx: Context<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>): RuntimeStageContext<TApp> {
-		return {
+	>(
+		ctx: Context<
+			TEvents,
+			TChannels,
+			TStages,
+			TGlobals,
+			TModules,
+			TTexts,
+			TApp
+		>
+	): RuntimeStageContext<TApp> {
+		return Object.freeze({
 			bootstrap: ctx.bootstrap.getResolved(),
 			stage: ctx.stages.getDraft(),
 			app: ctx.runtime.getApp()
-		}
+		});
 	}
 
 	/**
 	 * Globals-level runtime context.
 	 *
-	 * Includes:
-	 * - bootstrap (resolved)
-	 * - stage (resolved)
-	 * - globals (draft from GlobalsManager)
+	 * Bootstrap and stage: immutable facts.
+	 * Globals: mutable draft.
+	 * App: mutable application state.
 	 */
 	public globalsContext<
 		TEvents extends CoreEventsShape,
@@ -133,23 +92,31 @@ export class RuntimeService {
 		TModules extends CoreModulesShape,
 		TTexts extends CoreTextsShape,
 		TApp extends RuntimeAppShape
-	>(ctx: Context<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>): RuntimeGlobalsContext<TApp> {
-		return {
+	>(
+		ctx: Context<
+			TEvents,
+			TChannels,
+			TStages,
+			TGlobals,
+			TModules,
+			TTexts,
+			TApp
+		>
+	): RuntimeGlobalsContext<TApp> {
+		return Object.freeze({
 			bootstrap: ctx.bootstrap.getResolved(),
 			stage: ctx.stages.getResolved(),
 			globals: ctx.globals.getDraft(),
 			app: ctx.runtime.getApp()
-		}
+		});
 	}
 
 	/**
 	 * Module-level runtime context.
 	 *
-	 * Includes:
-	 * - bootstrap (resolved)
-	 * - stage (resolved)
-	 * - globals (resolved)
-	 * - module (draft from ModulesManager)
+	 * Bootstrap, stage and globals: immutable facts.
+	 * Module: mutable draft.
+	 * App: mutable application state.
 	 */
 	public moduleContext<
 		TEvents extends CoreEventsShape,
@@ -159,21 +126,31 @@ export class RuntimeService {
 		TModules extends CoreModulesShape,
 		TTexts extends CoreTextsShape,
 		TApp extends RuntimeAppShape
-	>(ctx: Context<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>): RuntimeModuleContext<TApp> {
-
-		return {
+	>(
+		ctx: Context<
+			TEvents,
+			TChannels,
+			TStages,
+			TGlobals,
+			TModules,
+			TTexts,
+			TApp
+		>
+	): RuntimeModuleContext<TApp> {
+		return Object.freeze({
 			bootstrap: ctx.bootstrap.getResolved(),
 			stage: ctx.stages.getResolved(),
 			globals: ctx.globals.getResolved(),
 			module: ctx.modules.getDraft(),
 			app: ctx.runtime.getApp()
-		}
+		});
 	}
 
 	/**
-	 * Full runtime context (final).
+	 * Complete action-level runtime context.
 	 *
-	 * Only available after ready state.
+	 * All Core runtime facts are finalized and immutable.
+	 * App remains the mutable application namespace.
 	 */
 	public actionContext<
 		TEvents extends CoreEventsShape,
@@ -183,7 +160,20 @@ export class RuntimeService {
 		TModules extends CoreModulesShape,
 		TTexts extends CoreTextsShape,
 		TApp extends RuntimeAppShape
-	>(ctx: Context<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>): RuntimeFullContext<TApp> {
-		return { ...ctx.runtime.getResolved(), app: ctx.runtime.getApp() }
+	>(
+		ctx: Context<
+			TEvents,
+			TChannels,
+			TStages,
+			TGlobals,
+			TModules,
+			TTexts,
+			TApp
+		>
+	): RuntimeFullContext<TApp> {
+		return Object.freeze({
+			...ctx.runtime.getResolved(),
+			app: ctx.runtime.getApp()
+		});
 	}
 }

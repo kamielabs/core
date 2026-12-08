@@ -16,8 +16,6 @@ import {
 	CoreChannelsShape,
 } from "@types";
 
-
-
 // -----------------------------------------------------
 // TEXTS
 // -----------------------------------------------------
@@ -31,11 +29,13 @@ import {
 export type CoreTextsShape =
 	Record<string, string>;
 
-
 // -----------------------------------------------------
 // INTERNAL TYPE HELPERS
 // -----------------------------------------------------
 
+/**
+ * Extract string keys suitable for translation path construction.
+ */
 type StringKeyOf<T> =
 	Extract<keyof T, string>;
 
@@ -58,23 +58,21 @@ type DescriptionI18nKey<
 	: never;
 
 /**
- * Description keys for a declaration dictionary stored under `options`.
+ * Project description keys from a dictionary of declarations.
  *
- * Module and action options use their declaration-dictionary key as their
- * canonical path segment. Their CLI `long`, `short` and aliases are parser
- * identities and never become i18n keys here.
+ * Each dictionary key becomes a canonical path segment.
+ * Only entries explicitly declaring a description are included.
  */
-type OptionsI18nKeys<
-	TOptions,
+type DictionaryDescriptionI18nKeys<
+	TDictionary,
 	TPath extends string,
 > = {
-	[K in StringKeyOf<TOptions>]:
+	[K in StringKeyOf<TDictionary>]:
 	DescriptionI18nKey<
-		TOptions[K],
+		TDictionary[K],
 		`${TPath}.${K}`
 	>;
-}[StringKeyOf<TOptions>];
-
+}[StringKeyOf<TDictionary>];
 
 // -----------------------------------------------------
 // EVENT KEYS
@@ -95,7 +93,6 @@ export type CoreEventI18nKey<
 	: never;
 }[StringKeyOf<FinalEvents<TEvents>>];
 
-
 // -----------------------------------------------------
 // BUSINESS TEXT KEYS
 // -----------------------------------------------------
@@ -111,39 +108,62 @@ export type CoreTextI18nKey<
 > =
 	StringKeyOf<FinalTexts<TTexts>>;
 
+// -----------------------------------------------------
+// CHANNEL DECLARATIVE KEYS
+// -----------------------------------------------------
+
+/**
+ * Description keys for all builtin and custom channels.
+ */
+export type CoreChannelI18nKey<
+	TChannels extends CoreChannelsShape,
+> = DictionaryDescriptionI18nKeys<
+	FinalChannels<TChannels>,
+	"channels"
+>;
 
 // -----------------------------------------------------
 // STAGE DECLARATIVE KEYS
 // -----------------------------------------------------
 
+/**
+ * Project description keys for options declared by one stage.
+ */
 type StageOptionsI18nKeys<
-	TStages extends CoreStagesShape,
+	TStage,
+	TStageName extends string,
 > =
-	FinalStages<TStages> extends {
+	TStage extends {
 		readonly options: infer TOptions;
 	}
-	? OptionsI18nKeys<
+	? DictionaryDescriptionI18nKeys<
 		TOptions,
-		"stages.options"
+		`stages.${TStageName}.options`
 	>
 	: never;
 
 /**
- * Core-owned stage declaration keys.
+ * Description keys for options declared by builtin and custom stages.
  */
 export type CoreStageI18nKey<
 	TStages extends CoreStagesShape,
-> =
-	StageOptionsI18nKeys<TStages>;
-
+> = {
+	[S in StringKeyOf<FinalStages<TStages>>]:
+	StageOptionsI18nKeys<
+		FinalStages<TStages>[S],
+		S
+	>;
+}[StringKeyOf<FinalStages<TStages>>];
 
 // -----------------------------------------------------
 // GLOBAL DECLARATIVE KEYS
 // -----------------------------------------------------
 
 /**
- * A global CLI binding is stored in an array, so it has no stable dictionary
- * key. Its canonical long flag is therefore used as its i18n path segment.
+ * Project the description key of one global CLI flag.
+ *
+ * Global CLI bindings are stored in arrays and have no stable dictionary
+ * key. Their canonical long flag names are therefore used as path segments.
  */
 type CLIFlagI18nKey<
 	TFlag,
@@ -156,24 +176,30 @@ type CLIFlagI18nKey<
 	? `${TPath}.${TLong}.description`
 	: never;
 
+/**
+ * Project description keys from either a single global CLI flag
+ * or an array of global CLI flags.
+ */
 type CLIFlagsI18nKeys<
 	TFlags,
 	TPath extends string,
 > =
 	TFlags extends readonly unknown[]
-	? CLIFlagI18nKey<
-		TFlags[number],
-		TPath
-	>
-	: never;
+	? CLIFlagI18nKey<TFlags[number], TPath>
+	: CLIFlagI18nKey<TFlags, TPath>;
 
+/**
+ * Project the description of one global option and the descriptions
+ * of its explicitly declared CLI bindings.
+ */
 type GlobalI18nKeys<
 	TGlobal,
+	TGroupName extends string,
 	TGlobalName extends string,
 > =
 	| DescriptionI18nKey<
 		TGlobal,
-		`globals.${TGlobalName}`
+		`globals.${TGroupName}.${TGlobalName}`
 	>
 	| (
 		TGlobal extends {
@@ -181,32 +207,53 @@ type GlobalI18nKeys<
 		}
 		? CLIFlagsI18nKeys<
 			TFlags,
-			`globals.${TGlobalName}.cli`
+			`globals.${TGroupName}.${TGlobalName}.cli`
 		>
 		: never
 	);
 
 /**
+ * Project all global option and CLI flag description keys
+ * belonging to one global group.
+ */
+type GlobalGroupI18nKeys<
+	TGroup,
+	TGroupName extends string,
+> = {
+	[K in StringKeyOf<TGroup>]:
+	GlobalI18nKeys<
+		TGroup[K],
+		TGroupName,
+		K
+	>;
+}[StringKeyOf<TGroup>];
+
+/**
  * Core-owned global declaration keys.
  *
  * This includes both the option description and every explicitly declared
- * CLI-flag description.
+ * CLI flag description within each global group.
  */
 export type CoreGlobalI18nKey<
 	TGlobals extends CoreGlobalsShape,
 > = {
-	[K in StringKeyOf<FinalGlobals<TGlobals>>]:
-	GlobalI18nKeys<
-		FinalGlobals<TGlobals>[K],
-		K
+	[G in StringKeyOf<FinalGlobals<TGlobals>>]:
+	GlobalGroupI18nKeys<
+		FinalGlobals<TGlobals>[G],
+		G
 	>;
 }[StringKeyOf<FinalGlobals<TGlobals>>];
-
 
 // -----------------------------------------------------
 // MODULE DECLARATIVE KEYS
 // -----------------------------------------------------
 
+/**
+ * Project the description of one action and its declared options.
+ *
+ * Option dictionary keys are used as canonical path segments,
+ * independently of their CLI flag names and aliases.
+ */
 type ActionI18nKeys<
 	TAction,
 	TPath extends string,
@@ -219,13 +266,16 @@ type ActionI18nKeys<
 		TAction extends {
 			readonly options: infer TOptions;
 		}
-		? OptionsI18nKeys<
+		? DictionaryDescriptionI18nKeys<
 			TOptions,
 			`${TPath}.options`
 		>
 		: never
 	);
 
+/**
+ * Project action description keys within one declarative action branch.
+ */
 type ActionsContainerI18nKeys<
 	TActions,
 	TPath extends string,
@@ -237,6 +287,10 @@ type ActionsContainerI18nKeys<
 	>;
 }[StringKeyOf<TActions>];
 
+/**
+ * Project description keys for one module, its options
+ * and its explicitly declared action branches.
+ */
 type ModuleI18nKeys<
 	TModule,
 	TModuleName extends string,
@@ -249,7 +303,7 @@ type ModuleI18nKeys<
 		TModule extends {
 			readonly options: infer TOptions;
 		}
-		? OptionsI18nKeys<
+		? DictionaryDescriptionI18nKeys<
 			TOptions,
 			`modules.${TModuleName}.options`
 		>
@@ -289,12 +343,14 @@ type ModuleI18nKeys<
 /**
  * Core-owned module declaration keys.
  *
- * The projection preserves every real module branch independently:
+ * The projection preserves every supported module branch independently:
  * - module descriptions;
  * - module-option descriptions;
  * - named actions and their option descriptions;
- * - `defaultAction.__defaultAction__` and its option descriptions;
- * - `singleAction.__singleAction__`.
+ * - default actions and their option descriptions;
+ * - single actions and their option descriptions, where declared.
+ *
+ * Only explicitly declared descriptions produce translation keys.
  */
 export type CoreModuleI18nKey<
 	TModules extends CoreModulesShape,
@@ -306,16 +362,16 @@ export type CoreModuleI18nKey<
 	>;
 }[StringKeyOf<FinalModules<TModules>>];
 
-export type CoreChannelI18nKey<TChannels extends CoreChannelsShape> =
-	OptionsI18nKeys<FinalChannels<TChannels>, "channels">;
 // -----------------------------------------------------
-// DECLARATIVE AND COMPLETE KEY DOMAINS
+// DECLARATIVE KEY DOMAIN
 // -----------------------------------------------------
 
 /**
- * Keys reserved for Core declaration materialization.
+ * Complete description key domain for Core declarations.
  *
- * This is the domain accepted by `declarativeTr()` during manager resolution.
+ * Used by trDeclarations() and exposed to developer
+ * hooks through tools.i18n.description() after
+ * internationalization resolution.
  */
 export type CoreDeclarativeI18nKey<
 	TChannels extends CoreChannelsShape,
@@ -328,32 +384,16 @@ export type CoreDeclarativeI18nKey<
 	| CoreGlobalI18nKey<TGlobals>
 	| CoreModuleI18nKey<TModules>;
 
-/**
- * Exhaustive key union known by one Core instance.
- *
- * Translation methods should still expose their narrower domain-specific key
- * type. This union is intended for internal validation and shared utilities.
- */
-export type CoreI18nKey<
-	TChannels extends CoreChannelsShape,
-	TEvents extends CoreEventsShape,
-	TStages extends CoreStagesShape,
-	TGlobals extends CoreGlobalsShape,
-	TModules extends CoreModulesShape,
-	TTexts extends CoreTextsShape,
-> =
-	| CoreEventI18nKey<TEvents>
-	| CoreDeclarativeI18nKey<
-		TChannels,
-		TStages,
-		TGlobals,
-		TModules
-	>
-	| CoreTextI18nKey<TTexts>;
+// -----------------------------------------------------
+// DECLARATION SOURCES
+// -----------------------------------------------------
 
-// -----------------------------------------------------
-// I18nDeclarative Dictionary
-// -----------------------------------------------------
+/**
+ * Final declaration dictionaries used as source material
+ * for the translatable description catalog.
+ *
+ * Event and standalone text declarations are handled separately.
+ */
 export type CoreI18nDeclarations<
 	TChannels extends CoreChannelsShape,
 	TStages extends CoreStagesShape,
@@ -365,22 +405,96 @@ export type CoreI18nDeclarations<
 	globals: FinalGlobals<TGlobals>;
 	modules: FinalModules<TModules>;
 };
+
 // -----------------------------------------------------
-// RUNTIME FACTS
+// TRANSLATION DICTIONARIES
 // -----------------------------------------------------
 
+/**
+ * Flat translation dictionary indexed by canonical translation keys.
+ */
+export type CoreTranslationsShape =
+	Record<string, string>;
+
+/**
+ * Translation dictionaries organized by semantic domain.
+ *
+ * Each domain uses canonical flat keys.
+ * Dictionary lookups may return undefined for unknown keys.
+ *
+ * External catalog completeness is enforced during validation.
+ */
 export type I18nTranslations = {
 	readonly events: Readonly<Partial<CoreTranslationsShape>>;
 	readonly declarations: Readonly<Partial<CoreTranslationsShape>>;
 	readonly texts: Readonly<Partial<CoreTranslationsShape>>;
-}
-
-/**
- * Immutable i18n facts resolved once for the current execution.
- */
-export type RuntimeI18nFacts = {
-	lang: string;
-	readonly translations: I18nTranslations
 };
 
-export type CoreTranslationsShape = Record<string, string>;
+// -----------------------------------------------------
+// RUNTIME FACTS
+// -----------------------------------------------------
+
+/**
+ * Immutable internationalization facts resolved once
+ * for the current execution.
+ *
+ * The active language and translation catalogs remain
+ * unchanged after resolution.
+ */
+export type RuntimeI18nFacts = {
+	readonly lang: string;
+	readonly translations: I18nTranslations;
+};
+
+// -----------------------------------------------------
+// CATALOG VALIDATION
+// -----------------------------------------------------
+
+/**
+ * Structured rejection of a locale catalog whose content
+ * does not conform to the source translation dictionaries.
+ *
+ * Section and key provide diagnostic context when applicable.
+ */
+export type CatalogRejection = {
+	ok: false;
+	code:
+	| "invalid_catalog_shape"
+	| "missing_translation_key"
+	| "unknown_translation_key"
+	| "invalid_translation_value"
+	| "invalid_translation_placeholders";
+	section?: keyof I18nTranslations;
+	key?: string;
+};
+
+/**
+ * Result of validating a locale catalog against the source
+ * translation dictionaries.
+ */
+export type LocaleCatalogValidation =
+	| {
+		ok: true;
+		translations: I18nTranslations;
+	}
+	| CatalogRejection;
+
+/**
+ * Result of loading and validating an external locale catalog.
+ *
+ * Includes both catalog validation failures and failures
+ * occurring before content validation.
+ */
+export type ExternalCatalogResult =
+	| LocaleCatalogValidation
+	| {
+		ok: false;
+		code:
+		| "invalid_language_code"
+		| "missing_locales_dir"
+		| "catalog_not_found"
+		| "catalog_unreadable"
+		| "invalid_catalog_json";
+		section?: never;
+		key?: never;
+	};

@@ -5,6 +5,17 @@ export const BUILTIN_MODULES = {
 		description: "Display help information",
 		defaultAction: {
 			__defaultAction__: {
+				global: {
+					env: "_NODE_CLI_HELP",
+					default: false,
+					description: "Show help",
+					cli: {
+						long: "help",
+						description: "Show help global flag",
+						short: "h",
+						value: true
+					}
+				},
 				description: "Show help",
 				options: {
 					fullHelp: {
@@ -53,7 +64,18 @@ export const BUILTIN_MODULES = {
 		description: "Show CLI version (and Core Build)",
 		defaultAction: {
 			__defaultAction__: {
-				description: "Show Version"
+				description: "Show Version",
+				global: {
+					env: "_NODE_CLI_VERSION",
+					default: false,
+					description: "Show version",
+					cli: {
+						long: "version",
+						description: "Show version global flag",
+						short: "v",
+						value: true
+					}
+				},
 			}
 		}
 	}

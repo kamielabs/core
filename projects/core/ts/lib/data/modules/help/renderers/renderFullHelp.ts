@@ -1,7 +1,14 @@
 import { Snapshot } from "@data/modules/help";
-import { renderFlagInline, renderFullAction, renderSections } from "@data/modules/help/shared";
-import { ModuleInfos } from "@types";
-import type { HelpDescription } from "../shared/helpDescriptions";
+import {
+	renderFlagInline,
+	renderFullAction,
+	renderSections,
+	HelpDescription
+} from "@data/modules/help/shared";
+import type {
+	ModuleInfos,
+	DeepReadonly
+} from "@types";
 
 export function renderFullHelp(snapshot: Snapshot, stageName: string, describe: HelpDescription) {
 
@@ -73,7 +80,7 @@ export function renderFullHelp(snapshot: Snapshot, stageName: string, describe: 
 	let modulesOutput = modulesHeader;
 
 	for (const moduleEntry of Object.entries(modules)) {
-		const [moduleName, module]: [string, ModuleInfos] = moduleEntry;
+		const [moduleName, module]: [string, DeepReadonly<ModuleInfos>] = moduleEntry;
 		modulesOutput += `\n  ${moduleName}:`
 		const modulePath = `modules.${moduleName}` as const;
 		const description = describe(modulePath, module);

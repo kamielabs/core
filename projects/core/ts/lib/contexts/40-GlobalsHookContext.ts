@@ -1,18 +1,15 @@
 // NOTE:
-// - This file defines the hook context for globals resolution phase
-// - It exposes a controlled execution environment for global-level hooks
-// - Used internally by ToolsService to provide a safe API surface
+// - Internationalization is fully resolved before globals hooks.
+// - The complete developer tool surface is available from this phase.
 
 // WARNING:
-// - No direct mutation of runtime state is allowed
-// - All side-effects must go through provided tools
-// - Runtime data is read-only and reflects resolved state
-
-import {
-	GlobalsManager,
-	I18nManager
+// - Finalized Core runtime facts must not be mutated.
+// - Only the active globals draft and application state remain mutable.
+// - Output listener changes persist beyond the globals hook.
+import type {
+	GlobalsManager
 } from "@managers";
-import {
+import type {
 	CoreChannelsShape,
 	CoreEventsShape,
 	CoreGlobalsShape,
@@ -22,10 +19,10 @@ import {
 	ExtractGlobals,
 	RuntimeAppShape,
 	RuntimeCoreFacts,
-	RuntimeGlobalsFacts,
+	RuntimeGlobalsDraft,
 	RuntimeStageFacts
 } from "@types";
-import {
+import type {
 	SnapshotFullContext,
 	SetOutputListenerMethod,
 	SignalTraceHookMethod,
@@ -41,7 +38,16 @@ import {
 	ResolvePathHelperMethod,
 	GetFilteredEventsMethod,
 	UnsetOutputListenerMethod,
-	ResetOutputListenersMethod
+	ResetOutputListenersMethod,
+	ConsoleTraceMethod,
+	ConsoleDebugMethod,
+	ConsoleInfoMethod,
+	ConsoleLogMethod,
+	ConsoleWarnMethod,
+	ConsoleErrorMethod,
+	ConsoleFatalMethod,
+	I18nTextMethod,
+	I18nDescriptionMethod,
 } from "@contexts";
 
 /**
@@ -62,40 +68,38 @@ export type GlobalsHookMethod<
 > = GlobalsManager<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>["customHook"]
 
 /**
- * RuntimeGlobalsContext
+ * Runtime view available during globals hook execution.
  *
- * Read-only runtime facts available during globals hook execution.
+ * NOTE:
+ * - Bootstrap and stage contain finalized immutable facts.
+ * - Globals contains the active mutable resolution draft.
+ * - App contains mutable application-owned state.
  *
- * Contains:
- * - bootstrap facts
- * - current stage facts
- * - resolved globals facts
+ * WARNING:
+ * - Runtime view references cannot be replaced.
+ * - The globals draft is not a finalized runtime snapshot.
+ * - Application-owned state must remain mutable.
  */
-export type RuntimeGlobalsContext<TApp extends RuntimeAppShape> = {
-	/**
-	 * Core bootstrap facts (platform, env, etc.)
-	 */
-	bootstrap: RuntimeCoreFacts;
-
-	/**
-	 * Current resolved stage facts
-	 */
-	stage: RuntimeStageFacts;
-
-	/**
-	 * Current resolved globals facts
-	 */
-	globals: RuntimeGlobalsFacts;
-
-	app: TApp;
+export type RuntimeGlobalsContext<
+	TApp extends RuntimeAppShape
+> = {
+	readonly bootstrap: RuntimeCoreFacts;
+	readonly stage: RuntimeStageFacts;
+	readonly globals: RuntimeGlobalsDraft;
+	readonly app: TApp;
 };
 
 /**
- * ToolsGlobalsContext
+ * Controlled Core capabilities exposed during
+ * globals hook execution.
  *
- * Controlled side-effect API exposed to globals hooks.
+ * NOTE:
+ * - The complete developer tool surface is available.
+ * - Internationalization is fully resolved.
  *
- * These tools are the ONLY allowed mutation surface.
+ * WARNING:
+ * - Tools do not grant direct mutation access to finalized Core runtime facts.
+ * - Output listener changes persist beyond the current hook.
  */
 export type ToolsGlobalsContext<
 	TEvents extends CoreEventsShape,
@@ -106,10 +110,7 @@ export type ToolsGlobalsContext<
 	TTexts extends CoreTextsShape,
 	TApp extends RuntimeAppShape
 > = {
-
-	/*
-	 * Emit a signal event.
-	 */
+	/** Signal event emission capabilities. */
 	signal: {
 		trace: SignalTraceHookMethod<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>;
 		debug: SignalDebugHookMethod<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>;
@@ -117,9 +118,8 @@ export type ToolsGlobalsContext<
 		warn: SignalWarnHookMethod<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>;
 		throw: SignalThrowHookMethod<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>;
 	};
-	/**
-	 * Emit a user-facing message.
-	 */
+
+	/** Translatable message event emission capabilities. */
 	message: {
 		trace: MessageTraceHookMethod<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>;
 		debug: MessageDebugHookMethod<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>;
@@ -127,28 +127,48 @@ export type ToolsGlobalsContext<
 		warn: MessageWarnHookMethod<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>;
 		throw: MessageThrowHookMethod<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>;
 	};
-	/**
-	 * Register an output listener.
-	 *
-	 * WARNING:
-	 * - Impacts global output behavior
-	 * - Registers passive output listeners only, never flow listeners
-	 */
+
+	/** Historical event retrieval capabilities. */
 	events: {
 		get: GetFilteredEventsMethod<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>;
 	};
+
+	/**
+	 * Runtime output listener management capabilities.
+	 *
+	 * WARNING:
+	 * - These methods modify global runtime output behavior.
+	 * - Listener registrations are not scoped to the current hook.
+	 * - Reset affects all channels.
+	 */
 	outputs: {
 		set: SetOutputListenerMethod<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>;
 		unset: UnsetOutputListenerMethod<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>;
 		reset: ResetOutputListenersMethod<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>;
 	};
+
+	/** Path resolution capabilities. */
 	paths: {
 		resolve: ResolvePathHelperMethod;
 	};
+
+	/** Resolved internationalization capabilities. */
 	i18n: {
-		text: I18nManager<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>["trText"];
+		text: I18nTextMethod<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>;
+		description: I18nDescriptionMethod<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>;
 	};
-}
+
+	/** Text output capabilities through declared channels. */
+	console: {
+		trace: ConsoleTraceMethod<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>;
+		debug: ConsoleDebugMethod<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>;
+		info: ConsoleInfoMethod<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>;
+		log: ConsoleLogMethod<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>;
+		warn: ConsoleWarnMethod<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>;
+		error: ConsoleErrorMethod<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>;
+		fatal: ConsoleFatalMethod<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>;
+	};
+};
 
 /**
  * GlobalsHookContext
@@ -173,11 +193,19 @@ export type GlobalsHookContext<
 > = {
 	/**
 	 * Resolved global options.
+	 *
+	 * NOTE:
+	 * - References the active globals resolution draft.
+	 * - Mutations affect subsequent globals finalization.
+	 *
+	 * WARNING:
+	 * - This is not an independent copy of the options.
 	 */
 	options: TGlobalOptions;
 
 	/**
-	 * Runtime facts (read-only).
+	 * Runtime view containing finalized Core facts,
+	 * the mutable globals draft and application state.
 	 */
 	runtime: RuntimeGlobalsContext<TApp>;
 
@@ -187,7 +215,8 @@ export type GlobalsHookContext<
 	tools: ToolsGlobalsContext<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>;
 
 	/**
-	 * Full system snapshot.
+	 * Fully detached and deeply immutable snapshot
+	 * of Core declarations and effective configuration.
 	 */
 	snapshot: SnapshotFullContext<TEvents, TChannels, TStages, TGlobals, TModules>;
 };
@@ -205,8 +234,8 @@ export type GlobalsHookContext<
  *
  * Notes:
  * - Can be sync or async
- * - Must not mutate runtime directly
- * - Must use provided tools for side-effects
+ * - Finalized Core facts cannot be mutated
+ * - Globals and application state remain mutable
  */
 export type GlobalsHook<
 	TEvents extends CoreEventsShape,
@@ -216,7 +245,7 @@ export type GlobalsHook<
 	TModules extends CoreModulesShape,
 	TTexts extends CoreTextsShape,
 	TApp extends RuntimeAppShape,
-	TGlobalOtions = ExtractGlobals<TGlobals>
+	TGlobalOptions = ExtractGlobals<TGlobals>
 > = (
 	ctx: GlobalsHookContext<
 		TEvents,
@@ -226,6 +255,6 @@ export type GlobalsHook<
 		TModules,
 		TTexts,
 		TApp,
-		TGlobalOtions
+		TGlobalOptions
 	>
 ) => void | Promise<void>;
