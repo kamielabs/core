@@ -4,6 +4,7 @@ import {
 	ChannelName,
 	CoreChannelsShape,
 	ConsoleOutputOptions,
+	ConsoleOutputValue,
 	OutputContent,
 	CoreLevel,
 	CoreLevelLabel,
@@ -377,49 +378,49 @@ export class ChannelsManager<
 	// -----------------------------------------------------
 
 	public consoleTrace(
-		content: string,
+		content: ConsoleOutputValue,
 		options?: ConsoleOutputOptions<TChannels>
 	): Promise<void> {
 		return this._dispatchContent({ content, level: CoreLevel.trace }, options?.channel);
 	}
 
 	public consoleDebug(
-		content: string,
+		content: ConsoleOutputValue,
 		options?: ConsoleOutputOptions<TChannels>
 	): Promise<void> {
 		return this._dispatchContent({ content, level: CoreLevel.debug }, options?.channel);
 	}
 
 	public consoleInfo(
-		content: string,
+		content: ConsoleOutputValue,
 		options?: ConsoleOutputOptions<TChannels>
 	): Promise<void> {
 		return this._dispatchContent({ content, level: CoreLevel.info }, options?.channel);
 	}
 
 	public consoleLog(
-		content: string,
+		content: ConsoleOutputValue,
 		options?: ConsoleOutputOptions<TChannels>
 	): Promise<void> {
 		return this.consoleInfo(content, options);
 	}
 
 	public consoleWarn(
-		content: string,
+		content: ConsoleOutputValue,
 		options?: ConsoleOutputOptions<TChannels>
 	): Promise<void> {
 		return this._dispatchContent({ content, level: CoreLevel.warning }, options?.channel);
 	}
 
 	public consoleError(
-		content: string,
+		content: ConsoleOutputValue,
 		options?: ConsoleOutputOptions<TChannels>
 	): Promise<void> {
 		return this._dispatchContent({ content, level: CoreLevel.error }, options?.channel);
 	}
 
 	public consoleFatal(
-		content: string,
+		content: ConsoleOutputValue,
 		options?: ConsoleOutputOptions<TChannels>
 	): Promise<void> {
 		return this._dispatchContent({ content, level: CoreLevel.fatal }, options?.channel);

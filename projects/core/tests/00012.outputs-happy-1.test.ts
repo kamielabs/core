@@ -1,3 +1,4 @@
+import { format } from "node:util";
 import { expect } from "vitest";
 import { CoreEventKind, CoreEventPhase, CoreEventScope, CoreLevel } from "@kamie-oss/core";
 import { createRuntimeTests } from "./lib/createRuntimeTest";
@@ -23,7 +24,9 @@ createRuntimeTests({
 			await tools.console.info("empty", { channel: [] });
 		});
 		cli.hooks().onModuleAction("output", "levels", async ({ tools }) => {
-			await tools.outputs.set(content => "kind" in content ? undefined : content.content);
+			await tools.outputs.set(content =>
+				"kind" in content || typeof content.content !== "string" ? undefined : content.content
+			);
 			for (const level of ["trace", "debug", "info", "log", "warn", "error", "fatal"] as const) {
 				await tools.console[level]("rc5-level-" + level);
 			}
@@ -32,7 +35,7 @@ createRuntimeTests({
 		cli.hooks().onModuleAction("output", "replace", async ({ tools }) => {
 			await tools.outputs.set(() => "rc5-old");
 			await tools.outputs.set(content => {
-				if (!("kind" in content)) seen.push(content.content);
+				if (!("kind" in content) && typeof content.content === "string") seen.push(content.content);
 				return undefined;
 			}, { level: "warning", events: ["stageReady"] });
 			await tools.console.info("rc5-filtered");
@@ -252,6 +255,83 @@ createRuntimeTests({
 			expect(rendered).toEqual([
 				"rc5.scope.info"
 			]);
+		}
+	}]
+});
+
+class Rc5Invoice {
+	readonly id: string;
+
+	constructor(id: string) {
+		this.id = id;
+	}
+}
+
+type Rc5Circular = { name: string; self?: Rc5Circular };
+
+const rc5Map = new Map<string, number>([["rc5", 1]]);
+const rc5Invoice = new Rc5Invoice("rc5-invoice");
+const rc5Error = new Error("rc5-error");
+const rc5Circular: Rc5Circular = { name: "rc5-circular" };
+rc5Circular.self = rc5Circular;
+
+createRuntimeTests({
+	describe: "Console values of any type",
+	cli: {
+		settings: { console: { colors: false } },
+		channels: { audit: {} },
+		modules: { output: { actions: { values: {} } } }
+	},
+	setup(cli) {
+		const seen: unknown[] = [];
+		cli.hooks().onModuleAction("output", "values", async ({ tools }) => {
+			// Compile-time contract only, never executed.
+			const consoleSignatureChecks = (value: unknown): void => {
+				void tools.console.info(value, { channel: "audit" });
+				// @ts-expect-error routing options are an object, console methods are not variadic
+				void tools.console.info("a", "b");
+				// @ts-expect-error the console value is mandatory
+				void tools.console.info();
+			};
+			void consoleSignatureChecks;
+
+			await tools.outputs.set(content => {
+				if (!("kind" in content)) seen.push(content.content);
+				return undefined;
+			});
+			await tools.console.info(rc5Map);
+			await tools.console.info(rc5Invoice);
+			await tools.console.error(rc5Error);
+			await tools.console.info(rc5Circular);
+			await tools.console.info(undefined);
+
+			tools.outputs.unset();
+
+			await tools.console.info(undefined);
+			await tools.console.info(rc5Map);
+			await tools.console.info("rc5 %s verbatim");
+		});
+		return seen;
+	},
+	tests: [{
+		name: "happy passes any console value by identity and separates received undefined from returned undefined",
+		args: ["output", "values"],
+		assert({ setup, calls }) {
+			expect(setup).toHaveLength(5);
+			expect(setup?.[0]).toBe(rc5Map);
+			expect(setup?.[1]).toBe(rc5Invoice);
+			expect(setup?.[2]).toBe(rc5Error);
+			expect(setup?.[3]).toBe(rc5Circular);
+			expect(setup?.[4]).toBeUndefined();
+
+			expect(calls.slice(-3)).toEqual([
+				{ method: "info", content: "undefined" },
+				{ method: "info", content: format(rc5Map) },
+				{ method: "info", content: "rc5 %s verbatim" }
+			]);
+			expect(calls.filter(call => call.content === "undefined")).toHaveLength(1);
+			expect(calls.filter(call => call.content === format(rc5Map))).toHaveLength(1);
+			expect(calls.filter(call => call.content.includes("rc5-"))).toEqual([]);
 		}
 	}]
 });
