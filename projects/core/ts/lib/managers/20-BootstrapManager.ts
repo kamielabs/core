@@ -19,7 +19,8 @@ import {
  * Responsibilities:
  * - Extract raw execution context from the active Node.js process
  * - Copy and normalize CLI invocation data (argv, script, cwd)
- * - Copy and expose environment variables in a uniform runtime shape
+ * - Copy and expose environment variables in a uniform runtime shape,
+ *   except the internal `_NODE_CLI_STAGE` stage selector (see _load)
  *
  * Important:
  * - This is the VERY FIRST runtime resolver
@@ -159,6 +160,32 @@ export class BootstrapManager<
 
 		// 5. Retrieve environment variables
 		const rawEnvs = { ...process.env };
+
+		/**
+		 * `_NODE_CLI_STAGE` is removed from the bootstrap environment copy.
+		 *
+		 * Why:
+		 * - It is an internal Core mechanism, not application data.
+		 * - Stage selection reads `process.env._NODE_CLI_STAGE` directly in
+		 *   StagesManager.resolve(), on purpose: a consumer build may replace
+		 *   that literal expression at compile time (e.g. a tsup `define`
+		 *   pinning the stage to "release"), so a released CLI cannot be
+		 *   switched to another stage through its environment.
+		 * - In that case the process environment may still hold a different
+		 *   value (e.g. "dev"). Copying it here would expose a stage name that
+		 *   does not match the resolved stage.
+		 *
+		 * Consequences:
+		 * - `runtime.bootstrap.envs` never contains `_NODE_CLI_STAGE`.
+		 * - A global option declared with `env: "_NODE_CLI_STAGE"` never resolves
+		 *   from the environment.
+		 * - The reliable source for the active stage is `runtime.stage.name`.
+		 *
+		 * StagesManager must keep reading the literal `process.env._NODE_CLI_STAGE`
+		 * expression (no constant, no bracket access) for compile-time replacement
+		 * to keep working.
+		 */
+		delete rawEnvs._NODE_CLI_STAGE;
 
 		/**
 		 * Final runtime bootstrap facts
