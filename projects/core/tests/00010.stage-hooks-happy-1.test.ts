@@ -93,3 +93,33 @@ it("happy awaits the selected hooks and preserves the original parser arguments"
 		rmSync(dir, { recursive: true, force: true });
 	}
 });
+
+it("happy resolves the stage from _NODE_CLI_STAGE without exposing it in bootstrap envs", async () => {
+	const capture = captureOutput();
+	const dir = mkdtempSync(join(tmpdir(), "rc5-stage-env-"));
+	try {
+		const file = join(dir, "lab.env");
+		writeFileSync(file, "");
+		await withArgsAndEnv(["task", "run"], { _NODE_CLI_STAGE: "lab", NODE_CLI_LANG: "en", RC5_BOOTSTRAP_MARKER: "kept" }, async () => {
+			const { CLI } = await loadCLI();
+			const cli = CLI.init({
+				stages: { lab: { file, options: { lang: { env: "NODE_CLI_LANG", default: "en" } } } },
+				modules: { task: { actions: { run: {} } } }
+			});
+			const observed: unknown[] = [];
+			cli.hooks().onModuleAction("task", "run", ({ runtime }) => {
+				observed.push(
+					runtime.stage.name,
+					Object.hasOwn(runtime.bootstrap.envs, "_NODE_CLI_STAGE"),
+					runtime.bootstrap.envs.RC5_BOOTSTRAP_MARKER
+				);
+			});
+			await cli.run();
+			expect(observed).toEqual(["lab", false, "kept"]);
+			expect(process.env._NODE_CLI_STAGE).toBe("lab");
+		});
+	} finally {
+		capture.restore();
+		rmSync(dir, { recursive: true, force: true });
+	}
+});
