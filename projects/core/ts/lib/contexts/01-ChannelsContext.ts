@@ -132,7 +132,7 @@ export type ResetOutputListenersMethod<
 // -----------------------------------------------------
 
 /**
- * Dispatches console text at trace level.
+ * Dispatches a console output at trace level.
  */
 export type ConsoleTraceMethod<
 	TEvents extends CoreEventsShape,
@@ -146,7 +146,7 @@ export type ConsoleTraceMethod<
 	ChannelsManager<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>["consoleTrace"];
 
 /**
- * Dispatches console text at debug level.
+ * Dispatches a console output at debug level.
  */
 export type ConsoleDebugMethod<
 	TEvents extends CoreEventsShape,
@@ -160,7 +160,7 @@ export type ConsoleDebugMethod<
 	ChannelsManager<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>["consoleDebug"];
 
 /**
- * Dispatches console text at info level.
+ * Dispatches a console output at info level.
  */
 export type ConsoleInfoMethod<
 	TEvents extends CoreEventsShape,
@@ -174,7 +174,7 @@ export type ConsoleInfoMethod<
 	ChannelsManager<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>["consoleInfo"];
 
 /**
- * Dispatches console text at info level.
+ * Dispatches a console output at info level.
  *
  * Alias of the info-level console method.
  */
@@ -190,7 +190,7 @@ export type ConsoleLogMethod<
 	ChannelsManager<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>["consoleLog"];
 
 /**
- * Dispatches console text at warning level.
+ * Dispatches a console output at warning level.
  */
 export type ConsoleWarnMethod<
 	TEvents extends CoreEventsShape,
@@ -204,7 +204,7 @@ export type ConsoleWarnMethod<
 	ChannelsManager<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>["consoleWarn"];
 
 /**
- * Dispatches console text at error level.
+ * Dispatches a console output at error level.
  *
  * WARNING:
  * - This is an output operation, not a terminal event.
@@ -222,7 +222,7 @@ export type ConsoleErrorMethod<
 	ChannelsManager<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>["consoleError"];
 
 /**
- * Dispatches console text at fatal level.
+ * Dispatches a console output at fatal level.
  *
  * WARNING:
  * - This is an output operation, not a terminal event.

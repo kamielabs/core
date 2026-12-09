@@ -44,7 +44,10 @@ export type ChannelName<
 /**
  * Synchronous or asynchronous handler for a channel output.
  *
- * A returned string is rendered through the native console.
+ * The handler owns rendering: console outputs reach it with their
+ * original value, which may be any JavaScript value.
+ * A returned string, directly or through a promise, is rendered
+ * through the native console method selected by the output level.
  * Returning undefined suppresses native rendering without
  * requesting fallback to another listener.
  */
@@ -88,6 +91,7 @@ export type OutputEventFilter =
  *
  * The level filter applies to both events and console outputs.
  * Scope and event filters apply to events only.
+ * Warning, error and fatal events bypass scope filtering.
  * An omitted level accepts every severity level.
  */
 export type OutputListener = {
@@ -183,7 +187,19 @@ export type SetOutputListenerOptions<
 // -----------------------------------------------------
 
 /**
- * Routing options for textual console outputs.
+ * Value accepted by the developer console methods.
+ *
+ * Any JavaScript value is accepted, including `undefined`, class
+ * instances, maps, errors and circular objects.
+ *
+ * The value is passed through to the active listener unchanged:
+ * Core neither converts, copies nor serializes it. Rendering is
+ * the responsibility of the listener.
+ */
+export type ConsoleOutputValue = unknown;
+
+/**
+ * Routing options for console outputs.
  *
  * - Omitted channel selection broadcasts to all declared channels.
  * - A single channel targets one destination.
@@ -201,14 +217,15 @@ export type ConsoleOutputOptions<
 /**
  * Unified content accepted by output listeners.
  *
- * An output is either a runtime event or a textual console message.
+ * An output is either a runtime event or a console output.
  *
- * Textual messages carry a severity level but no event identity,
- * lifecycle metadata or dispatch history.
+ * Console outputs carry the original developer value, with the same
+ * identity, and a severity level, but no event identity, lifecycle
+ * metadata or dispatch history.
  */
 export type OutputContent =
 	| RuntimeCoreEvent<string>
 	| {
-		content: string;
+		content: ConsoleOutputValue;
 		level: CoreLevel;
 	};

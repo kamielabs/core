@@ -4,6 +4,7 @@ import {
 	ChannelName,
 	CoreChannelsShape,
 	ConsoleOutputOptions,
+	ConsoleOutputValue,
 	OutputContent,
 	CoreLevel,
 	CoreLevelLabel,
@@ -47,9 +48,8 @@ export class ChannelsManager<
 	/**
 	 * One runtime listener definition per channel.
 	 *
-	 * A runtime listener replaces the matching system listener only for outputs
-	 * accepted by its own filters. The system listener remains available for
-	 * outputs rejected by the runtime listener.
+	 * A runtime listener takes exclusive precedence over the system listener
+	 * registered on the same channel, regardless of its output filters.
 	 */
 	private readonly _runtimeListeners: OutputListenerStore<TChannels> = new Map();
 
@@ -154,7 +154,7 @@ export class ChannelsManager<
 		const event = content;
 
 		if (
-			event.level < CoreLevel.error
+			event.level < CoreLevel.warning
 			&& event.scope < listener.scope
 		) {
 			return false;
@@ -208,37 +208,19 @@ export class ChannelsManager<
 		return store.delete(channel);
 	}
 
-
 	/**
-	 * Resolve the listener accepting the current output.
+	 * Resolve the active listener registered on a channel.
 	 *
-	 * An eligible runtime listener takes precedence over
+	 * A runtime listener takes exclusive precedence over
 	 * the system listener registered on the same channel.
 	 */
 	private _resolveActiveOutputListener(
-		channel: ChannelName<TChannels>,
-		content: OutputContent
+		channel: ChannelName<TChannels>
 	): OutputListener | undefined {
-		const runtime = this._runtimeListeners.get(channel);
-
-		if (
-			runtime !== undefined
-			&& this._acceptsOutput(runtime, content)
-		) {
-			return runtime;
-		}
-
-		const system = this._systemListeners.get(channel);
-
-		if (
-			system !== undefined
-			&& this._acceptsOutput(system, content)
-		) {
-			return system;
-		}
-
-		return undefined;
+		return this._runtimeListeners.get(channel)
+			?? this._systemListeners.get(channel);
 	}
+
 	// -----------------------------------------------------
 	// CORE REGISTRATION API
 	// -----------------------------------------------------
@@ -396,49 +378,49 @@ export class ChannelsManager<
 	// -----------------------------------------------------
 
 	public consoleTrace(
-		content: string,
+		content: ConsoleOutputValue,
 		options?: ConsoleOutputOptions<TChannels>
 	): Promise<void> {
 		return this._dispatchContent({ content, level: CoreLevel.trace }, options?.channel);
 	}
 
 	public consoleDebug(
-		content: string,
+		content: ConsoleOutputValue,
 		options?: ConsoleOutputOptions<TChannels>
 	): Promise<void> {
 		return this._dispatchContent({ content, level: CoreLevel.debug }, options?.channel);
 	}
 
 	public consoleInfo(
-		content: string,
+		content: ConsoleOutputValue,
 		options?: ConsoleOutputOptions<TChannels>
 	): Promise<void> {
 		return this._dispatchContent({ content, level: CoreLevel.info }, options?.channel);
 	}
 
 	public consoleLog(
-		content: string,
+		content: ConsoleOutputValue,
 		options?: ConsoleOutputOptions<TChannels>
 	): Promise<void> {
 		return this.consoleInfo(content, options);
 	}
 
 	public consoleWarn(
-		content: string,
+		content: ConsoleOutputValue,
 		options?: ConsoleOutputOptions<TChannels>
 	): Promise<void> {
 		return this._dispatchContent({ content, level: CoreLevel.warning }, options?.channel);
 	}
 
 	public consoleError(
-		content: string,
+		content: ConsoleOutputValue,
 		options?: ConsoleOutputOptions<TChannels>
 	): Promise<void> {
 		return this._dispatchContent({ content, level: CoreLevel.error }, options?.channel);
 	}
 
 	public consoleFatal(
-		content: string,
+		content: ConsoleOutputValue,
 		options?: ConsoleOutputOptions<TChannels>
 	): Promise<void> {
 		return this._dispatchContent({ content, level: CoreLevel.fatal }, options?.channel);
@@ -480,26 +462,24 @@ export class ChannelsManager<
 	}
 
 	/**
-	 * Resolve and deliver an output to its destination channel.
+	 * Resolve the active listener and deliver accepted output.
 	 *
-	 * No output is delivered when neither the runtime listener
-	 * nor the system listener accepts the content.
+	 * Rejected output is discarded without falling back
+	 * to another listener on the same channel.
 	 */
 	private async _dispatchContentToChannel(
 		content: OutputContent,
 		channel: ChannelName<TChannels>
 	): Promise<void> {
-		const listener = this._resolveActiveOutputListener(
-			channel,
-			content
-		);
+		const listener = this._resolveActiveOutputListener(channel);
 
-		if (listener === undefined) {
+		if (listener === undefined || !this._acceptsOutput(listener, content)) {
 			return;
 		}
 
 		await this._deliverOutput(listener, content, channel);
 	}
+
 	/**
 	 * Deliver to the selected listener. Only events carry dispatch history.
 	 * Undefined means no additional native rendering, not a fallback request.

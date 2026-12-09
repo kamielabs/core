@@ -1,3 +1,4 @@
+import { format } from "node:util";
 import { Context } from "@contexts";
 import {
 	CoreEventKind,
@@ -298,6 +299,10 @@ export class CoreConsoleService<
 	 *
 	 * Filtering and channel routing are handled by ChannelsManager.
 	 * This method only returns the rendered content.
+	 *
+	 * Console values are rendered with `util.format(value)`:
+	 * strings are kept verbatim, any other value (including
+	 * `undefined`) is rendered as its textual representation.
 	 */
 	public print = (
 		content: OutputContent
@@ -306,6 +311,6 @@ export class CoreConsoleService<
 		if ("kind" in content) {
 			return this.printEvent(content);
 		}
-		return this._colorize(content.content, content.level);
+		return this._colorize(format(content.content), content.level);
 	}
 }

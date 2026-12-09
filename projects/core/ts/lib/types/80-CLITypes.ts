@@ -52,7 +52,7 @@ export type CoreConsoleSettings = {
 	 * Minimum accepted event scope.
 	 *
 	 * Does not apply to standalone console outputs.
-	 * Error and fatal events bypass scope filtering.
+	 * Warning, error and fatal events bypass scope filtering.
 	 *
 	 * @default "app"
 	 */
