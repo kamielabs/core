@@ -1,5 +1,6 @@
-import { expect } from "vitest";
+import { expect, expectTypeOf } from "vitest";
 import { CoreEventKind, CoreEventPhase, CoreEventScope, CoreLevel } from "@kamie-oss/core";
+import type { OutputListenerLevel } from "@kamie-oss/core";
 import { createRuntimeTests } from "./lib/createRuntimeTest";
 
 createRuntimeTests({
@@ -33,6 +34,9 @@ createRuntimeTests({
 		}
 	}]
 });
+
+// Public listener level contract (compile-time only).
+expectTypeOf<OutputListenerLevel>().toEqualTypeOf<"trace" | "debug" | "info">();
 
 createRuntimeTests({
 	describe: "Listener level above info from a hook",
