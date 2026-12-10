@@ -1,6 +1,7 @@
 import { FinalGlobals } from "@data";
 import {
 	GlobalOption,
+	OptionDefault,
 	ParsedOptionValue,
 	FlagIndex,
 	WidenLiteral,
@@ -20,7 +21,7 @@ import {
  */
 export type CustomGlobalsGroupShape = Record<
 	string,
-	GlobalOption<string, ParsedOptionValue>
+	GlobalOption<string, OptionDefault>
 >;
 
 /**
@@ -40,7 +41,7 @@ export type CustomGlobalsShape = Record<string, CustomGlobalsGroupShape>;
  */
 export type GlobalsShape = Record<
 	string,
-	GlobalOption<string, ParsedOptionValue> | ModuleGlobalOption
+	GlobalOption<string, OptionDefault> | ModuleGlobalOption
 >;
 
 /**
@@ -143,17 +144,63 @@ export type RuntimeGlobalsFacts = {
 // -----------------------------------------------------
 
 /**
+ * CLI flags declared by a global option, as a union.
+ */
+type GlobalOptionFlags<TOption> =
+	TOption extends { cli: infer C }
+	? C extends readonly unknown[] ? C[number] : C
+	: never;
+
+/**
+ * Preset values produced by CLI flags.
+ */
+type FlagPresetValues<TFlag> =
+	TFlag extends { value: infer V } ? V : never;
+
+/**
+ * CLI flags requiring a user-provided value.
+ */
+type FlagsWithValue<TFlag> =
+	TFlag extends { valueHint: string } ? TFlag : never;
+
+/**
+ * Values accepted by `choices` of value flags.
+ */
+type FlagChoices<TFlag> =
+	TFlag extends { choices: readonly (infer V)[] } ? V : never;
+
+/**
+ * Resolved runtime type of one global option.
+ *
+ * Mirrors the accepted value set enforced by GlobalsManager:
+ * - no CLI flag: widened `default` type (open);
+ * - preset flags only: `default` | preset values (closed);
+ * - value flags all declaring `choices`: `default` | preset values | choices (closed);
+ * - otherwise: widened `default` type (open).
+ */
+type GlobalOptionValue<TOption> =
+	TOption extends { default: infer D }
+	? [GlobalOptionFlags<TOption>] extends [never]
+		? WidenLiteral<D>
+		: [FlagsWithValue<GlobalOptionFlags<TOption>>] extends [never]
+			? D | FlagPresetValues<GlobalOptionFlags<TOption>>
+			: [Exclude<FlagsWithValue<GlobalOptionFlags<TOption>>, { choices: readonly unknown[] }>] extends [never]
+				? D
+				| FlagPresetValues<GlobalOptionFlags<TOption>>
+				| FlagChoices<FlagsWithValue<GlobalOptionFlags<TOption>>>
+				: WidenLiteral<D>
+	: ParsedOptionValue;
+
+/**
  * Project a declarative global option group
  * into its resolved runtime value types.
  *
  * Option keys and existing declaration property modifiers
- * are preserved while declared default value types are widened.
+ * are preserved. Values follow the accepted value set of
+ * each option (see GlobalOptionValue).
  */
 type ExtractGlobalsGroupValues<TGroup> = {
-	[K in keyof TGroup]:
-	TGroup[K] extends { default: infer D }
-	? WidenLiteral<D>
-	: ParsedOptionValue;
+	[K in keyof TGroup]: GlobalOptionValue<TGroup[K]>;
 };
 
 /**

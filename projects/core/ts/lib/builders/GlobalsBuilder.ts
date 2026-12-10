@@ -114,7 +114,8 @@ export function buildGlobals<
 		}
 	}
 
-	// Developer globals keep a mandatory environment variable.
+	// Developer globals keep a mandatory environment variable
+	// and a castable default (string, number or boolean).
 	for (const [groupName, group] of Object.entries(custom ?? {})) {
 
 		for (const [optionName, option] of Object.entries(group)) {
@@ -123,6 +124,15 @@ export function buildGlobals<
 				throw new CoreError(
 					"globalsMissingEnv",
 					`Global "${groupName}.${optionName}" must declare an environment variable`
+				);
+			}
+
+			const defaultType = typeof option.default;
+
+			if (defaultType !== "string" && defaultType !== "number" && defaultType !== "boolean") {
+				throw new CoreError(
+					"globalsInvalidDefault",
+					`Global "${groupName}.${optionName}" default must be a string, number or boolean (got ${defaultType})`
 				);
 			}
 		}

@@ -77,6 +77,11 @@ export class CoreError extends Error {
 			code: 'F00303',
 			source: 'Builders.buildStages'
 		},
+		stageInvalidDefault: {
+			name: 'CORE_STAGE_INVALID_DEFAULT',
+			code: 'F00304',
+			source: 'Builders.buildStages'
+		},
 		i18nNameSpace: {
 			name: 'CORE_I18N_RESERVED_NAMESPACE',
 			code: 'F00400',
@@ -100,6 +105,11 @@ export class CoreError extends Error {
 		globalsMissingEnv: {
 			name: 'CORE_GLOBALS_MISSING_ENV',
 			code: 'F00501',
+			source: 'Builders.buildGlobals'
+		},
+		globalsInvalidDefault: {
+			name: 'CORE_GLOBALS_INVALID_DEFAULT',
+			code: 'F00502',
 			source: 'Builders.buildGlobals'
 		},
 		modulesNamespace: {

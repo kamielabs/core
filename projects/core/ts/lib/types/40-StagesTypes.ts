@@ -1,6 +1,7 @@
 import { BuiltinStages, FinalStages } from "@data";
 import {
 	Option,
+	OptionDefault,
 	ParsedOptionValue,
 	WidenLiteral
 } from "@types";
@@ -20,7 +21,7 @@ import {
  * At declaration time, the option keeps its source type.
  * At runtime, the option is resolved to a concrete value.
  */
-export type StageOption = Option<string, ParsedOptionValue>;
+export type StageOption = Option<string, OptionDefault>;
 
 /**
  * Dictionary of declarative stage options.

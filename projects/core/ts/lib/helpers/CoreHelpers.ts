@@ -14,10 +14,11 @@ import path from "node:path";
 
 import { CoreHelpersContext } from "@contexts";
 import {
+	CastValueResult,
 	JsonValue,
 	LoadJsonFileError,
 	LoadJsonFileResult,
-	ParsedOptionValue,
+	OptionDefault,
 	PathAliases,
 	ResolvePathOptions,
 } from "@types";
@@ -109,58 +110,59 @@ export class CoreHelpers {
 	}
 
 	/**
-	 * Convert an environment string according to the primitive
+	 * Convert a raw string according to the primitive
 	 * domain of its declared default value.
 	 *
 	 * Input normalization:
 	 * - Trim surrounding whitespace.
 	 * - Remove surrounding quote characters.
-	 * - Convert the resulting string to lowercase.
 	 *
 	 * Conversion rules:
-	 * - Boolean defaults accept true, false, 1 and 0.
-	 * - Numeric defaults use Number conversion.
-	 * - Other defaults produce the normalized string.
+	 * - Boolean defaults accept true, false, 1 and 0 (case-insensitive).
+	 * - Numeric defaults accept finite numbers; an empty value is rejected.
+	 * - Other defaults produce the normalized string, case preserved.
 	 *
-	 * Invalid boolean or numeric conversions preserve
-	 * the supplied default value.
+	 * Invalid boolean or numeric conversions are reported as failures
+	 * instead of falling back to the default value: callers emit an
+	 * error event naming the option, the value and its source.
 	 *
-	 * @param value - Raw environment value.
-	 * @param defaultValue - Reference and fallback option value.
-	 * @returns Converted runtime option value.
+	 * @param value - Raw environment, stage file or CLI value.
+	 * @param defaultValue - Reference value defining the expected type.
+	 * @returns Converted value, or the expected type on failure.
 	 */
 	public castEnvValue(
 		value: string,
-		defaultValue: ParsedOptionValue
-	): ParsedOptionValue {
+		defaultValue: OptionDefault
+	): CastValueResult {
 		const normalized = value
 			.trim()
-			.replace(/^["']|["']$/g, "")
-			.toLowerCase();
+			.replace(/^["']|["']$/g, "");
 
 		const defaultType = typeof defaultValue;
 
 		if (defaultType === "boolean") {
-			if (normalized === "true" || normalized === "1") {
-				return true;
+			const lowered = normalized.toLowerCase();
+
+			if (lowered === "true" || lowered === "1") {
+				return { ok: true, value: true };
 			}
 
-			if (normalized === "false" || normalized === "0") {
-				return false;
+			if (lowered === "false" || lowered === "0") {
+				return { ok: true, value: false };
 			}
 
-			return defaultValue;
+			return { ok: false, expected: "boolean" };
 		}
 
 		if (defaultType === "number") {
 			const num = Number(normalized);
 
-			return Number.isNaN(num)
-				? defaultValue
-				: num;
+			return normalized === "" || !Number.isFinite(num)
+				? { ok: false, expected: "number" }
+				: { ok: true, value: num };
 		}
 
-		return normalized;
+		return { ok: true, value: normalized };
 	}
 
 

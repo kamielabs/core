@@ -104,4 +104,13 @@ export const BUILTIN_STAGES_EVENTS = {
 		phase: CoreEventPhase.stage,
 		scope: CoreEventScope.app
 	},
+	// Value errors: user input from stage file or environment.
+	// Signal, not message: i18n is resolved after the stage phase.
+	stageOptionInvalidType: {
+		name: 'core.stage.option.invalid.type',
+		level: CoreLevel.error,
+		kind: CoreEventKind.signal,
+		phase: CoreEventPhase.stage,
+		scope: CoreEventScope.app
+	},
 } as const satisfies CoreEventsShape;
