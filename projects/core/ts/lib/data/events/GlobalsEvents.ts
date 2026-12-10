@@ -91,6 +91,23 @@ export const BUILTIN_GLOBALS_EVENTS = {
 		phase: CoreEventPhase.globals,
 		scope: CoreEventScope.app
 	},
+	// Value warnings: invalid stage file value, ignored (persisted state must stay repairable)
+	globalsInvalidFileType: {
+		name: 'core.globals.invalid.file.type',
+		level: CoreLevel.warning,
+		kind: CoreEventKind.message,
+		template: 'Ignored invalid {expected} value "{value}" for global option {option} (source: {source})',
+		phase: CoreEventPhase.globals,
+		scope: CoreEventScope.app
+	},
+	globalsInvalidFileValue: {
+		name: 'core.globals.invalid.file.value',
+		level: CoreLevel.warning,
+		kind: CoreEventKind.message,
+		template: 'Ignored invalid value "{value}" for global option {option} (source: {source}). Allowed: {allowed}',
+		phase: CoreEventPhase.globals,
+		scope: CoreEventScope.app
+	},
 	// FLOW Signals
 	globalsInit: {
 		name: 'core.globals.init',

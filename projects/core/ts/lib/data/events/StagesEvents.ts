@@ -113,4 +113,12 @@ export const BUILTIN_STAGES_EVENTS = {
 		phase: CoreEventPhase.stage,
 		scope: CoreEventScope.app
 	},
+	// Invalid stage file value: ignored with a warning (persisted state must stay repairable)
+	stageOptionInvalidFileType: {
+		name: 'core.stage.option.invalid.file.type',
+		level: CoreLevel.warning,
+		kind: CoreEventKind.signal,
+		phase: CoreEventPhase.stage,
+		scope: CoreEventScope.app
+	},
 } as const satisfies CoreEventsShape;

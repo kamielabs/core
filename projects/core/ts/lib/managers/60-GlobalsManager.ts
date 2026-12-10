@@ -15,6 +15,7 @@ import {
 	RuntimeGlobalsDraft,
 	CLIFlag,
 	GlobalsShape,
+	GlobalValueCheck,
 	OptionDefault,
 	ParsedOptionValue
 } from "@types";
@@ -249,7 +250,7 @@ export class GlobalsManager<
 		// Parse CLI globals
 		await this._ctx.parser.resolveGlobals(this._dict.flagIndex);
 
-		const resolved = this._resolveGlobalsValues(envVars, fileEnv, stage.file);
+		const resolved = await this._resolveGlobalsValues(envVars, fileEnv, stage.file);
 		this._setDraft(resolved);
 
 		await this._ctx.events.emit("globalsHooking");
@@ -418,49 +419,91 @@ export class GlobalsManager<
 	}
 
 	/**
-	 * Reject a value outside the closed set of its option.
+	 * Check a value against the closed set of its option.
 	 */
-	private _assertAllowedValue(
+	private _checkAllowedValue(
 		key: string,
 		value: ParsedOptionValue,
 		raw: string,
 		source: string
-	): ParsedOptionValue | never {
+	): GlobalValueCheck {
 		const allowed = this._allowedValues.get(key);
 
 		if (allowed !== undefined && !allowed.includes(value)) {
-			this._ctx.events.throw('globalsInvalidValue', {
+			return {
+				ok: false,
+				reason: "value",
 				values: {
 					value: raw,
 					option: key,
 					source,
 					allowed: allowed.map(entry => String(entry)).join(", ")
 				}
-			});
+			};
 		}
 
-		return value;
+		return { ok: true, value };
 	}
 
 	/**
 	 * Cast a raw stage file or environment value, then check it
 	 * against the closed set of its option.
 	 */
-	private _resolveRawValue(
+	private _checkRawValue(
 		key: string,
 		raw: string,
 		defaultValue: OptionDefault,
 		source: string
-	): ParsedOptionValue | never {
+	): GlobalValueCheck {
 		const cast = this._ctx.helpers.core.castEnvValue(raw, defaultValue);
 
 		if (!cast.ok) {
-			this._ctx.events.throw('globalsInvalidType', {
+			return {
+				ok: false,
+				reason: "type",
 				values: { expected: cast.expected, value: raw, option: key, source }
-			});
+			};
 		}
 
-		return this._assertAllowedValue(key, cast.value, raw, source);
+		return this._checkAllowedValue(key, cast.value, raw, source);
+	}
+
+	/**
+	 * Unwrap a check for the current invocation (environment, CLI):
+	 * an invalid value stops the run.
+	 */
+	private _requireValue(check: GlobalValueCheck): ParsedOptionValue | never {
+		if (check.ok) return check.value;
+
+		if (check.reason === "type") {
+			return this._ctx.events.throw('globalsInvalidType', { values: check.values });
+		}
+
+		return this._ctx.events.throw('globalsInvalidValue', { values: check.values });
+	}
+
+	/**
+	 * Resolve a persisted stage file value: an invalid value is reported
+	 * as a warning and ignored, so the application can still run a
+	 * repair command (e.g. reset its configuration file).
+	 */
+	private async _resolveFileValue(
+		key: string,
+		raw: string,
+		defaultValue: OptionDefault,
+		source: string
+	): Promise<ParsedOptionValue | undefined> {
+		const check = this._checkRawValue(key, raw, defaultValue, source);
+
+		if (check.ok) return check.value;
+
+		if (check.reason === "type") {
+			await this._ctx.events.warn('globalsInvalidFileType', { values: check.values });
+		} else {
+			await this._ctx.events.warn('globalsInvalidFileValue', { values: check.values });
+		}
+
+		return undefined;
 	}
 
 	/**
@@ -485,10 +528,10 @@ export class GlobalsManager<
 			typeof cliValue === "string"
 			&& (typeof defaultValue === "boolean" || typeof defaultValue === "number")
 		) {
-			return this._resolveRawValue(key, cliValue, defaultValue, "cli");
+			return this._requireValue(this._checkRawValue(key, cliValue, defaultValue, "cli"));
 		}
 
-		return this._assertAllowedValue(key, cliValue, String(cliValue), "cli");
+		return this._requireValue(this._checkAllowedValue(key, cliValue, String(cliValue), "cli"));
 	}
 
 	private _addFlagIndex(groupName: string, optionName: string, flag: CLIFlag<string, ParsedOptionValue>) {
@@ -588,11 +631,11 @@ export class GlobalsManager<
 	 * @param fileEnv - Parsed ENV file values
 	 * @returns RuntimeGlobalsDraft
 	 */
-	private _resolveGlobalsValues(
+	private async _resolveGlobalsValues(
 		envVars: Record<string, string | undefined>,
 		fileEnv: Record<string, string>,
 		stageFile: string
-	): RuntimeGlobalsDraft | never {
+	): Promise<RuntimeGlobalsDraft> {
 
 		const decl = this._dict;
 		const resolved: RuntimeGlobalsDraft = {};
@@ -616,16 +659,17 @@ export class GlobalsManager<
 				resolved[groupName] ??= {};
 				resolved[groupName][optionName] = defaultValue;
 
-				// ENV FILE override
+				// ENV FILE override (persisted state: invalid value is a warning, ignored)
 				const fileValue = envKey === undefined ? undefined : fileEnv[envKey];
 				if (fileValue !== undefined) {
-					resolved[groupName][optionName] = this._resolveRawValue(key, fileValue, defaultValue, `stage file ${stageFile}`);
+					const fileResolved = await this._resolveFileValue(key, fileValue, defaultValue, `stage file ${stageFile}`);
+					if (fileResolved !== undefined) resolved[groupName][optionName] = fileResolved;
 				}
 
-				// ENV VAR override
+				// ENV VAR override (current invocation: invalid value stops the run)
 				const envValue = envKey === undefined ? undefined : envVars[envKey];
 				if (envValue !== undefined) {
-					resolved[groupName][optionName] = this._resolveRawValue(key, envValue, defaultValue, `env ${envKey}`);
+					resolved[groupName][optionName] = this._requireValue(this._checkRawValue(key, envValue, defaultValue, `env ${envKey}`));
 				}
 
 				// CLI override

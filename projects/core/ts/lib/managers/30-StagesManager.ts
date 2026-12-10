@@ -275,9 +275,12 @@ export class StagesManager<
 	 * Stage options are pre-runtime only: their resolved values become the
 	 * baseline consumed later by the runtime services and managers.
 	 *
-	 * A value that cannot be cast to the type of the option default
-	 * stops resolution with `stageOptionInvalidType`, instead of
-	 * silently falling back to the default.
+	 * A stage file value that cannot be cast to the type of the option
+	 * default is persisted state: it is reported with
+	 * `stageOptionInvalidFileType` (warning) and ignored, so the
+	 * application can still run a repair command. An invalid environment
+	 * value comes from the current invocation and stops resolution with
+	 * `stageOptionInvalidType`.
 	 *
 	 * @param optionName - Stage option name, used in error reports
 	 * @param opt - Stage option definition
@@ -286,31 +289,40 @@ export class StagesManager<
 	 * @param file - stage file path, used in error reports
 	 * @returns Parsed option value
 	 */
-	private _resolveOptionValue(
+	private async _resolveOptionValue(
 		optionName: string,
 		opt: StageOption,
 		envVars: Record<string, string | undefined>,
 		fileEnv: Record<string, string>,
 		file: string
-	): OptionDefault | never {
+	): Promise<OptionDefault> {
 		const envKey = opt.env;
 		const defaultValue = opt.default;
 
 		let value = defaultValue;
 
-		const sources: Array<[string | undefined, string]> = [
-			[fileEnv[envKey], `stage file ${file}`],
-			[envVars[envKey], `env ${envKey}`]
-		];
+		const fileRaw = envKey ? fileEnv[envKey] : undefined;
 
-		for (const [raw, source] of sources) {
-			if (!envKey || raw === undefined) continue;
+		if (fileRaw !== undefined) {
+			const cast = this._ctx.helpers.core.castEnvValue(fileRaw, defaultValue);
 
-			const cast = this._ctx.helpers.core.castEnvValue(raw, defaultValue);
+			if (cast.ok) {
+				value = cast.value;
+			} else {
+				await this._ctx.events.warn('stageOptionInvalidFileType', {
+					details: [`option: ${optionName}`, `value: "${fileRaw}"`, `expected: ${cast.expected}`, `source: stage file ${file}`]
+				});
+			}
+		}
+
+		const envRaw = envKey ? envVars[envKey] : undefined;
+
+		if (envRaw !== undefined) {
+			const cast = this._ctx.helpers.core.castEnvValue(envRaw, defaultValue);
 
 			if (!cast.ok) {
-				this._ctx.events.throw('stageOptionInvalidType', {
-					details: [`option: ${optionName}`, `value: "${raw}"`, `expected: ${cast.expected}`, `source: ${source}`]
+				return this._ctx.events.throw('stageOptionInvalidType', {
+					details: [`option: ${optionName}`, `value: "${envRaw}"`, `expected: ${cast.expected}`, `source: env ${envKey}`]
 				});
 			}
 
@@ -523,7 +535,7 @@ export class StagesManager<
 			const opt = stage.options[optionName];
 			if (!opt) continue;
 
-			resolvedOptions[optionName] = this._resolveOptionValue(
+			resolvedOptions[optionName] = await this._resolveOptionValue(
 				optionName,
 				opt,
 				envVars,

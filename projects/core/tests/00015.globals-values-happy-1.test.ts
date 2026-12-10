@@ -61,3 +61,74 @@ export function globalValueTypesContract(): void {
 		expectTypeOf(options.g.dry).toEqualTypeOf<boolean>();
 	});
 }
+
+createRuntimeTests({
+	describe: "Invalid global values in the stage file",
+	cli: {
+		stages: { lab: { file: "rc5-file-globals.env", options: { lang: { env: "NODE_CLI_LANG", default: "en" } } } },
+		globals: { g: {
+			count: { env: "RC5_COUNT", default: 1 },
+			level: { env: "RC5_LEVEL", default: "info", cli: [{ long: "debug", value: "debug" }] },
+			dry: { env: "RC5_DRY", default: false }
+		} },
+		modules: { task: { actions: { run: {} } } }
+	},
+	setup(instance) {
+		const seen: unknown[] = [];
+		instance.hooks().onGlobals(({ options }) => { seen.push(options.g); });
+		instance.hooks().onModuleAction("task", "run", () => { seen.push("action"); });
+		return seen;
+	},
+	tests: [{
+		name: "happy warns, ignores invalid stage file values and keeps running",
+		args: ["task", "run"],
+		envs: { _NODE_CLI_STAGE: "lab" },
+		envFile: { path: "rc5-file-globals.env", content: "RC5_LEVEL=verbose\nRC5_DRY=yes\nRC5_COUNT=7\n" },
+		expectOutput: [
+			'Ignored invalid value "verbose" for global option g.level (source: stage file rc5-file-globals.env). Allowed: info, debug',
+			'Ignored invalid boolean value "yes" for global option g.dry (source: stage file rc5-file-globals.env)'
+		],
+		assert({ setup, calls }) {
+			expect(setup).toEqual([{ count: 7, level: "info", dry: false }, "action"]);
+			expect(calls.filter(call => call.content.includes("Ignored invalid")).map(call => call.method))
+				.toEqual(["warn", "warn"]);
+		}
+	}, {
+		name: "happy reports an invalid stage file value even when the environment overrides it",
+		args: ["task", "run"],
+		envs: { _NODE_CLI_STAGE: "lab", RC5_LEVEL: "debug" },
+		envFile: { path: "rc5-file-globals.env", content: "RC5_LEVEL=verbose\n" },
+		expectOutput: ['Ignored invalid value "verbose" for global option g.level (source: stage file rc5-file-globals.env)'],
+		assert({ setup }) {
+			expect(setup).toEqual([{ count: 1, level: "debug", dry: false }, "action"]);
+		}
+	}]
+});
+
+createRuntimeTests({
+	describe: "Invalid stage option values in the stage file",
+	cli: {
+		stages: { lab: { file: "rc5-file-stage.env", options: {
+			lang: { env: "NODE_CLI_LANG", default: "en" },
+			workers: { env: "RC5_STAGE_WORKERS", default: 2 }
+		} } },
+		modules: { task: { actions: { run: {} } } }
+	},
+	setup(instance) {
+		const seen: unknown[] = [];
+		instance.hooks().onModuleAction("task", "run", ({ runtime }) => { seen.push(runtime.stage.options); });
+		return seen;
+	},
+	tests: [{
+		name: "happy warns, ignores an invalid stage file option and keeps running",
+		args: ["task", "run"],
+		envs: { _NODE_CLI_STAGE: "lab" },
+		envFile: { path: "rc5-file-stage.env", content: "RC5_STAGE_WORKERS=two\n" },
+		expectOutput: ["core.stage.option.invalid.file.type", "option: workers", 'value: "two"', "expected: number", "source: stage file rc5-file-stage.env"],
+		assert({ setup, calls }) {
+			expect(setup).toEqual([{ lang: "en", workers: 2 }]);
+			expect(calls.filter(call => call.content.includes("core.stage.option.invalid.file.type")).map(call => call.method))
+				.toEqual(["warn"]);
+		}
+	}]
+});
