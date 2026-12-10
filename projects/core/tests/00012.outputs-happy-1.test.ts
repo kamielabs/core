@@ -1,5 +1,5 @@
 import { format } from "node:util";
-import { expect } from "vitest";
+import { expect, expectTypeOf } from "vitest";
 import { CoreEventKind, CoreEventPhase, CoreEventScope, CoreLevel } from "@kamie-oss/core";
 import { createRuntimeTests } from "./lib/createRuntimeTest";
 
@@ -332,6 +332,51 @@ createRuntimeTests({
 			expect(calls.filter(call => call.content === "undefined")).toHaveLength(1);
 			expect(calls.filter(call => call.content === format(rc5Map))).toHaveLength(1);
 			expect(calls.filter(call => call.content.includes("rc5-"))).toEqual([]);
+		}
+	}]
+});
+
+const rc5LocalTime = (ts: number): string => {
+	const d = new Date(ts);
+	const pad = (value: number, size = 2): string => String(value).padStart(size, "0");
+	return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}.${pad(d.getMilliseconds(), 3)}`;
+};
+
+createRuntimeTests({
+	describe: "Console output timestamps",
+	cli: {
+		settings: { console: { colors: false, showTS: true } },
+		channels: { audit: {} },
+		modules: { output: { actions: { stamped: {} } } }
+	},
+	setup(cli) {
+		const stamp = { before: 0, ts: Number.NaN, after: 0, received: 0 };
+		cli.hooks().onModuleAction("output", "stamped", async ({ tools }) => {
+			await tools.outputs.set(content => {
+				if (!("kind" in content)) {
+					expectTypeOf(content.ts).toEqualTypeOf<number>();
+					stamp.ts = content.ts;
+					stamp.received++;
+				}
+				return undefined;
+			}, { channel: "audit" });
+
+			stamp.before = Date.now();
+			await tools.console.info("rc5 stamped");
+			stamp.after = Date.now();
+		});
+		return stamp;
+	},
+	tests: [{
+		name: "happy stamps console outputs at emission and renders the same timestamp on every channel",
+		args: ["output", "stamped"],
+		assert({ setup, calls }) {
+			expect(setup?.received).toBe(1);
+			expect(setup?.ts).toBeGreaterThanOrEqual(setup?.before ?? Number.NaN);
+			expect(setup?.ts).toBeLessThanOrEqual(setup?.after ?? Number.NaN);
+			expect(calls.filter(call => call.content.endsWith("rc5 stamped"))).toEqual([
+				{ method: "info", content: `[${rc5LocalTime(setup?.ts ?? 0)}] rc5 stamped` }
+			]);
 		}
 	}]
 });

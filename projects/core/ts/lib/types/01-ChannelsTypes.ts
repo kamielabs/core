@@ -220,12 +220,18 @@ export type ConsoleOutputOptions<
  * An output is either a runtime event or a console output.
  *
  * Console outputs carry the original developer value, with the same
- * identity, and a severity level, but no event identity, lifecycle
- * metadata or dispatch history.
+ * identity, a severity level and an emission timestamp, but no event
+ * identity, lifecycle metadata or dispatch history.
  */
 export type OutputContent =
 	| RuntimeCoreEvent<string>
 	| {
 		content: ConsoleOutputValue;
 		level: CoreLevel;
+		/**
+		 * Emission time in milliseconds since epoch, from the
+		 * datetime provider, like `RuntimeCoreEvent.ts`. Shared by
+		 * every channel receiving the same console call.
+		 */
+		ts: number;
 	};

@@ -184,7 +184,7 @@ export class CoreConsoleService<
 	 * [time] LEVEL PHASE (optional name)
 	 */
 	private _formatBase(event: RuntimeCoreEvent<string>, withName?: boolean): string {
-		const time = this._settings.showEventTS ? `[${this._formatTimestamp(event.ts)}] ` : "";
+		const time = this._settings.showTS ? `[${this._formatTimestamp(event.ts)}] ` : "";
 		const origin = this._formatOrigin(event.origin);
 		const scope = this._formatScope(event.scope);
 		const level = this._settings.showEventLevel ? `${this._pad(CoreLevel[event.level].toUpperCase(), 7)} ` : "";
@@ -303,6 +303,8 @@ export class CoreConsoleService<
 	 * Console values are rendered with `util.format(value)`:
 	 * strings are kept verbatim, any other value (including
 	 * `undefined`) is rendered as its textual representation.
+	 * With `showTS`, console outputs get the same
+	 * `[HH:mm:ss.sss] ` prefix as events.
 	 */
 	public print = (
 		content: OutputContent
@@ -311,6 +313,7 @@ export class CoreConsoleService<
 		if ("kind" in content) {
 			return this.printEvent(content);
 		}
-		return this._colorize(format(content.content), content.level);
+		const time = this._settings.showTS ? `[${this._formatTimestamp(content.ts)}] ` : "";
+		return this._colorize(`${time}${format(content.content)}`, content.level);
 	}
 }
