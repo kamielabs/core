@@ -80,4 +80,13 @@ export const BUILTIN_MODULES = {
 } satisfies CoreModulesShape;
 
 export type BuiltinModules = typeof BUILTIN_MODULES;
+
+/**
+ * Maximum module nesting depth: a top-level module, its
+ * sub-modules and their sub-modules (e.g. "a.b.c").
+ *
+ * Enforced by the module types (two container levels) and
+ * re-checked by buildModules for untyped declarations.
+ */
+export const MODULES_MAX_DEPTH = 3;
 export type FinalModules<TModules extends CoreModulesShape> = BuiltinModules & TModules;

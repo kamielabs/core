@@ -340,7 +340,7 @@ export class ModulesManager<
 	/**
 	 * Validate module coexistence and build module-related indexes.
 	 *
-	 * Builds:
+	 * Builds (keys are dotted module paths, sub-modules included):
 	 * - Module name and alias indexes.
 	 * - Action name and alias indexes.
 	 * - Module-level and action-level flag indexes.
@@ -383,17 +383,56 @@ export class ModulesManager<
 		for (const [moduleName, module] of modules) {
 			if (!module) continue;
 
-			this._dict.moduleIndex.byName[moduleName] = module;
-
-			if (module.aliases) {
-				for (const alias of module.aliases) {
-					this._dict.moduleIndex.byAlias[alias] = moduleName;
-				}
-			}
-			await this._resolveModuleFlags(moduleName, module);
-
-			await this._resolveActionIndexes(moduleName, module);
+			await this._resolveModuleIndexes("", moduleName, module);
 		}
+	}
+
+	/**
+	 * Index a module and, for a container, its sub-modules.
+	 *
+	 * Every index is keyed by the canonical dotted path of the
+	 * module ("workspaces.exclusions"). Aliases are keyed by the
+	 * parent path followed by the alias ("workspaces.ex").
+	 *
+	 * Containers are only indexed by name and alias: they have
+	 * no flags and no actions. Leaves get their flag and action
+	 * indexes under their path.
+	 *
+	 * The tree shape (depth, container keys, names) is validated
+	 * by buildModules before managers exist.
+	 *
+	 * @param parentPath - Canonical path of the parent container ("" at top level)
+	 * @param moduleName - Module key within its parent
+	 * @param module - Module declaration
+	 */
+	private async _resolveModuleIndexes(
+		parentPath: string,
+		moduleName: string,
+		module: ModuleInfos
+	) {
+		const path = parentPath === "" ? moduleName : `${parentPath}.${moduleName}`;
+		const aliasPrefix = parentPath === "" ? "" : `${parentPath}.`;
+
+		this._dict.moduleIndex.byName[path] = module;
+
+		if (module.aliases) {
+			for (const alias of module.aliases) {
+				this._dict.moduleIndex.byAlias[`${aliasPrefix}${alias}`] = path;
+			}
+		}
+
+		if ("modules" in module && module.modules) {
+			for (const [subModuleName, subModule] of Object.entries(module.modules)) {
+				if (!subModule) continue;
+
+				await this._resolveModuleIndexes(path, subModuleName, subModule);
+			}
+			return;
+		}
+
+		await this._resolveModuleFlags(path, module);
+
+		await this._resolveActionIndexes(path, module);
 	}
 
 	/**

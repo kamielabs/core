@@ -398,7 +398,8 @@ export type ContainerModule = ContainerModuleOf<
 >;
 
 /**
- * Union of supported module declaration shapes.
+ * Union of supported module declaration shapes,
+ * containers (sub-modules) included.
  *
  * Action containers remain optional by design.
  * Composition constraints prevent incompatible containers
@@ -408,7 +409,9 @@ export type ModuleInfos =
 	| SingleActionModule
 	| DefaultActionModule
 	| DefaultGlobalActionModule
-	| ActionsModule;
+	| ActionsModule
+	| ContainerModule
+	| NestedContainerModule;
 
 // -----------------------------------------------------
 // MODULE AND ACTION INDEXES
@@ -417,8 +420,18 @@ export type ModuleInfos =
 /**
  * Module lookup index.
  *
- * Provides access to module declarations by canonical name
- * and resolves module aliases to their canonical names.
+ * Provides access to module declarations by canonical path
+ * and resolves module aliases to their canonical paths.
+ *
+ * Keys are dotted module paths: "config" for a top-level
+ * module, "workspaces.exclusions" for a sub-module. Containers
+ * are indexed too, so the parser can walk the tree one keyword
+ * at a time.
+ *
+ * Alias keys are scoped by the canonical path of the parent
+ * container: alias "ex" of "workspaces.exclusions" is indexed
+ * as "workspaces.ex" → "workspaces.exclusions". Top-level
+ * aliases stay unprefixed.
  */
 export interface ModuleIndex {
 	/** Module declarations indexed by canonical name. */
