@@ -6,7 +6,6 @@ export const BUILTIN_MODULES = {
 		defaultAction: {
 			__defaultAction__: {
 				global: {
-					env: "_NODE_CLI_HELP",
 					default: false,
 					description: "Show help",
 					cli: {
@@ -66,7 +65,6 @@ export const BUILTIN_MODULES = {
 			__defaultAction__: {
 				description: "Show Version",
 				global: {
-					env: "_NODE_CLI_VERSION",
 					default: false,
 					description: "Show version",
 					cli: {

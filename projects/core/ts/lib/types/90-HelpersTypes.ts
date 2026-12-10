@@ -1,3 +1,5 @@
+import { OptionDefault } from "@types";
+
 // -----------------------------------------------------
 // IMMUTABLE DATA CONTRACTS
 // -----------------------------------------------------
@@ -44,11 +46,16 @@ export type CoreErrorName =
 	| 'CORE_STAGE_PROP_DUPLICATE'
 	| 'CORE_STAGE_FILE_MISSING'
 	| 'CORE_STAGE_LANG_MISSING'
+	| 'CORE_STAGE_INVALID_DEFAULT'
 	| 'CORE_I18N_RESERVED_NAMESPACE'
 	| 'CORE_I18N_DUPLICATE_MESSAGE'
 	| 'CORE_I18N_INVALID_KEY'
 	| 'CORE_GLOBALS_RESERVED_NAMESPACE'
+	| 'CORE_GLOBALS_MISSING_ENV'
+	| 'CORE_GLOBALS_INVALID_DEFAULT'
 	| 'CORE_MODULES_RESERVED_NAMESPACE'
+	| 'CORE_MODULES_GLOBAL_ENV_FORBIDDEN'
+	| 'CORE_MODULES_GLOBAL_MISSING_CLI'
 	| 'CORE_UNKNOWN_ERROR';
 
 /**
@@ -69,11 +76,16 @@ export type CoreErrorCode =
 	| 'F00301' // STAGE_PROP_DUPLICATE
 	| 'F00302' // STAGE_FILE_MISSING
 	| 'F00303' // STAGE_LANG_MISSING
+	| 'F00304' // STAGE_INVALID_DEFAULT
 	| 'F00400' // I18N_RESERVED_NAMESPACE
 	| 'F00401' // I18N_MESSAGE_DUPLICATE
 	| 'F00402' // I18N_INVALID_KEY
 	| 'F00500' // GLOBALS_RESERVED_NAMESPACE
+	| 'F00501' // GLOBALS_MISSING_ENV
+	| 'F00502' // GLOBALS_INVALID_DEFAULT
 	| 'F00700' // MODULES_RESERVED_NAMESPACE
+	| 'F00701' // MODULES_GLOBAL_ENV_FORBIDDEN
+	| 'F00702' // MODULES_GLOBAL_MISSING_CLI
 	| 'F99999'; // UNKNOWN_ERROR
 
 /**
@@ -90,6 +102,21 @@ export type CoreErrorsShape = {
 		source: string;
 	};
 };
+
+// -----------------------------------------------------
+// VALUE CASTING
+// -----------------------------------------------------
+
+/**
+ * Result of casting a raw environment, stage file or CLI string
+ * to the type of an option default value.
+ *
+ * Failures carry the expected primitive type so callers can
+ * report an explicit error event.
+ */
+export type CastValueResult =
+	| { ok: true; value: OptionDefault }
+	| { ok: false; expected: "boolean" | "number" };
 
 // -----------------------------------------------------
 // PATH RESOLUTION

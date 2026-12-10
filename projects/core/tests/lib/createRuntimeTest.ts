@@ -4,7 +4,7 @@ import type { RuntimeTestSuite } from "./types";
 import {
 	CoreChannelsShape,
 	CoreEventsShape,
-	CoreGlobalsShape,
+	CustomGlobalsShape,
 	CoreModulesShape,
 	CoreStagesShape,
 	CoreTextsShape,
@@ -24,7 +24,7 @@ export function createRuntimeTests<
 	TEvents extends CoreEventsShape,
 	TChannels extends CoreChannelsShape,
 	TStages extends CoreStagesShape,
-	TGlobals extends CoreGlobalsShape,
+	TGlobals extends CustomGlobalsShape,
 	TModules extends CoreModulesShape,
 	TTexts extends CoreTextsShape,
 	TApp extends RuntimeAppShape,

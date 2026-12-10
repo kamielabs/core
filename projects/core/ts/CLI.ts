@@ -51,6 +51,7 @@ import {
 	RuntimeAppShape,
 	CoreTextsShape,
 	CustomGlobalsWithModuleActions,
+	CustomGlobalsShape,
 } from "@types";
 
 /**
@@ -387,7 +388,7 @@ export class CLI<
 		const TEvents extends CoreEventsShape,
 		const TChannels extends CoreChannelsShape,
 		const TStages extends CoreStagesShape,
-		const TGlobals extends CoreGlobalsShape,
+		const TGlobals extends CustomGlobalsShape,
 		const TModules extends CoreModulesShape,
 		const TTexts extends CoreTextsShape,
 		TApp extends RuntimeAppShape

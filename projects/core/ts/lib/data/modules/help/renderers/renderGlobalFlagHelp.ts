@@ -10,7 +10,7 @@ export function renderGlobalFlagHelp(snapshot: Snapshot, groupName: string, opti
 
 	let header = `Global Option Help: ${optionName}`
 	header += `\nGroup: ${groupName}`
-	header += `\nEnv Var: ${option.env}`
+	if (option.env) header += `\nEnv Var: ${option.env}`
 
 	const sections: string[] = [];
 	sections.push(header);

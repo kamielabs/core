@@ -21,6 +21,12 @@ import type {
  * The option is disabled by default and exposes a single
  * CLI flag with a fixed activation value of true.
  *
+ * The CLI flag is mandatory and no environment variable is
+ * allowed: a module global exists only to select a module
+ * from a global flag on the command line. Binding it to an
+ * environment variable would let the process environment
+ * silently redirect execution to that module.
+ *
  * Short flag names are supported, but additional aliases
  * and user-provided flag values are forbidden.
  *
@@ -34,7 +40,8 @@ import type {
  */
 export type ModuleGlobalOption<
 	ModuleName extends string = string
-> = Omit<GlobalOption<string, false>, "cli"> & {
+> = Omit<GlobalOption<never, false>, "cli" | "env"> & {
+	env?: never;
 	cli: Omit<
 		CLIFlagWithPreset<ModuleName, true>,
 		"aliases"

@@ -103,6 +103,21 @@ export function buildStages<TCustomStages extends CoreStagesShape = {}>(
 
 		if (!customStage) continue;
 
+		/**
+		 * Invariant:
+		 * - Option defaults must be castable (string, number or boolean)
+		 */
+		for (const [optionName, option] of Object.entries(customStage.options ?? {})) {
+			const defaultType = typeof option.default;
+
+			if (defaultType !== "string" && defaultType !== "number" && defaultType !== "boolean") {
+				throw new CoreError(
+					"stageInvalidDefault",
+					`Stage "${stageName}" option "${optionName}" default must be a string, number or boolean (got ${defaultType})`
+				);
+			}
+		}
+
 		// ─────────────────────────────
 		// BUILTIN EXTENSION
 		// ─────────────────────────────

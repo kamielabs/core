@@ -59,6 +59,38 @@ export const BUILTIN_GLOBALS_EVENTS = {
 		phase: CoreEventPhase.globals,
 		scope: CoreEventScope.app
 	},
+	// Declaration errors: closed value sets
+	globalsInvalidChoices: {
+		name: 'core.globals.invalid.choices',
+		level: CoreLevel.fatal,
+		kind: CoreEventKind.signal,
+		phase: CoreEventPhase.globals,
+		scope: CoreEventScope.app
+	},
+	globalsInvalidPreset: {
+		name: 'core.globals.invalid.preset',
+		level: CoreLevel.fatal,
+		kind: CoreEventKind.signal,
+		phase: CoreEventPhase.globals,
+		scope: CoreEventScope.app
+	},
+	// Value errors: user input from stage file, environment or CLI
+	globalsInvalidType: {
+		name: 'core.globals.invalid.type',
+		level: CoreLevel.error,
+		kind: CoreEventKind.message,
+		template: 'Invalid {expected} value "{value}" for global option {option} (source: {source})',
+		phase: CoreEventPhase.globals,
+		scope: CoreEventScope.app
+	},
+	globalsInvalidValue: {
+		name: 'core.globals.invalid.value',
+		level: CoreLevel.error,
+		kind: CoreEventKind.message,
+		template: 'Invalid value "{value}" for global option {option} (source: {source}). Allowed: {allowed}',
+		phase: CoreEventPhase.globals,
+		scope: CoreEventScope.app
+	},
 	// FLOW Signals
 	globalsInit: {
 		name: 'core.globals.init',

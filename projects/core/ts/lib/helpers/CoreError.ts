@@ -77,6 +77,11 @@ export class CoreError extends Error {
 			code: 'F00303',
 			source: 'Builders.buildStages'
 		},
+		stageInvalidDefault: {
+			name: 'CORE_STAGE_INVALID_DEFAULT',
+			code: 'F00304',
+			source: 'Builders.buildStages'
+		},
 		i18nNameSpace: {
 			name: 'CORE_I18N_RESERVED_NAMESPACE',
 			code: 'F00400',
@@ -97,10 +102,30 @@ export class CoreError extends Error {
 			code: 'F00500',
 			source: 'Builders.buildEvents'
 		},
+		globalsMissingEnv: {
+			name: 'CORE_GLOBALS_MISSING_ENV',
+			code: 'F00501',
+			source: 'Builders.buildGlobals'
+		},
+		globalsInvalidDefault: {
+			name: 'CORE_GLOBALS_INVALID_DEFAULT',
+			code: 'F00502',
+			source: 'Builders.buildGlobals'
+		},
 		modulesNamespace: {
 			name: 'CORE_MODULES_RESERVED_NAMESPACE',
 			code: 'F00700',
 			source: 'Builders.buildEvents'
+		},
+		moduleGlobalEnvForbidden: {
+			name: 'CORE_MODULES_GLOBAL_ENV_FORBIDDEN',
+			code: 'F00701',
+			source: 'Builders.buildGlobals'
+		},
+		moduleGlobalMissingCli: {
+			name: 'CORE_MODULES_GLOBAL_MISSING_CLI',
+			code: 'F00702',
+			source: 'Builders.buildGlobals'
 		},
 		unknownError: {
 			name: 'CORE_UNKNOWN_ERROR',

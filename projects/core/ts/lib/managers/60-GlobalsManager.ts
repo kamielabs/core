@@ -14,6 +14,8 @@ import {
 	CoreTextsShape,
 	RuntimeGlobalsDraft,
 	CLIFlag,
+	GlobalsShape,
+	OptionDefault,
 	ParsedOptionValue
 } from "@types";
 
@@ -83,6 +85,14 @@ export class GlobalsManager<
 	private _dict: CoreGlobalsDecl<TGlobals>;
 	private _draft?: RuntimeGlobalsDraft | undefined;
 	private _resolved?: RuntimeGlobalsFacts;
+
+	/**
+	 * Closed value sets, keyed by "group.option".
+	 *
+	 * Only options with a closed set are present: options without
+	 * CLI flag, or with a value flag lacking `choices`, stay open.
+	 */
+	private _allowedValues = new Map<string, readonly ParsedOptionValue[]>();
 
 	/**
 	 * Optional developer-defined hook executed after globals resolution.
@@ -239,7 +249,7 @@ export class GlobalsManager<
 		// Parse CLI globals
 		await this._ctx.parser.resolveGlobals(this._dict.flagIndex);
 
-		const resolved = this._resolveGlobalsValues(envVars, fileEnv);
+		const resolved = this._resolveGlobalsValues(envVars, fileEnv, stage.file);
 		this._setDraft(resolved);
 
 		await this._ctx.events.emit("globalsHooking");
@@ -291,18 +301,25 @@ export class GlobalsManager<
 				if (!opt) continue;
 
 				// ENV index
-				if (decl.envIndex.byEnv[opt.env]) {
-					this._ctx.events.throw('globalsDuplicateEnv', {
-						details: [
-							`${opt.env}`
-						]
-					})
+				// Module globals declare no environment variable: they are
+				// never indexed, so they can neither collide with another
+				// environment binding nor be resolved from the environment.
+				if (opt.env !== undefined) {
+					if (decl.envIndex.byEnv[opt.env]) {
+						this._ctx.events.throw('globalsDuplicateEnv', {
+							details: [
+								`${opt.env}`
+							]
+						})
+					}
+					decl.envIndex.byEnv[opt.env] = {
+						env: opt.env,
+						groupName,
+						optionName
+					};
 				}
-				decl.envIndex.byEnv[opt.env] = {
-					env: opt.env,
-					groupName,
-					optionName
-				};
+
+				this._resolveAllowedValues(groupName, optionName, opt);
 
 				if (!opt.cli) continue;
 
@@ -316,6 +333,162 @@ export class GlobalsManager<
 				}
 			}
 		}
+	}
+
+	/**
+	 * Compute the closed value set of one global option.
+	 *
+	 * Rules:
+	 * - no CLI flag: open, nothing stored;
+	 * - preset flags only: `default` and every preset `value`;
+	 * - value flags: closed only when each one declares `choices`,
+	 *   then `default`, preset values and all choices.
+	 *
+	 * `default` is always part of a closed set by construction.
+	 * Each value is stored once, in declaration order.
+	 *
+	 * Declaration errors:
+	 * - `choices` on a preset flag, also forbidden by types (globalsInvalidChoices);
+	 * - a choice whose type differs from the type of `default`:
+	 *   user input is cast to that type, so such a choice could
+	 *   never be selected (globalsInvalidChoices);
+	 * - a preset value whose type differs from the type of `default`:
+	 *   `default` defines the option type, and the environment or the
+	 *   stage file could never produce such a value (globalsInvalidPreset).
+	 */
+	private _resolveAllowedValues(
+		groupName: string,
+		optionName: string,
+		opt: GlobalsShape[string]
+	): void | never {
+
+		const key = `${groupName}.${optionName}`;
+		const flags = opt.cli === undefined
+			? []
+			: Array.isArray(opt.cli)
+				? opt.cli
+				: [opt.cli];
+
+		if (flags.length === 0) return;
+
+		const allowed: ParsedOptionValue[] = [opt.default];
+		let closed = true;
+
+		for (const flag of flags) {
+
+			const flagName = `--${flag.long}`;
+
+			if ("valueHint" in flag && flag.valueHint !== undefined) {
+
+				if (flag.choices === undefined) {
+					closed = false;
+					continue;
+				}
+
+				for (const choice of flag.choices) {
+					if (typeof choice !== typeof opt.default) {
+						this._ctx.events.throw('globalsInvalidChoices', {
+							details: [key, flagName, `choice: ${String(choice)}`, `expected: ${typeof opt.default}`]
+						});
+					}
+					if (!allowed.includes(choice)) allowed.push(choice);
+				}
+				continue;
+			}
+
+			// Forbidden by types; also rejects untyped declarations.
+			if (Object.hasOwn(flag, "choices")) {
+				this._ctx.events.throw('globalsInvalidChoices', {
+					details: [key, flagName, "choices require a valueHint flag"]
+				});
+			}
+
+			if (typeof flag.value !== typeof opt.default) {
+				this._ctx.events.throw('globalsInvalidPreset', {
+					details: [key, flagName, `value: ${String(flag.value)}`, `expected: ${typeof opt.default}`]
+				});
+			}
+
+			if (!allowed.includes(flag.value)) allowed.push(flag.value);
+		}
+
+		if (closed) {
+			this._allowedValues.set(key, allowed);
+		}
+	}
+
+	/**
+	 * Reject a value outside the closed set of its option.
+	 */
+	private _assertAllowedValue(
+		key: string,
+		value: ParsedOptionValue,
+		raw: string,
+		source: string
+	): ParsedOptionValue | never {
+		const allowed = this._allowedValues.get(key);
+
+		if (allowed !== undefined && !allowed.includes(value)) {
+			this._ctx.events.throw('globalsInvalidValue', {
+				values: {
+					value: raw,
+					option: key,
+					source,
+					allowed: allowed.map(entry => String(entry)).join(", ")
+				}
+			});
+		}
+
+		return value;
+	}
+
+	/**
+	 * Cast a raw stage file or environment value, then check it
+	 * against the closed set of its option.
+	 */
+	private _resolveRawValue(
+		key: string,
+		raw: string,
+		defaultValue: OptionDefault,
+		source: string
+	): ParsedOptionValue | never {
+		const cast = this._ctx.helpers.core.castEnvValue(raw, defaultValue);
+
+		if (!cast.ok) {
+			this._ctx.events.throw('globalsInvalidType', {
+				values: { expected: cast.expected, value: raw, option: key, source }
+			});
+		}
+
+		return this._assertAllowedValue(key, cast.value, raw, source);
+	}
+
+	/**
+	 * Check a CLI value.
+	 *
+	 * Preset values belong to the closed set by construction.
+	 * A user value (valueHint) arrives as a string: it is cast only
+	 * for boolean and numeric options, string input is kept verbatim.
+	 */
+	private _resolveCliValue(
+		key: string,
+		cliValue: ParsedOptionValue,
+		defaultValue: OptionDefault
+	): ParsedOptionValue | never {
+		const allowed = this._allowedValues.get(key);
+
+		if (allowed?.includes(cliValue)) {
+			return cliValue;
+		}
+
+		if (
+			typeof cliValue === "string"
+			&& (typeof defaultValue === "boolean" || typeof defaultValue === "number")
+		) {
+			return this._resolveRawValue(key, cliValue, defaultValue, "cli");
+		}
+
+		return this._assertAllowedValue(key, cliValue, String(cliValue), "cli");
 	}
 
 	private _addFlagIndex(groupName: string, optionName: string, flag: CLIFlag<string, ParsedOptionValue>) {
@@ -417,7 +590,8 @@ export class GlobalsManager<
 	 */
 	private _resolveGlobalsValues(
 		envVars: Record<string, string | undefined>,
-		fileEnv: Record<string, string>
+		fileEnv: Record<string, string>,
+		stageFile: string
 	): RuntimeGlobalsDraft | never {
 
 		const decl = this._dict;
@@ -437,24 +611,27 @@ export class GlobalsManager<
 
 				const envKey = opt.env;
 				const defaultValue = opt.default;
+				const key = `${groupName}.${optionName}`;
 
 				resolved[groupName] ??= {};
 				resolved[groupName][optionName] = defaultValue;
 
 				// ENV FILE override
-				if (envKey && fileEnv[envKey] !== undefined) {
-					resolved[groupName][optionName] = this._ctx.helpers.core.castEnvValue(fileEnv[envKey], defaultValue);
+				const fileValue = envKey === undefined ? undefined : fileEnv[envKey];
+				if (fileValue !== undefined) {
+					resolved[groupName][optionName] = this._resolveRawValue(key, fileValue, defaultValue, `stage file ${stageFile}`);
 				}
 
 				// ENV VAR override
-				if (envKey && envVars[envKey] !== undefined) {
-					resolved[groupName][optionName] = this._ctx.helpers.core.castEnvValue(envVars[envKey] as string, defaultValue);
+				const envValue = envKey === undefined ? undefined : envVars[envKey];
+				if (envValue !== undefined) {
+					resolved[groupName][optionName] = this._resolveRawValue(key, envValue, defaultValue, `env ${envKey}`);
 				}
 
 				// CLI override
 				const cliValue = cliGlobals[groupName]?.[optionName];
 				if (cliValue !== undefined) {
-					resolved[groupName][optionName] = cliValue;
+					resolved[groupName][optionName] = this._resolveCliValue(key, cliValue, defaultValue);
 				}
 
 			}

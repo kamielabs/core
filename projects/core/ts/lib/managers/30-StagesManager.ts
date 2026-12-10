@@ -18,6 +18,7 @@ import {
 	CustomStageKey,
 	CustomStageOptions,
 	DefaultStageOptions,
+	OptionDefault,
 	ParsedOptionValue,
 	RuntimeAppShape,
 	RuntimeStageDraft,
@@ -274,33 +275,46 @@ export class StagesManager<
 	 * Stage options are pre-runtime only: their resolved values become the
 	 * baseline consumed later by the runtime services and managers.
 	 *
+	 * A value that cannot be cast to the type of the option default
+	 * stops resolution with `stageOptionInvalidType`, instead of
+	 * silently falling back to the default.
+	 *
+	 * @param optionName - Stage option name, used in error reports
 	 * @param opt - Stage option definition
 	 * @param envVars - process.env
 	 * @param fileEnv - parsed .env file
+	 * @param file - stage file path, used in error reports
 	 * @returns Parsed option value
 	 */
 	private _resolveOptionValue(
+		optionName: string,
 		opt: StageOption,
 		envVars: Record<string, string | undefined>,
-		fileEnv: Record<string, string>
-	): ParsedOptionValue {
+		fileEnv: Record<string, string>,
+		file: string
+	): OptionDefault | never {
 		const envKey = opt.env;
 		const defaultValue = opt.default;
 
 		let value = defaultValue;
 
-		if (envKey && fileEnv[envKey] !== undefined) {
-			value = this._ctx.helpers.core.castEnvValue(
-				fileEnv[envKey],
-				defaultValue
-			);
-		}
+		const sources: Array<[string | undefined, string]> = [
+			[fileEnv[envKey], `stage file ${file}`],
+			[envVars[envKey], `env ${envKey}`]
+		];
 
-		if (envKey && envVars[envKey] !== undefined) {
-			value = this._ctx.helpers.core.castEnvValue(
-				envVars[envKey] as string,
-				defaultValue
-			);
+		for (const [raw, source] of sources) {
+			if (!envKey || raw === undefined) continue;
+
+			const cast = this._ctx.helpers.core.castEnvValue(raw, defaultValue);
+
+			if (!cast.ok) {
+				this._ctx.events.throw('stageOptionInvalidType', {
+					details: [`option: ${optionName}`, `value: "${raw}"`, `expected: ${cast.expected}`, `source: ${source}`]
+				});
+			}
+
+			value = cast.value;
 		}
 
 		return value;
@@ -510,9 +524,11 @@ export class StagesManager<
 			if (!opt) continue;
 
 			resolvedOptions[optionName] = this._resolveOptionValue(
+				optionName,
 				opt,
 				envVars,
-				fileEnv
+				fileEnv,
+				stage.file
 			);
 		}
 

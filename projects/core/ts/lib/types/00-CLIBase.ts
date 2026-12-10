@@ -4,6 +4,15 @@
 export type ParsedOptionValue = string | boolean | number | undefined;
 
 /**
+ * Value domain accepted for option defaults (globals and stages),
+ * global presets and choices.
+ *
+ * An option always resolves to a castable value: `undefined`
+ * is not allowed.
+ */
+export type OptionDefault = Exclude<ParsedOptionValue, undefined>;
+
+/**
  * Widen a declaration literal to its runtime primitive type.
  *
  * String, number and boolean literals are widened.
@@ -29,7 +38,7 @@ export type EngineState = "idle" | "running" | "done" | "failed";
  */
 export interface Option<
 	Env extends string,
-	Default
+	Default extends OptionDefault
 > {
 	env: Env;
 	default: Default;
@@ -90,12 +99,64 @@ export type CLIFlag<
 	| CLIFlagWithPreset<Long, T>;
 
 /**
+ * Global CLI flag requiring a user-provided value.
+ *
+ * `choices` closes the set of accepted user values. Without it,
+ * any value castable to the type of the option default is accepted.
+ */
+export type GlobalCLIFlagWithValue<Long extends string = string> =
+	CLIFlagWithValue<Long> & {
+		choices?: readonly OptionDefault[];
+	};
+
+/**
+ * Global CLI flag resolving to a fixed preset value.
+ *
+ * `choices` is forbidden: the preset value is already the only
+ * value this flag can produce.
+ */
+export type GlobalCLIFlagWithPreset<
+	Long extends string = string,
+	T = ParsedOptionValue
+> = CLIFlagWithPreset<Long, T> & {
+	choices?: never;
+};
+
+/**
+ * Declarative CLI flag union accepted by global options.
+ */
+export type GlobalCLIFlag<
+	Long extends string = string,
+	T = ParsedOptionValue
+> =
+	| GlobalCLIFlagWithValue<Long>
+	| GlobalCLIFlagWithPreset<Long, T>;
+
+/**
  * Global option shape.
  *
  * Global options extend base options with optional CLI bindings.
+ *
+ * Accepted values:
+ * - no CLI flag: any value castable to the type of `default` (open);
+ * - preset flags only: `default` and the preset `value`s (closed);
+ * - with value flags: closed only when every value flag declares
+ *   `choices`, then `default`, preset `value`s and `choices` are
+ *   accepted; otherwise open.
+ *
+ * Environment, stage file and CLI inputs are all checked against
+ * a closed set, and `default` must belong to it.
+ *
+ * `default` must be a string, number or boolean. `choices` and
+ * preset `value`s must have the same type as `default`.
  */
-export interface GlobalOption<Env extends string, Default> extends Option<Env, Default> {
-	cli?: CLIFlag[] | CLIFlag;
+export interface GlobalOption<
+	Env extends string,
+	Default extends OptionDefault
+> extends Option<Env, Default> {
+	cli?:
+		| GlobalCLIFlag<string, OptionDefault>[]
+		| GlobalCLIFlag<string, OptionDefault>;
 }
 
 // Module and Action Flags types

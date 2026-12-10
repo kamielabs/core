@@ -1,10 +1,12 @@
 import { FinalGlobals } from "@data";
 import {
 	GlobalOption,
+	OptionDefault,
 	ParsedOptionValue,
 	FlagIndex,
 	WidenLiteral,
-	CoreModulesShape
+	CoreModulesShape,
+	ModuleGlobalOption
 } from "@types";
 
 // -----------------------------------------------------
@@ -12,21 +14,42 @@ import {
 // -----------------------------------------------------
 
 /**
- * Declarative group of global options.
+ * Declarative group of developer global options.
  *
- * Each option is associated with an environment variable
- * and may expose one or more CLI flags.
+ * Each option is associated with a mandatory environment
+ * variable and may expose one or more CLI flags.
  */
-export type GlobalsShape = Record<
+export type CustomGlobalsGroupShape = Record<
 	string,
-	GlobalOption<string, ParsedOptionValue>
+	GlobalOption<string, OptionDefault>
 >;
 
 /**
- * Dictionary of declarative global option groups.
+ * Dictionary of developer global option groups accepted
+ * by CLI.init().
+ *
+ * Every developer global keeps a mandatory environment variable.
+ */
+export type CustomGlobalsShape = Record<string, CustomGlobalsGroupShape>;
+
+/**
+ * Declarative group of final global options.
+ *
+ * Contains developer globals (environment variable required)
+ * and module globals collected from module default actions
+ * (environment variable forbidden, CLI flag required).
+ */
+export type GlobalsShape = Record<
+	string,
+	GlobalOption<string, OptionDefault> | ModuleGlobalOption
+>;
+
+/**
+ * Dictionary of final declarative global option groups.
  *
  * Group names define the namespaces used by resolved
- * runtime global values.
+ * runtime global values. Includes the reserved "core"
+ * and "actions" groups holding module globals.
  */
 export type CoreGlobalsShape = Record<string, GlobalsShape>;
 
@@ -38,6 +61,7 @@ export type CoreGlobalsShape = Record<string, GlobalsShape>;
  * Environment variable binding within a global option group.
  *
  * Identifies the owning group and its associated logical option.
+ * Module globals have no environment variable and are never indexed.
  */
 export interface EnvIndexEntry {
 	/** Canonical environment variable name. */
@@ -120,17 +144,63 @@ export type RuntimeGlobalsFacts = {
 // -----------------------------------------------------
 
 /**
+ * CLI flags declared by a global option, as a union.
+ */
+type GlobalOptionFlags<TOption> =
+	TOption extends { cli: infer C }
+	? C extends readonly unknown[] ? C[number] : C
+	: never;
+
+/**
+ * Preset values produced by CLI flags.
+ */
+type FlagPresetValues<TFlag> =
+	TFlag extends { value: infer V } ? V : never;
+
+/**
+ * CLI flags requiring a user-provided value.
+ */
+type FlagsWithValue<TFlag> =
+	TFlag extends { valueHint: string } ? TFlag : never;
+
+/**
+ * Values accepted by `choices` of value flags.
+ */
+type FlagChoices<TFlag> =
+	TFlag extends { choices: readonly (infer V)[] } ? V : never;
+
+/**
+ * Resolved runtime type of one global option.
+ *
+ * Mirrors the accepted value set enforced by GlobalsManager:
+ * - no CLI flag: widened `default` type (open);
+ * - preset flags only: `default` | preset values (closed);
+ * - value flags all declaring `choices`: `default` | preset values | choices (closed);
+ * - otherwise: widened `default` type (open).
+ */
+type GlobalOptionValue<TOption> =
+	TOption extends { default: infer D }
+	? [GlobalOptionFlags<TOption>] extends [never]
+		? WidenLiteral<D>
+		: [FlagsWithValue<GlobalOptionFlags<TOption>>] extends [never]
+			? D | FlagPresetValues<GlobalOptionFlags<TOption>>
+			: [Exclude<FlagsWithValue<GlobalOptionFlags<TOption>>, { choices: readonly unknown[] }>] extends [never]
+				? D
+				| FlagPresetValues<GlobalOptionFlags<TOption>>
+				| FlagChoices<FlagsWithValue<GlobalOptionFlags<TOption>>>
+				: WidenLiteral<D>
+	: ParsedOptionValue;
+
+/**
  * Project a declarative global option group
  * into its resolved runtime value types.
  *
  * Option keys and existing declaration property modifiers
- * are preserved while declared default value types are widened.
+ * are preserved. Values follow the accepted value set of
+ * each option (see GlobalOptionValue).
  */
 type ExtractGlobalsGroupValues<TGroup> = {
-	[K in keyof TGroup]:
-	TGroup[K] extends GlobalOption<string, infer D>
-	? WidenLiteral<D>
-	: ParsedOptionValue;
+	[K in keyof TGroup]: GlobalOptionValue<TGroup[K]>;
 };
 
 /**
@@ -161,10 +231,7 @@ type ExtractModuleGlobal<TModule> =
 	TModule extends {
 		readonly defaultAction: {
 			readonly __defaultAction__: {
-				readonly global: infer TGlobal extends GlobalOption<
-					string,
-					ParsedOptionValue
-				>;
+				readonly global: infer TGlobal extends ModuleGlobalOption;
 			};
 		};
 	}

@@ -49,10 +49,8 @@ Global Options:
   Group: core
     help:
       Description: Show help
-      env: _NODE_CLI_HELP
     version:
       Description: Show version
-      env: _NODE_CLI_VERSION
   Group: actions
 --------------------------------------------------------------------------------
 Modules:
@@ -89,11 +87,9 @@ Details:
 --------------------------------------------------------------------------------
 Group: core
   help:
-    env: _NODE_CLI_HELP
     flags:
       --help/-h: Show help global flag
   version:
-    env: _NODE_CLI_VERSION
     flags:
       --version/-v: Show version global flag
 --------------------------------------------------------------------------------`;
@@ -134,13 +130,11 @@ Default: 'en'
 const globalFlagHelp = `--------------------------------------------------------------------------------
 Global Option Help: help
 Group: core
-Env Var: _NODE_CLI_HELP
 --------------------------------------------------------------------------------
 Available Flags:
   --help/-h: Show help global flag
 --------------------------------------------------------------------------------`;
 
-const globalEnvVarHelp = globalFlagHelp;
 
 const moduleDefaultActionHelp = `--------------------------------------------------------------------------------
 Action Help: Default (Module: help)
@@ -246,7 +240,6 @@ export const outputs = {
 	allModulesHelp,
 	stageOptionHelp,
 	globalFlagHelp,
-	globalEnvVarHelp,
 	moduleDefaultActionHelp,
 	moduleDefaultActionFlagHelp,
 	moduleHelp,

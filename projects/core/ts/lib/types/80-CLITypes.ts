@@ -11,6 +11,7 @@ import type {
 	CoreEventsShape,
 	CoreStagesShape,
 	CoreGlobalsShape,
+	CustomGlobalsShape,
 	CoreModulesShape,
 	CoreLevelLabel,
 	CoreMetaShape,
@@ -176,7 +177,7 @@ export type CLIInitOptions<
 	TCustomEvents extends CoreEventsShape = {},
 	TCustomChannels extends CoreChannelsShape = {},
 	TCustomStages extends CoreStagesShape = {},
-	TCustomGlobals extends CoreGlobalsShape = {},
+	TCustomGlobals extends CustomGlobalsShape = {},
 	TCustomModules extends CoreModulesShape = {},
 	TCustomTexts extends CoreTextsShape = {},
 	TCustomApp extends RuntimeAppShape = {}
