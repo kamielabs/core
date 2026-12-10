@@ -7,6 +7,8 @@ import {
 	CoreModulesShape,
 	ParserPhase,
 	FlagIndex,
+	ModuleFlagIndexResolver,
+	ActionFlagIndexResolver,
 	RuntimeCliContext,
 	ParsedCliContextResult,
 	ModuleIndex,
@@ -376,15 +378,15 @@ export class ParserManager<
 	 *
 	 * @param moduleIndex - Module lookup index
 	 * @param actionIndex - Action lookup index
-	 * @param moduleFlagIndex - Optional module flags index
-	 * @param actionFlagIndex - Optional action flags index
+	 * @param moduleFlagIndex - Optional resolver of the selected module flags index
+	 * @param actionFlagIndex - Optional resolver of the selected action flags index
 	 *
 	 */
 	public async resolveModule(
 		moduleIndex: ModuleIndex,
 		actionIndex: ActionIndex,
-		moduleFlagIndex?: FlagIndex,
-		actionFlagIndex?: FlagIndex,
+		moduleFlagIndex?: ModuleFlagIndexResolver,
+		actionFlagIndex?: ActionFlagIndexResolver,
 		forceModule?: string,
 	) {
 
@@ -403,10 +405,12 @@ export class ParserManager<
 		// -------------------------------------------------
 
 		let moduleShape;
+		let selectedModule: string | undefined;
 
 		if (forceModule) {
 
 			draft.context.module = forceModule;
+			selectedModule = forceModule;
 			moduleShape = moduleIndex.byName[forceModule];
 
 		} else {
@@ -430,11 +434,12 @@ export class ParserManager<
 				);
 
 				draft.context.module = resolved;
+				selectedModule = resolved;
 				moduleShape = moduleIndex.byName[resolved];
 			}
 		}
 
-		if (!moduleShape) {
+		if (!moduleShape || selectedModule === undefined) {
 			this.phase = "args";
 			this._finalizeArgs();
 			return;
@@ -458,7 +463,7 @@ export class ParserManager<
 				this._ctx,
 				this.tokens,
 				this.cursor,
-				moduleFlagIndex,
+				moduleFlagIndex(selectedModule),
 				'long'
 			);
 
@@ -498,7 +503,7 @@ export class ParserManager<
 				(action) =>
 					this._ctx.helpers.modules.actionExists(
 						actionIndex,
-						draft.context.module!,
+						selectedModule,
 						action
 					)
 			);
@@ -510,7 +515,7 @@ export class ParserManager<
 
 				const resolved = this._ctx.helpers.modules.resolveActionName(
 					actionIndex,
-					draft.context.module!,
+					selectedModule,
 					actionResult.value
 				);
 
@@ -528,7 +533,15 @@ export class ParserManager<
 		// ACTION FLAGS
 		// -------------------------------------------------
 
-		if (actionFlagIndex) {
+		// Only an existing action has flags: after an unknown action the
+		// remaining tokens are args, the unknown action event stays alone.
+		const selectedAction = draft.context.action;
+
+		if (
+			actionFlagIndex
+			&& selectedAction !== undefined
+			&& this._ctx.helpers.modules.actionExists(actionIndex, selectedModule, selectedAction)
+		) {
 
 			this.phase = "actionFlags";
 
@@ -536,7 +549,7 @@ export class ParserManager<
 				this._ctx,
 				this.tokens,
 				this.cursor,
-				actionFlagIndex,
+				actionFlagIndex(selectedModule, selectedAction),
 				'long'
 			);
 

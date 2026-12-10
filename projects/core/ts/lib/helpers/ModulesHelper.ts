@@ -99,139 +99,132 @@ export class ModulesHelpers {
 		}
 	}
 	/**
-	 * buildParserFlagIndexFromModule
+	 * buildModuleFlagIndex
 	 *
-	 * Builds a flat FlagIndex for module-level options.
+	 * Builds the parser FlagIndex of ONE module: the module selected
+	 * by the module keyword.
 	 *
 	 * Algorithm:
-	 * 1. Iterate over moduleIndex entries (precomputed)
-	 * 2. Resolve module DSL
+	 * 1. Read the precomputed local index of that module
+	 * 2. Resolve the module DSL
 	 * 3. For each CLI flag key:
 	 *    - retrieve option metadata from DSL
 	 *    - build IndexedFlag entry
-	 * 4. Flatten everything into a single byKey map
+	 *
+	 * Notes:
+	 * - Flags declared by other modules are NOT part of the result:
+	 *   they reach the parser as unknown module flags
+	 * - Two modules may declare the same spelling without collision
+	 * - Unknown module or module without options → empty index
 	 *
 	 * Output:
 	 * - { byKey: { "--flag": IndexedFlag, "-f": IndexedFlag } }
 	 *
-	 * Notes:
-	 * - Only modules with "options" are considered
-	 * - Index is fully flat (no module nesting at runtime)
-	 *
 	 * @returns FlagIndex
 	 */
-	public buildParserFlagIndexFromModule<
+	public buildModuleFlagIndex<
 		TModules extends CoreModulesShape
 	>(
 		modules: FinalModules<TModules>,
-		moduleIndex: ModuleFlagIndexEntries
+		moduleIndex: ModuleFlagIndexEntries,
+		moduleName: string
 	): FlagIndex {
 
 		const byKey: Record<string, IndexedFlag> = {};
 
-		for (const moduleName in moduleIndex) {
+		const moduleEntry = moduleIndex[moduleName];
+		const moduleKey = moduleName as keyof FinalModules<TModules>;
+		const moduleDSL = modules[moduleKey];
 
-			const moduleEntry = moduleIndex[moduleName];
-			const moduleKey = moduleName as keyof FinalModules<TModules>;
-			const moduleDSL = modules[moduleKey];
+		if (!moduleEntry || !this.hasOptions(moduleDSL)) return { byKey };
 
-			if (!moduleEntry || !this.hasOptions(moduleDSL)) continue;
+		for (const key in moduleEntry.byKey) {
 
-			for (const key in moduleEntry.byKey) {
+			const opt = moduleEntry.byKey[key];
+			if (!opt) continue;
 
-				const opt = moduleEntry.byKey[key];
-				if (!opt) continue;
+			const cliOption = moduleDSL.options[opt.optionName as keyof typeof moduleDSL.options];
+			if (!cliOption) continue;
 
-				const cliOption = moduleDSL.options[opt.optionName as keyof typeof moduleDSL.options];
-				if (!cliOption) continue;
-
-				byKey[key] = {
-					key,
-					raw: key.replace(/^-+/, ""),
-					kind: key.startsWith("--") ? "long" : "short",
-					optionName: opt.optionName,
-					groupName: moduleName,
-					cliOption
-				};
-			}
+			byKey[key] = {
+				key,
+				raw: key.replace(/^-+/, ""),
+				kind: key.startsWith("--") ? "long" : "short",
+				optionName: opt.optionName,
+				groupName: moduleName,
+				cliOption
+			};
 		}
 
 		return { byKey };
 	}
 
 	/**
-	 * buildParserFlagIndexFromAction
+	 * buildActionFlagIndex
 	 *
-	 * Builds a flat FlagIndex for action-level options.
+	 * Builds the parser FlagIndex of ONE action: the action selected
+	 * by the action keyword (or the module defaultAction).
 	 *
 	 * Algorithm:
-	 * 1. Iterate over actionIndex grouped by module
-	 * 2. Resolve module DSL
-	 * 3. Determine action container:
+	 * 1. Read the precomputed local index of that module action
+	 * 2. Resolve module DSL and action container:
 	 *    - module.actions
 	 *    - OR module.defaultAction
-	 * 4. For each action:
-	 *    - retrieve action DSL
-	 *    - iterate over flags
-	 *    - map to IndexedFlag entries
+	 * 3. Map each flag key to an IndexedFlag entry
 	 *
 	 * Notes:
-	 * - Supports both multi-action modules and defaultAction modules
-	 * - Produces a flat index for parser usage
+	 * - Flags declared by other actions (same module or not) are NOT
+	 *   part of the result: they reach the parser as unknown action flags
+	 * - Unknown module/action or action without options → empty index
 	 *
 	 * @returns FlagIndex
 	 */
-	public buildParserFlagIndexFromAction<
+	public buildActionFlagIndex<
 		TModules extends CoreModulesShape
 	>(
 		modules: FinalModules<TModules>,
-		actionIndex: ActionFlagIndexEntries
+		actionIndex: ActionFlagIndexEntries,
+		moduleName: string,
+		actionName: string
 	): FlagIndex {
 
 		const byKey: Record<string, IndexedFlag> = {};
 
-		for (const moduleName in actionIndex) {
+		const actionEntry = actionIndex[moduleName]?.[actionName];
+		const moduleKey = moduleName as keyof FinalModules<TModules>;
+		const moduleDSL = modules[moduleKey];
 
-			const moduleActions = actionIndex[moduleName];
-			const moduleKey = moduleName as keyof FinalModules<TModules>;
-			const moduleDSL = modules[moduleKey];
+		if (!actionEntry || !moduleDSL) return { byKey };
 
-			if (!moduleActions || !moduleDSL) continue;
+		const container =
+			this.hasActions(moduleDSL)
+				? moduleDSL.actions
+				: this.hasDefaultAction(moduleDSL)
+					? moduleDSL.defaultAction
+					: undefined;
 
-			const container =
-				this.hasActions(moduleDSL)
-					? moduleDSL.actions
-					: this.hasDefaultAction(moduleDSL)
-						? moduleDSL.defaultAction
-						: undefined;
+		if (!container) return { byKey };
 
-			if (!container) continue;
+		const actionDSL = container[actionName as keyof typeof container];
 
-			for (const actionName in moduleActions) {
+		if (!this.hasOptions(actionDSL)) return { byKey };
 
-				const actionEntry = moduleActions[actionName];
-				const actionDSL = container[actionName as keyof typeof container];
+		for (const key in actionEntry.byKey) {
 
-				if (!actionEntry || !this.hasOptions(actionDSL)) continue;
+			const opt = actionEntry.byKey[key];
+			if (!opt) continue;
 
-				for (const key in actionEntry.byKey) {
+			const cliOption = actionDSL.options[opt.optionName as keyof typeof actionDSL.options];
+			if (!cliOption) continue;
 
-					const opt = actionEntry.byKey[key];
-					if (!opt) continue;
-
-					const cliOption = actionDSL.options[opt.optionName as keyof typeof actionDSL.options];
-					if (!cliOption) continue;
-
-					byKey[key] = {
-						key,
-						raw: key.replace(/^-+/, ""),
-						kind: key.startsWith("--") ? "long" : "short",
-						optionName: opt.optionName,
-						groupName: moduleName,
-						cliOption
-					};
-				}
-			}
+			byKey[key] = {
+				key,
+				raw: key.replace(/^-+/, ""),
+				kind: key.startsWith("--") ? "long" : "short",
+				optionName: opt.optionName,
+				groupName: moduleName,
+				cliOption
+			};
 		}
 
 		return { byKey };
