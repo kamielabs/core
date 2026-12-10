@@ -3,6 +3,8 @@ import type {
 	EventsManager
 } from "@managers";
 
+import type { CoreProviders } from "@providers";
+
 import type {
 	CoreEventsShape,
 	CoreChannelsShape,
@@ -44,6 +46,9 @@ export type ChannelsManagerContext<
 		/** Retrieves historical events matching replay criteria. */
 		getFilteredEvents: EventsManager<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>["getFilteredEvents"];
 	};
+
+	/** System and utility providers (console output timestamps). */
+	providers: CoreProviders;
 };
 
 // -----------------------------------------------------

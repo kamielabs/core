@@ -381,21 +381,21 @@ export class ChannelsManager<
 		content: ConsoleOutputValue,
 		options?: ConsoleOutputOptions<TChannels>
 	): Promise<void> {
-		return this._dispatchContent({ content, level: CoreLevel.trace }, options?.channel);
+		return this._dispatchConsole(content, CoreLevel.trace, options?.channel);
 	}
 
 	public consoleDebug(
 		content: ConsoleOutputValue,
 		options?: ConsoleOutputOptions<TChannels>
 	): Promise<void> {
-		return this._dispatchContent({ content, level: CoreLevel.debug }, options?.channel);
+		return this._dispatchConsole(content, CoreLevel.debug, options?.channel);
 	}
 
 	public consoleInfo(
 		content: ConsoleOutputValue,
 		options?: ConsoleOutputOptions<TChannels>
 	): Promise<void> {
-		return this._dispatchContent({ content, level: CoreLevel.info }, options?.channel);
+		return this._dispatchConsole(content, CoreLevel.info, options?.channel);
 	}
 
 	public consoleLog(
@@ -409,26 +409,41 @@ export class ChannelsManager<
 		content: ConsoleOutputValue,
 		options?: ConsoleOutputOptions<TChannels>
 	): Promise<void> {
-		return this._dispatchContent({ content, level: CoreLevel.warning }, options?.channel);
+		return this._dispatchConsole(content, CoreLevel.warning, options?.channel);
 	}
 
 	public consoleError(
 		content: ConsoleOutputValue,
 		options?: ConsoleOutputOptions<TChannels>
 	): Promise<void> {
-		return this._dispatchContent({ content, level: CoreLevel.error }, options?.channel);
+		return this._dispatchConsole(content, CoreLevel.error, options?.channel);
 	}
 
 	public consoleFatal(
 		content: ConsoleOutputValue,
 		options?: ConsoleOutputOptions<TChannels>
 	): Promise<void> {
-		return this._dispatchContent({ content, level: CoreLevel.fatal }, options?.channel);
+		return this._dispatchConsole(content, CoreLevel.fatal, options?.channel);
 	}
 
 	// -----------------------------------------------------
 	// OUTPUT DISPATCH
 	// -----------------------------------------------------
+
+	/**
+	 * Stamp a console output once, at emission, then dispatch it.
+	 * Every channel receiving the same call sees the same timestamp.
+	 */
+	private _dispatchConsole(
+		content: ConsoleOutputValue,
+		level: CoreLevel,
+		channel?: ConsoleOutputOptions<TChannels>["channel"]
+	): Promise<void> {
+		return this._dispatchContent(
+			{ content, level, ts: this._ctx.providers.datetime.now() },
+			channel
+		);
+	}
 
 	public dispatchEvent(event: RuntimeCoreEvent<string>): Promise<void> {
 		return this._dispatchContent(event);

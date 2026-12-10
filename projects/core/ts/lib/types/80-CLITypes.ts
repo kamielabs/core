@@ -85,7 +85,8 @@ export type CoreConsoleSettings = {
 	showEventOrigin?: boolean;
 
 	/**
-	 * Include the formatted event timestamp.
+	 * Include the formatted timestamp, for events and
+	 * `tools.console.*` outputs.
 	 *
 	 * @default false
 	 */
