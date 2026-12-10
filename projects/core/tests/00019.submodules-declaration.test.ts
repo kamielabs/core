@@ -145,3 +145,8 @@ createRuntimeTests({
 	...rejectsAtInit("a top-level alias reusing a builtin module name", ["F00707", 'Module alias "help" of "a" is already used by "help"']),
 	cli: { modules: { a: { aliases: ["help"], actions: { x: {} } } } }
 });
+
+createRuntimeTests({
+	...rejectsAtInit("a custom module reusing a builtin module name", ["F00700", "CORE_MODULES_RESERVED_NAMESPACE", 'Module "version" is reserved']),
+	cli: { modules: { version: { actions: { x: {} } } } }
+});

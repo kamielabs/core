@@ -1,7 +1,7 @@
 // NOTE:
 // - Builders perform minimal validation only
 // - Full validation (actions structure, flags, indexing, etc.) is handled by ModulesManager
-// - Built-in modules ("help", "version") are RESERVED and cannot be overridden
+// - Built-in modules (every BUILTIN_MODULES key) are RESERVED and cannot be overridden
 // - The module TREE shape (containers, depth, names) is validated here: it is
 //   static, needs no event system, and the types cannot protect untyped input
 
@@ -24,7 +24,7 @@ import { CoreError } from "@helpers";
  * - therefore reports failures through `CoreError` only
  *
  * Responsibilities:
- * - Prevent override of reserved built-in modules ("help", "version")
+ * - Prevent override of reserved built-in modules (every BUILTIN_MODULES key)
  * - Validate the module tree shape (see validateModuleTree)
  * - Perform shallow merge
  * - Preserve typing
@@ -63,12 +63,13 @@ export function buildModules<
 	 * Prevent override of reserved modules.
 	 *
 	 * Invariant:
-	 * - "help" and "version" are reserved
+	 * - every builtin module name is reserved (derived from
+	 *   BUILTIN_MODULES, never hard-coded)
 	 * - Users cannot redefine them
 	 */
 	if (custom) {
 		for (const key in custom) {
-			if (key === "help" || key === "version") {
+			if (Object.hasOwn(validatedBuiltins, key)) {
 				throw new CoreError(
 					"modulesNamespace",
 					`Module "${key}" is reserved and cannot be overridden`

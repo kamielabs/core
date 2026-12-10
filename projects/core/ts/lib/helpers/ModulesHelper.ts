@@ -224,6 +224,16 @@ export class ModulesHelpers {
 	}
 
 	/**
+	 * moduleCommand
+	 *
+	 * Command line form of a canonical module path: one keyword
+	 * per level ("workspaces.exclusions" → "workspaces exclusions").
+	 */
+	public moduleCommand(modulePath: string): string {
+		return modulePath.split(".").join(" ");
+	}
+
+	/**
 	 * actionKey
 	 *
 	 * Generates a unique action key.

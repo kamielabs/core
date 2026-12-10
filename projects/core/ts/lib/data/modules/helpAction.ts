@@ -39,7 +39,7 @@ export const helpAction = <
 
 	return async ({ options, args, snapshot, runtime, tools }) => {
 		const ignored = [...args];
-		const [arg1, arg2, arg3] = args;
+		const [arg1] = args;
 
 		const consumeArg = () => {
 			ignored.shift();
@@ -150,12 +150,39 @@ export const helpAction = <
 				return { route: "globalFlagNotFound", flag: globalFlag.name };
 			}
 
-			const moduleKey = resolveCanonical(arg1, snapshot.modules.moduleIndex.byAlias);
-			const module = snapshot.modules.moduleIndex.byName[moduleKey];
+			// Module path: one keyword per level, like the command line
+			// (`help workspaces exclusions add`). A keyword is looked up
+			// among the sub-modules of the previous one; dotted keywords
+			// are never modules.
+			const moduleIndex = snapshot.modules.moduleIndex;
+			const findModule = (parentPath: string, keyword: string) => {
+				if (keyword.includes(".")) return undefined;
+				const candidate = parentPath === "" ? keyword : `${parentPath}.${keyword}`;
+				const canonical = resolveCanonical(candidate, moduleIndex.byAlias);
+				const found = moduleIndex.byName[canonical];
+				return found ? { key: canonical, module: found } : undefined;
+			};
 
-			if (!module) {
-				return { route: "moduleNotFound", module: arg1 };
+			const typed = [arg1];
+			let selected = findModule("", arg1);
+			if (!selected) return { route: "moduleNotFound", module: arg1 };
+
+			let next = args[1];
+			while (selected.module.modules) {
+				if (!next) return { route: "moduleHelp", module: selected.key };
+				consumeArg();
+				if (next.startsWith("-")) return { route: "moduleFlagNotFound", module: selected.key, flag: next };
+				typed.push(next);
+				const subModule = findModule(selected.key, next);
+				if (!subModule) return { route: "moduleNotFound", module: typed.join(" ") };
+				selected = subModule;
+				next = args[typed.length];
 			}
+
+			const moduleKey = selected.key;
+			const module = selected.module;
+			const arg2 = args[typed.length];
+			const arg3 = args[typed.length + 1];
 
 			if (!arg2) {
 				return (module.defaultAction)

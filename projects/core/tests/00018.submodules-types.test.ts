@@ -16,6 +16,7 @@ function subModulesTypeChecks() {
 				modules: {
 					exclusions: {
 						aliases: ["ex"],
+						description: "Exclusions",
 						options: { force: { long: "force", value: true, __type: true } },
 						actions: {
 							list: {},
@@ -46,6 +47,13 @@ function subModulesTypeChecks() {
 	hooks.onModuleAction("workspaces.exclusions", "list", () => { });
 	hooks.onModuleAction("workspaces.vcs.git", "__defaultAction__", ({ options }) => {
 		void options.remote;
+	});
+
+	// Sub-module descriptions follow the declaration tree.
+	hooks.onModuleAction("workspaces.exclusions", "list", ({ tools }) => {
+		void tools.i18n.description("modules.workspaces.modules.exclusions.description");
+		// @ts-expect-error a sub-module description key is not its dotted path
+		void tools.i18n.description("modules.workspaces.exclusions.description");
 	});
 
 	// Top-level leaf modules keep their plain key.

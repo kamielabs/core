@@ -102,7 +102,7 @@ createRuntimeTests({
 		{
 			name: "a second-level container without sub-module",
 			args: ["ws", "vcs"],
-			output: ["Sub-module of module workspaces.vcs is missing", "help workspaces.vcs"]
+			output: ["Sub-module of module workspaces.vcs is missing", "help workspaces vcs"]
 		},
 		{
 			name: "an unknown sub-module",

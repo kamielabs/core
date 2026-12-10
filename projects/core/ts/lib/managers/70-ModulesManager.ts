@@ -908,7 +908,9 @@ export class ModulesManager<
 			? `${script} --help`
 			: `${script} help`;
 
-		const module = this._ctx.modules.getResolved().moduleName
+		// Usage hints print the module path as typed on the command line
+		// ("workspaces exclusions"), so they can be copied after `help`.
+		const module = this._ctx.helpers.modules.moduleCommand(this._ctx.modules.getResolved().moduleName);
 		const action = this._ctx.modules.getResolved().actionName;
 
 		const fullUsageMode = mode === "single" ? 'parserUsageSingle' : 'parserUsageModular';
