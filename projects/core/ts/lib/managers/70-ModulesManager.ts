@@ -747,6 +747,16 @@ export class ModulesManager<
 
 		const moduleFlags = this._dict.flagIndex.module;
 		const actionFlags = this._dict.flagIndex.action;
+		const modulesHelpers = this._ctx.helpers.modules;
+
+		// Flag indexes are built for the SELECTED module/action only,
+		// once the parser has resolved its keyword: flags declared by
+		// another module or action are unknown here.
+		const moduleFlagIndex = (moduleName: string) =>
+			modulesHelpers.buildModuleFlagIndex(dict.modules, moduleFlags, moduleName);
+
+		const actionFlagIndex = (moduleName: string, actionName: string) =>
+			modulesHelpers.buildActionFlagIndex(dict.modules, actionFlags, moduleName, actionName);
 
 		const globalModule = this._resolveGlobalModule(
 			this._ctx.globals.getResolved(),
@@ -755,20 +765,11 @@ export class ModulesManager<
 
 
 		if (globalModule) {
-			const defaultActionFlags = actionFlags[globalModule]?.__defaultAction__;
-
-			const selectedActionFlags = defaultActionFlags
-				? { [globalModule]: { __defaultAction__: defaultActionFlags } }
-				: {};
-
 			await parser.resolveModule(
 				dict.moduleIndex,
 				dict.actionIndex,
 				undefined,
-				this._ctx.helpers.modules.buildParserFlagIndexFromAction(
-					dict.modules,
-					selectedActionFlags
-				),
+				actionFlagIndex,
 				globalModule
 			);
 
@@ -799,8 +800,8 @@ export class ModulesManager<
 		await parser.resolveModule(
 			dict.moduleIndex,
 			dict.actionIndex,
-			this._ctx.helpers.modules.buildParserFlagIndexFromModule(dict.modules, moduleFlags),
-			this._ctx.helpers.modules.buildParserFlagIndexFromAction(dict.modules, actionFlags)
+			moduleFlagIndex,
+			actionFlagIndex
 		);
 
 

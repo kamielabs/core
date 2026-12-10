@@ -72,6 +72,23 @@ export interface FlagIndex {
 }
 
 /**
+ * Provides the FlagIndex of the module selected by the parser.
+ *
+ * Called once the module keyword is resolved, so only the flags
+ * declared by that module are accepted in the module flags phase.
+ */
+export type ModuleFlagIndexResolver = (moduleName: string) => FlagIndex;
+
+/**
+ * Provides the FlagIndex of the action selected by the parser.
+ *
+ * Called once the action keyword (or defaultAction) is resolved, so
+ * only the flags declared by that action are accepted in the action
+ * flags phase.
+ */
+export type ActionFlagIndexResolver = (moduleName: string, actionName: string) => FlagIndex;
+
+/**
  * Determines how parsed flag values are indexed.
  *
  * - `long`: canonical long flag name, used by modules and actions.
