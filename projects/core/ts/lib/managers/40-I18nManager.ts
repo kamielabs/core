@@ -11,6 +11,7 @@ import {
 
 import {
 	ActionInfos,
+	ModuleInfos,
 	CoreChannelsShape,
 	CoreDeclarativeI18nKey,
 	CoreEventKind,
@@ -251,10 +252,10 @@ export class I18nManager<
 			}
 		}
 
-		const modules: CoreModulesShape = this._declarations.modules;
-		for (const [moduleName, module] of Object.entries(modules)) {
-			const path = `modules.${moduleName}`;
-
+		// Description keys follow the declaration tree: a sub-module
+		// lives under its container's `modules` branch
+		// ("modules.workspaces.modules.exclusions.description").
+		const addModule = (path: string, module: ModuleInfos) => {
 			addDescription(path, module.description);
 			addOptions(`${path}.options`, module.options);
 
@@ -268,6 +269,15 @@ export class I18nManager<
 					addOptions(`${actionPath}.options`, action.options);
 				}
 			}
+
+			for (const [subModuleName, subModule] of Object.entries(module.modules ?? {})) {
+				addModule(`${path}.modules.${subModuleName}`, subModule);
+			}
+		};
+
+		const modules: CoreModulesShape = this._declarations.modules;
+		for (const [moduleName, module] of Object.entries(modules)) {
+			addModule(`modules.${moduleName}`, module);
 		}
 	}
 

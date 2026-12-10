@@ -128,6 +128,22 @@ export const BUILTIN_PARSER_EVENTS = {
 		phase: CoreEventPhase.parser,
 		scope: CoreEventScope.app
 	},
+	parserMissingSubModule: {
+		name: 'core.parser.missing.sub.module',
+		level: CoreLevel.warning,
+		kind: CoreEventKind.message,
+		template: 'Sub-module of module {module} is missing',
+		phase: CoreEventPhase.parser,
+		scope: CoreEventScope.app
+	},
+	parserUnknownSubModule: {
+		name: 'core.parser.unknown.sub.module',
+		level: CoreLevel.warning,
+		kind: CoreEventKind.message,
+		template: 'Unknown Sub-module: {subModule} in module {module}',
+		phase: CoreEventPhase.parser,
+		scope: CoreEventScope.app
+	},
 	parserUnknownAction: {
 		name: 'core.parser.unknown.action',
 		level: CoreLevel.warning,

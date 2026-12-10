@@ -237,6 +237,14 @@ type ModuleWithoutDefaultAction = {
 	defaultAction?: never;
 };
 
+type ModuleWithSubModules<TSubModules> = {
+	modules: Record<string, TSubModules>;
+};
+
+type ModuleWithoutSubModules = {
+	modules?: never;
+};
+
 /**
  * Module declaration for the implicit execution entry point
  * of a single-action CLI application.
@@ -256,7 +264,8 @@ export type SingleActionModule = ModuleBase
 	& ModuleWithoutOptions
 	& ModuleWithSingleAction
 	& ModuleWithoutDefaultAction
-	& ModuleWithoutActions;
+	& ModuleWithoutActions
+	& ModuleWithoutSubModules;
 
 /**
  * Module declaration supporting an implicit default action.
@@ -277,7 +286,8 @@ export type DefaultActionModule = ModuleBase
 	& ModuleWithoutOptions
 	& ModuleWithoutSingleAction
 	& ModuleWithDefaultAction
-	& ModuleWithoutActions;
+	& ModuleWithoutActions
+	& ModuleWithoutSubModules;
 
 /**
  * Module declaration supporting a default action
@@ -306,7 +316,8 @@ export type DefaultGlobalActionModule<
 	& ModuleWithoutOptions
 	& ModuleWithoutSingleAction
 	& ModuleWithDefaultGlobalAction<ModuleName>
-	& ModuleWithoutActions;
+	& ModuleWithoutActions
+	& ModuleWithoutSubModules;
 
 /**
  * Module declaration supporting explicitly named actions.
@@ -326,10 +337,69 @@ export type ActionsModule = ModuleBase
 	& ModuleWithOptions
 	& ModuleWithoutSingleAction
 	& ModuleWithoutDefaultAction
-	& ModuleWithActions;
+	& ModuleWithActions
+	& ModuleWithoutSubModules;
+
+// -----------------------------------------------------
+// SUB-MODULE DECLARATIONS
+// -----------------------------------------------------
 
 /**
- * Union of supported module declaration shapes.
+ * Module declaration grouping sub-modules (container).
+ *
+ * A container only routes to its sub-modules: it declares
+ * no flags, no action container and no global entry point.
+ * Hooks are registered on leaf modules only, through their
+ * dotted path (e.g. "workspaces.exclusions").
+ *
+ * Supports module aliases and grouping, like any module.
+ *
+ * @template TSubModules - Accepted sub-module shapes.
+ */
+type ContainerModuleOf<TSubModules> = ModuleBase
+	& ModuleWithAliases
+	& ModuleWithGroup
+	& ModuleWithoutOptions
+	& ModuleWithoutSingleAction
+	& ModuleWithoutDefaultAction
+	& ModuleWithoutActions
+	& ModuleWithSubModules<TSubModules>;
+
+/**
+ * Leaf module accepted below a container.
+ *
+ * Same shapes as top-level leaf modules, except:
+ * - no global entry point: a global entry point is a global
+ *   flag selecting a top-level module (DefaultGlobalActionModule
+ *   stays top-level only);
+ * - no single action.
+ */
+export type SubModuleLeaf =
+	| DefaultActionModule
+	| ActionsModule;
+
+/**
+ * Container declared at the second level.
+ *
+ * Its sub-modules are third-level modules, which can only
+ * be leaves: module nesting is limited to three levels
+ * (e.g. "a.b.c").
+ */
+export type NestedContainerModule = ContainerModuleOf<SubModuleLeaf>;
+
+/**
+ * Container declared at the top level.
+ *
+ * Its sub-modules are leaves or second-level containers.
+ */
+export type ContainerModule = ContainerModuleOf<
+	| SubModuleLeaf
+	| NestedContainerModule
+>;
+
+/**
+ * Union of supported module declaration shapes,
+ * containers (sub-modules) included.
  *
  * Action containers remain optional by design.
  * Composition constraints prevent incompatible containers
@@ -339,7 +409,9 @@ export type ModuleInfos =
 	| SingleActionModule
 	| DefaultActionModule
 	| DefaultGlobalActionModule
-	| ActionsModule;
+	| ActionsModule
+	| ContainerModule
+	| NestedContainerModule;
 
 // -----------------------------------------------------
 // MODULE AND ACTION INDEXES
@@ -348,8 +420,18 @@ export type ModuleInfos =
 /**
  * Module lookup index.
  *
- * Provides access to module declarations by canonical name
- * and resolves module aliases to their canonical names.
+ * Provides access to module declarations by canonical path
+ * and resolves module aliases to their canonical paths.
+ *
+ * Keys are dotted module paths: "config" for a top-level
+ * module, "workspaces.exclusions" for a sub-module. Containers
+ * are indexed too, so the parser can walk the tree one keyword
+ * at a time.
+ *
+ * Alias keys are scoped by the canonical path of the parent
+ * container: alias "ex" of "workspaces.exclusions" is indexed
+ * as "workspaces.ex" → "workspaces.exclusions". Top-level
+ * aliases stay unprefixed.
  */
 export interface ModuleIndex {
 	/** Module declarations indexed by canonical name. */
@@ -470,14 +552,16 @@ export type CoreSingleModulesShape = {
 /**
  * Dictionary of modules supported by modular applications.
  *
- * Each module may expose named actions, a default action
- * or a default action with a global entry point.
+ * Each module may expose named actions, a default action,
+ * a default action with a global entry point, or group
+ * sub-modules (container, up to three levels).
  */
 export type CoreMultiModulesShape = {
 	[Name: string]:
 	| DefaultActionModule
 	| DefaultGlobalActionModule
-	| ActionsModule;
+	| ActionsModule
+	| ContainerModule;
 };
 
 /**
@@ -575,14 +659,74 @@ export interface RuntimeModuleFacts {
 export type BuiltinModuleKey = keyof BuiltinModules;
 
 /**
- * Keys of the supplied custom module declarations.
+ * Dotted paths of the leaf modules of a module dictionary.
+ *
+ * - A leaf module (actions or default action) gives its key,
+ *   prefixed by the path of its containers: "config",
+ *   "workspaces.exclusions", "a.b.c".
+ * - A container gives no path of its own: it has no hook.
+ *
+ * Terminates without a depth counter: declarations are
+ * bounded to three levels by the module shapes themselves.
+ *
+ * @template TModules - Module dictionary (or sub-module record).
+ * @template Prefix - Path of the enclosing containers, dot included.
+ */
+type LeafModulePaths<
+	TModules,
+	Prefix extends string = ""
+> = {
+	[K in keyof TModules & string]:
+	TModules[K] extends { modules: infer TSubModules }
+	? LeafModulePaths<TSubModules, `${Prefix}${K}.`>
+	: `${Prefix}${K}`
+}[keyof TModules & string];
+
+/**
+ * Module declaration found at a dotted path.
+ *
+ * Each path segment selects a module, and every segment but
+ * the last one must be a container. Unknown paths give never.
+ *
+ * @template TModules - Module dictionary (or sub-module record).
+ * @template Path - Dotted module path.
+ */
+type ModuleAtPath<
+	TModules,
+	Path extends string
+> =
+	Path extends keyof TModules
+	? TModules[Path]
+	: Path extends `${infer Head}.${infer Rest}`
+	? Head extends keyof TModules
+	? TModules[Head] extends { modules: infer TSubModules }
+	? ModuleAtPath<TSubModules, Rest>
+	: never
+	: never
+	: never;
+
+/**
+ * Hook keys of the supplied custom module declarations:
+ * the dotted paths of their leaf modules.
+ *
+ * Without sub-modules, these are the top-level module keys,
+ * as before. Containers are excluded (no hook on a container).
  *
  * Reserved builtin module names are protected by
  * ModulesBuilder during declaration construction.
  */
 export type CustomModuleKey<
 	TModules extends CoreModulesShape
-> = keyof TModules;
+> = LeafModulePaths<TModules>;
+
+/**
+ * Custom module declaration selected by a hook key
+ * (dotted leaf path).
+ */
+export type CustomModuleAt<
+	TModules extends CoreModulesShape,
+	M extends CustomModuleKey<TModules>
+> = ModuleAtPath<TModules, M>;
 
 // -----------------------------------------------------
 // MODULE OPTION PROJECTIONS
@@ -612,14 +756,17 @@ export type BuiltinModuleWithOptionsKey<
 >;
 
 /**
- * Custom module keys supporting module-level option hooks.
+ * Custom module keys (dotted leaf paths) supporting
+ * module-level option hooks.
  */
 export type CustomModuleWithOptionsKey<
 	TModules extends CoreModulesShape
-> = Extract<
-	CustomModuleKey<TModules>,
-	ModulesWithOptions<TModules>
->;
+> = {
+	[M in CustomModuleKey<TModules>]:
+	CustomModuleAt<TModules, M> extends { options: unknown }
+	? M
+	: never
+}[CustomModuleKey<TModules>];
 
 /**
  * Project module-level flag declarations into their
@@ -657,7 +804,8 @@ export type BuiltinModuleFlags<
 > = ExtractModuleFlags<FinalModules<TModules>[M]>;
 
 /**
- * Project the module-level options of a custom module.
+ * Project the module-level options of a custom module
+ * selected by its dotted leaf path.
  *
  * Preserves the option types inferred from the
  * original custom declaration.
@@ -665,7 +813,7 @@ export type BuiltinModuleFlags<
 export type CustomModuleFlags<
 	TModules extends CoreModulesShape,
 	M extends CustomModuleWithOptionsKey<TModules>
-> = ExtractModuleFlags<TModules[M]>;
+> = ExtractModuleFlags<CustomModuleAt<TModules, M>>;
 
 // -----------------------------------------------------
 // ACTION CONTAINER PROJECTIONS
@@ -703,7 +851,8 @@ export type BuiltinActions<
 > = ExtractActionsContainer<BuiltinModules[M]>;
 
 /**
- * Project the action declarations of a custom module.
+ * Project the action declarations of a custom module
+ * selected by its dotted leaf path.
  *
  * Preserves action keys and declaration types inferred
  * from the original custom module dictionary.
@@ -711,7 +860,7 @@ export type BuiltinActions<
 export type CustomActions<
 	TModules extends CoreModulesShape,
 	M extends CustomModuleKey<TModules>
-> = ExtractActionsContainer<TModules[M]>;
+> = ExtractActionsContainer<CustomModuleAt<TModules, M>>;
 
 // -----------------------------------------------------
 // ACTION OPTION PROJECTIONS

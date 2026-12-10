@@ -10,11 +10,9 @@
 
 // TODO: ARCHITECTURE — Integrate into ctx.helpers.* (context-bound helpers)
 
-import { FinalModules } from "@data";
 import {
 	ActionFlagIndexEntries,
 	ActionIndex,
-	CoreModulesShape,
 	FlagIndex,
 	IndexedFlag,
 	ModuleFlagIndexEntries,
@@ -106,7 +104,8 @@ export class ModulesHelpers {
 	 *
 	 * Algorithm:
 	 * 1. Read the precomputed local index of that module
-	 * 2. Resolve the module DSL
+	 * 2. Resolve the module DSL from the module index (dotted path,
+	 *    sub-modules included)
 	 * 3. For each CLI flag key:
 	 *    - retrieve option metadata from DSL
 	 *    - build IndexedFlag entry
@@ -122,19 +121,16 @@ export class ModulesHelpers {
 	 *
 	 * @returns FlagIndex
 	 */
-	public buildModuleFlagIndex<
-		TModules extends CoreModulesShape
-	>(
-		modules: FinalModules<TModules>,
-		moduleIndex: ModuleFlagIndexEntries,
+	public buildModuleFlagIndex(
+		moduleIndex: ModuleIndex,
+		moduleFlags: ModuleFlagIndexEntries,
 		moduleName: string
 	): FlagIndex {
 
 		const byKey: Record<string, IndexedFlag> = {};
 
-		const moduleEntry = moduleIndex[moduleName];
-		const moduleKey = moduleName as keyof FinalModules<TModules>;
-		const moduleDSL = modules[moduleKey];
+		const moduleEntry = moduleFlags[moduleName];
+		const moduleDSL = moduleIndex.byName[moduleName];
 
 		if (!moduleEntry || !this.hasOptions(moduleDSL)) return { byKey };
 
@@ -167,7 +163,7 @@ export class ModulesHelpers {
 	 *
 	 * Algorithm:
 	 * 1. Read the precomputed local index of that module action
-	 * 2. Resolve module DSL and action container:
+	 * 2. Resolve module DSL (module index, dotted path) and action container:
 	 *    - module.actions
 	 *    - OR module.defaultAction
 	 * 3. Map each flag key to an IndexedFlag entry
@@ -179,20 +175,17 @@ export class ModulesHelpers {
 	 *
 	 * @returns FlagIndex
 	 */
-	public buildActionFlagIndex<
-		TModules extends CoreModulesShape
-	>(
-		modules: FinalModules<TModules>,
-		actionIndex: ActionFlagIndexEntries,
+	public buildActionFlagIndex(
+		moduleIndex: ModuleIndex,
+		actionFlags: ActionFlagIndexEntries,
 		moduleName: string,
 		actionName: string
 	): FlagIndex {
 
 		const byKey: Record<string, IndexedFlag> = {};
 
-		const actionEntry = actionIndex[moduleName]?.[actionName];
-		const moduleKey = moduleName as keyof FinalModules<TModules>;
-		const moduleDSL = modules[moduleKey];
+		const actionEntry = actionFlags[moduleName]?.[actionName];
+		const moduleDSL = moduleIndex.byName[moduleName];
 
 		if (!actionEntry || !moduleDSL) return { byKey };
 
@@ -228,6 +221,16 @@ export class ModulesHelpers {
 		}
 
 		return { byKey };
+	}
+
+	/**
+	 * moduleCommand
+	 *
+	 * Command line form of a canonical module path: one keyword
+	 * per level ("workspaces.exclusions" → "workspaces exclusions").
+	 */
+	public moduleCommand(modulePath: string): string {
+		return modulePath.split(".").join(" ");
 	}
 
 	/**

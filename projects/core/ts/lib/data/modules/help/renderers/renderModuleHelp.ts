@@ -1,19 +1,36 @@
 import { Snapshot } from "@data/modules/help";
 import { renderSections } from "@data/modules/help/shared";
-import type { HelpDescription } from "../shared/helpDescriptions";
+import { moduleCommand, moduleDescriptionPath, type HelpDescription } from "../shared/helpDescriptions";
 
 export function renderModuleHelp(snapshot: Snapshot, helpCli: string, moduleName: string, describe: HelpDescription): string {
 	const module = snapshot.modules.moduleIndex.byName[moduleName]!;
-	let header = `Module Help: ${moduleName}`;
+	const command = moduleCommand(moduleName);
+	let header = `Module Help: ${command}`;
 	if (module.aliases) header += `\nAliases: ${module.aliases.join(', ')}`;
-	const modulePath = `modules.${moduleName}` as const;
+	const modulePath = moduleDescriptionPath(moduleName);
 	const description = describe(modulePath, module);
 	if (description) header += `\nDescription: ${description}`;
 
-	let details = `Details:\n  Action: ${helpCli} ${moduleName} <action>`
-	details += module.options ? `\n  Flag: ${helpCli} ${moduleName} <-f/--flag/--alias>` : "";
-
 	const sections: string[] = [];
+
+	// Container: it only routes to sub-modules (no flags, no actions).
+	if (module.modules) {
+		const details = `Details:\n  Sub-module: ${helpCli} ${command} <sub-module>`;
+		let subModulesOutput = `Sub-modules:`;
+		for (const [subModuleName, subModule] of Object.entries(module.modules)) {
+			subModulesOutput += `\n  ${subModuleName}`;
+			if (subModule.aliases) subModulesOutput += ` (${subModule.aliases.join(', ')})`;
+			if (subModule.modules) subModulesOutput += ` [container]`;
+			const subModuleDescription = describe(`${modulePath}.modules.${subModuleName}`, subModule);
+			if (subModuleDescription) subModulesOutput += `: ${subModuleDescription}`;
+		}
+		sections.push(header, details, subModulesOutput);
+		return renderSections(sections);
+	}
+
+	let details = `Details:\n  Action: ${helpCli} ${command} <action>`
+	details += module.options ? `\n  Flag: ${helpCli} ${command} <-f/--flag/--alias>` : "";
+
 	sections.push(header, details);
 
 	let moduleOptionsOutput: string | undefined = undefined

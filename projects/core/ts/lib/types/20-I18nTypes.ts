@@ -288,8 +288,9 @@ type ActionsContainerI18nKeys<
 }[StringKeyOf<TActions>];
 
 /**
- * Project description keys for one module, its options
- * and its explicitly declared action branches.
+ * Project description keys for one module, its options,
+ * its explicitly declared action branches and, for a
+ * container, its sub-modules (under `<module>.modules.<name>`).
  */
 type ModuleI18nKeys<
 	TModule,
@@ -337,6 +338,19 @@ type ModuleI18nKeys<
 			TSingleAction,
 			`modules.${TModuleName}.singleAction`
 		>
+		: never
+	)
+	| (
+		TModule extends {
+			readonly modules: infer TSubModules;
+		}
+		? {
+			[S in StringKeyOf<TSubModules>]:
+			ModuleI18nKeys<
+				TSubModules[S],
+				`${TModuleName}.modules.${S}`
+			>;
+		}[StringKeyOf<TSubModules>]
 		: never
 	);
 

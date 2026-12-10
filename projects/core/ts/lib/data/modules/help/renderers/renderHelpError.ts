@@ -1,8 +1,11 @@
 import { HelpErrorRoute } from "@data/modules/help";
+import { moduleCommand } from "../shared/helpDescriptions";
 
 export function renderHelpError(helpCli: string, help: HelpErrorRoute): string {
 
 	const errPrefix = "Help Error:";
+	// Module paths are shown as typed on the command line.
+	const module = "module" in help ? moduleCommand(help.module) : "";
 
 	switch (help.route) {
 		case 'stageEnvNotFound': {
@@ -15,24 +18,25 @@ export function renderHelpError(helpCli: string, help: HelpErrorRoute): string {
 		}
 		case 'moduleNotFound': {
 			const moduleHelp = `List Modules -> $ ${helpCli} -M`;
+			// Shown as typed: an unknown keyword path is not a canonical path.
 			return `${errPrefix} Invalid Module Name "${help.module}"\n${moduleHelp}`;
 		}
 		case 'moduleFlagNotFound': {
-			const moduleFlagHelp = `List Module Flags -> $ ${helpCli} ${help.module}`;
-			return `${errPrefix} Invalid Module Flag "${help.flag}" (Module:${help.module})\n${moduleFlagHelp}`;
+			const moduleFlagHelp = `List Module Flags -> $ ${helpCli} ${module}`;
+			return `${errPrefix} Invalid Module Flag "${help.flag}" (Module:${module})\n${moduleFlagHelp}`;
 		}
 		case 'actionNotSupported': {
-			const defaultModuleHelp = `Module Help -> ${helpCli} ${help.module}`;
-			return `${errPrefix} Unsupported named action for module "${help.module}"\n${defaultModuleHelp}`;
+			const defaultModuleHelp = `Module Help -> ${helpCli} ${module}`;
+			return `${errPrefix} Unsupported named action for module "${module}"\n${defaultModuleHelp}`;
 		}
 		case 'actionNotFound': {
-			const actionHelp = `List Module Actions -> $ ${helpCli} ${help.module}`;
-			return `${errPrefix} Invalid Action Name "${help.action}" (Module:${help.module})\n${actionHelp}`;
+			const actionHelp = `List Module Actions -> $ ${helpCli} ${module}`;
+			return `${errPrefix} Invalid Action Name "${help.action}" (Module:${module})\n${actionHelp}`;
 		}
 		case 'actionFlagNotFound': {
 			const actionLabel = help.action === "__defaultAction__" ? '' : ` ${help.action}`;
-			const actionFlagHelp = `List Action Flags -> $ ${helpCli} ${help.module}${actionLabel}`;
-			return `${errPrefix} Invalid Action Flag "${help.flag}" (Module/Action:${help.module}${actionLabel})\n${actionFlagHelp}`;
+			const actionFlagHelp = `List Action Flags -> $ ${helpCli} ${module}${actionLabel}`;
+			return `${errPrefix} Invalid Action Flag "${help.flag}" (Module/Action:${module}${actionLabel})\n${actionFlagHelp}`;
 		}
 		case 'helpFlagConflictError': {
 			return `${errPrefix} help flags cannot be combined`;

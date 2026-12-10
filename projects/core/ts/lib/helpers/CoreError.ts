@@ -132,6 +132,31 @@ export class CoreError extends Error {
 			code: 'F00702',
 			source: 'Builders.buildGlobals'
 		},
+		modulesInvalidName: {
+			name: 'CORE_MODULES_INVALID_NAME',
+			code: 'F00703',
+			source: 'Builders.buildModules'
+		},
+		modulesInvalidContainer: {
+			name: 'CORE_MODULES_INVALID_CONTAINER',
+			code: 'F00704',
+			source: 'Builders.buildModules'
+		},
+		modulesMaxDepth: {
+			name: 'CORE_MODULES_MAX_DEPTH',
+			code: 'F00705',
+			source: 'Builders.buildModules'
+		},
+		modulesInvalidSubModule: {
+			name: 'CORE_MODULES_INVALID_SUBMODULE',
+			code: 'F00706',
+			source: 'Builders.buildModules'
+		},
+		modulesDuplicateName: {
+			name: 'CORE_MODULES_DUPLICATE_NAME',
+			code: 'F00707',
+			source: 'Builders.buildModules'
+		},
 		unknownError: {
 			name: 'CORE_UNKNOWN_ERROR',
 			code: 'F99999',

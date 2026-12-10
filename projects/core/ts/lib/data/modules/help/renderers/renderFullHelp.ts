@@ -79,25 +79,47 @@ export function renderFullHelp(snapshot: Snapshot, stageName: string, describe: 
 
 	let modulesOutput = modulesHeader;
 
-	for (const moduleEntry of Object.entries(modules)) {
-		const [moduleName, module]: [string, DeepReadonly<ModuleInfos>] = moduleEntry;
-		modulesOutput += `\n  ${moduleName}:`
-		const modulePath = `modules.${moduleName}` as const;
+	// Shift every line of a rendered block by `depth - 1` levels, so
+	// sub-modules render under their container.
+	const shift = (text: string, depth: number): string => {
+		const extra = "  ".repeat(depth - 1);
+		return text.split("\n").map(line => line === "" ? line : extra + line).join("\n");
+	};
+
+	const renderModule = (
+		moduleName: string,
+		module: DeepReadonly<ModuleInfos>,
+		modulePath: `modules.${string}`,
+		depth: number
+	): string => {
+		let output = shift(`  ${moduleName}:`, depth);
 		const description = describe(modulePath, module);
-		if (description) modulesOutput += `\n    Description: ${description}`;
-		if (module.defaultAction) {
-			const action = module.defaultAction["__defaultAction__"];
-			modulesOutput += `\n    Type: Default Action Module`;
-			const actionDescription = describe(`${modulePath}.defaultAction.__defaultAction__`, action);
-			modulesOutput += `\n${renderFullAction('', action, actionDescription)}`;
-		}
-		if (module.actions) {
-			for (const [actionName, action] of Object.entries(module.actions)) {
-				modulesOutput += `\n    Type: Multi Actions Module`;
-				const actionDescription = describe(`${modulePath}.actions.${actionName}`, action);
-				modulesOutput += `\n${renderFullAction(actionName, action, actionDescription)}`;
+		if (description) output += "\n" + shift(`    Description: ${description}`, depth);
+		if (module.modules) {
+			output += "\n" + shift(`    Type: Container Module`, depth);
+			for (const [subModuleName, subModule] of Object.entries(module.modules)) {
+				output += "\n" + renderModule(subModuleName, subModule, `${modulePath}.modules.${subModuleName}`, depth + 1);
 			}
 		}
+		if (module.defaultAction) {
+			const action = module.defaultAction["__defaultAction__"];
+			output += "\n" + shift(`    Type: Default Action Module`, depth);
+			const actionDescription = describe(`${modulePath}.defaultAction.__defaultAction__`, action);
+			output += "\n" + shift(renderFullAction('', action, actionDescription), depth);
+		}
+		if (module.actions) {
+			output += "\n" + shift(`    Type: Multi Actions Module`, depth);
+			for (const [actionName, action] of Object.entries(module.actions)) {
+				const actionDescription = describe(`${modulePath}.actions.${actionName}`, action);
+				output += "\n" + shift(renderFullAction(actionName, action, actionDescription), depth + 1);
+			}
+		}
+		return output;
+	};
+
+	for (const moduleEntry of Object.entries(modules)) {
+		const [moduleName, module]: [string, DeepReadonly<ModuleInfos>] = moduleEntry;
+		modulesOutput += "\n" + renderModule(moduleName, module, `modules.${moduleName}`, 1);
 	}
 
 	sections.push(modulesOutput);
