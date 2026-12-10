@@ -304,7 +304,8 @@ export class CoreConsoleService<
 	 * strings are kept verbatim, any other value (including
 	 * `undefined`) is rendered as its textual representation.
 	 * With `showTS`, console outputs get the same
-	 * `[HH:mm:ss.sss] ` prefix as events.
+	 * `[HH:mm:ss.sss] ` prefix as events, unless the call
+	 * passed `prefix: false`.
 	 */
 	public print = (
 		content: OutputContent
@@ -313,7 +314,7 @@ export class CoreConsoleService<
 		if ("kind" in content) {
 			return this.printEvent(content);
 		}
-		const time = this._settings.showTS ? `[${this._formatTimestamp(content.ts)}] ` : "";
+		const time = this._settings.showTS && content.prefix ? `[${this._formatTimestamp(content.ts)}] ` : "";
 		return this._colorize(`${time}${format(content.content)}`, content.level);
 	}
 }

@@ -52,6 +52,11 @@ export class CoreError extends Error {
 			code: 'F00104',
 			source: 'Builders.buildChannels'
 		},
+		channelInvalidListenerLevel: {
+			name: 'CORE_CHANNELS_INVALID_LISTENER_LEVEL',
+			code: 'F00106',
+			source: 'ChannelsManager.registerOutputListener'
+		},
 		terminalEventDispatchFailed: {
 			name: 'CORE_EVENTS_TERMINAL_DISPATCH_FAILED',
 			code: 'F00105',

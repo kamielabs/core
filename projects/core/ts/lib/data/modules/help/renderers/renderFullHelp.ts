@@ -10,7 +10,7 @@ import type {
 	DeepReadonly
 } from "@types";
 
-export function renderFullHelp(snapshot: Snapshot, stageName: string, describe: HelpDescription) {
+export function renderFullHelp(snapshot: Snapshot, stageName: string, describe: HelpDescription): string {
 
 
 	const sections: string[] = [];
@@ -102,6 +102,6 @@ export function renderFullHelp(snapshot: Snapshot, stageName: string, describe: 
 
 	sections.push(modulesOutput);
 
-	console.log(renderSections(sections))
+	return renderSections(sections);
 
 }

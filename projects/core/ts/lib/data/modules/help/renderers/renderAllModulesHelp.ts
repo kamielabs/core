@@ -2,7 +2,7 @@ import { Snapshot } from "@data/modules/help";
 import { renderSections } from "@data/modules/help/shared";
 import type { HelpDescription } from "../shared/helpDescriptions";
 
-export function renderAllModulesHelp(snapshot: Snapshot, helpCli: string, describe: HelpDescription) {
+export function renderAllModulesHelp(snapshot: Snapshot, helpCli: string, describe: HelpDescription): string {
 
 	const modules = snapshot.modules.modules;
 
@@ -19,5 +19,5 @@ export function renderAllModulesHelp(snapshot: Snapshot, helpCli: string, descri
 	}
 	sections.push(modulesOutput);
 
-	console.log(renderSections(sections));
+	return renderSections(sections);
 }

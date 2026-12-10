@@ -1,5 +1,6 @@
 import { ChannelsManagerContext } from "@contexts";
 import { FinalChannels } from "@data";
+import { CoreError } from "@helpers";
 import {
 	ChannelName,
 	CoreChannelsShape,
@@ -177,6 +178,14 @@ export class ChannelsManager<
 		options: RegisterOutputListenerOptions<TEvents, TChannels> = {}
 	): ChannelName<TChannels> {
 		const channel = this._resolveChannel(options.channel);
+
+		// Info and higher outputs always reach a listener.
+		if (options.level !== undefined && options.level > CoreLevel.info) {
+			throw new CoreError(
+				"channelInvalidListenerLevel",
+				`Listener level on channel "${channel}" must be trace, debug or info (got ${CoreLevel[options.level]})`
+			);
+		}
 
 		const listener: OutputListener = {
 			handler,
@@ -381,21 +390,21 @@ export class ChannelsManager<
 		content: ConsoleOutputValue,
 		options?: ConsoleOutputOptions<TChannels>
 	): Promise<void> {
-		return this._dispatchConsole(content, CoreLevel.trace, options?.channel);
+		return this._dispatchConsole(content, CoreLevel.trace, options);
 	}
 
 	public consoleDebug(
 		content: ConsoleOutputValue,
 		options?: ConsoleOutputOptions<TChannels>
 	): Promise<void> {
-		return this._dispatchConsole(content, CoreLevel.debug, options?.channel);
+		return this._dispatchConsole(content, CoreLevel.debug, options);
 	}
 
 	public consoleInfo(
 		content: ConsoleOutputValue,
 		options?: ConsoleOutputOptions<TChannels>
 	): Promise<void> {
-		return this._dispatchConsole(content, CoreLevel.info, options?.channel);
+		return this._dispatchConsole(content, CoreLevel.info, options);
 	}
 
 	public consoleLog(
@@ -409,21 +418,21 @@ export class ChannelsManager<
 		content: ConsoleOutputValue,
 		options?: ConsoleOutputOptions<TChannels>
 	): Promise<void> {
-		return this._dispatchConsole(content, CoreLevel.warning, options?.channel);
+		return this._dispatchConsole(content, CoreLevel.warning, options);
 	}
 
 	public consoleError(
 		content: ConsoleOutputValue,
 		options?: ConsoleOutputOptions<TChannels>
 	): Promise<void> {
-		return this._dispatchConsole(content, CoreLevel.error, options?.channel);
+		return this._dispatchConsole(content, CoreLevel.error, options);
 	}
 
 	public consoleFatal(
 		content: ConsoleOutputValue,
 		options?: ConsoleOutputOptions<TChannels>
 	): Promise<void> {
-		return this._dispatchConsole(content, CoreLevel.fatal, options?.channel);
+		return this._dispatchConsole(content, CoreLevel.fatal, options);
 	}
 
 	// -----------------------------------------------------
@@ -432,16 +441,22 @@ export class ChannelsManager<
 
 	/**
 	 * Stamp a console output once, at emission, then dispatch it.
-	 * Every channel receiving the same call sees the same timestamp.
+	 * Every channel receiving the same call sees the same timestamp
+	 * and the same prefix choice.
 	 */
 	private _dispatchConsole(
 		content: ConsoleOutputValue,
 		level: CoreLevel,
-		channel?: ConsoleOutputOptions<TChannels>["channel"]
+		options?: ConsoleOutputOptions<TChannels>
 	): Promise<void> {
 		return this._dispatchContent(
-			{ content, level, ts: this._ctx.providers.datetime.now() },
-			channel
+			{
+				content,
+				level,
+				ts: this._ctx.providers.datetime.now(),
+				prefix: options?.prefix ?? true
+			},
+			options?.channel
 		);
 	}
 

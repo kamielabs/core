@@ -225,28 +225,38 @@ export const helpAction = <
 			return tools.i18n.description(key);
 		};
 
-		switch (help.route) {
-			case "normalHelp": return renderNormalHelp(snapshot, helpCli);
-			case "fullHelp": return renderFullHelp(snapshot, help.stage, describe);
-			case "allStageEnvsHelp": return renderAllStagesHelp(snapshot, helpCli, help.stage, describe);
-			case "allGlobalsHelp": return renderAllGlobalsHelp(snapshot, helpCli, describe);
-			case "allModulesHelp": return renderAllModulesHelp(snapshot, helpCli, describe);
-			case "globalFlagHelp": return renderGlobalFlagHelp(snapshot, help.group, help.flag, describe);
-			case "stageEnvHelp": return renderStageEnvHelp(snapshot, help.stage, help.env, describe);
-			case "moduleHelp": return renderModuleHelp(snapshot, helpCli, help.module, describe);
-			case "moduleFlagHelp": return renderModuleFlagHelp(snapshot, help.module, help.flag, describe);
-			case "actionHelp": return renderActionHelp(snapshot, helpCli, help.module, help.action, describe);
-			case "actionFlagHelp": return renderActionFlagHelp(snapshot, help.module, help.action, help.flag, describe);
+		// Help screens are structured outputs: routed to the default
+		// channel through Core consoles, without line prefix.
+		const print = (text: string): Promise<void> =>
+			tools.console.info(text, { channel: "default", prefix: false });
 
-			case "stageEnvNotFound": return renderHelpError(helpCli, help);
-			case "globalFlagNotFound": return renderHelpError(helpCli, help);
-			case "moduleNotFound": return renderHelpError(helpCli, help);
-			case "moduleFlagNotFound": return renderHelpError(helpCli, help);
-			case "actionNotSupported": return renderHelpError(helpCli, help);
-			case "actionNotFound": return renderHelpError(helpCli, help);
-			case "actionFlagNotFound": return renderHelpError(helpCli, help);
-			case "helpFlagConflictError": return renderHelpError(helpCli, help);
-			case "notAflagError": return renderHelpError(helpCli, help);
+		const printError = async (text: string): Promise<void> => {
+			await tools.console.error(text, { channel: "default", prefix: false });
+			process.exit(1);
+		};
+
+		switch (help.route) {
+			case "normalHelp": return print(renderNormalHelp(snapshot, helpCli));
+			case "fullHelp": return print(renderFullHelp(snapshot, help.stage, describe));
+			case "allStageEnvsHelp": return print(renderAllStagesHelp(snapshot, helpCli, help.stage, describe));
+			case "allGlobalsHelp": return print(renderAllGlobalsHelp(snapshot, helpCli, describe));
+			case "allModulesHelp": return print(renderAllModulesHelp(snapshot, helpCli, describe));
+			case "globalFlagHelp": return print(renderGlobalFlagHelp(snapshot, help.group, help.flag, describe));
+			case "stageEnvHelp": return print(renderStageEnvHelp(snapshot, help.stage, help.env, describe));
+			case "moduleHelp": return print(renderModuleHelp(snapshot, helpCli, help.module, describe));
+			case "moduleFlagHelp": return print(renderModuleFlagHelp(snapshot, help.module, help.flag, describe));
+			case "actionHelp": return print(renderActionHelp(snapshot, helpCli, help.module, help.action, describe));
+			case "actionFlagHelp": return print(renderActionFlagHelp(snapshot, help.module, help.action, help.flag, describe));
+
+			case "stageEnvNotFound": return printError(renderHelpError(helpCli, help));
+			case "globalFlagNotFound": return printError(renderHelpError(helpCli, help));
+			case "moduleNotFound": return printError(renderHelpError(helpCli, help));
+			case "moduleFlagNotFound": return printError(renderHelpError(helpCli, help));
+			case "actionNotSupported": return printError(renderHelpError(helpCli, help));
+			case "actionNotFound": return printError(renderHelpError(helpCli, help));
+			case "actionFlagNotFound": return printError(renderHelpError(helpCli, help));
+			case "helpFlagConflictError": return printError(renderHelpError(helpCli, help));
+			case "notAflagError": return printError(renderHelpError(helpCli, help));
 		}
 	}
 };

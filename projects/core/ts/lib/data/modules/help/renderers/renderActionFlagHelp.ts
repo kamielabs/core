@@ -2,7 +2,7 @@ import { Snapshot } from "@data/modules/help";
 import { renderFlag, renderSections } from "@data/modules/help/shared";
 import { helpActionPath, type HelpDescription } from "../shared/helpDescriptions";
 
-export function renderActionFlagHelp(snapshot: Snapshot, moduleName: string, actionName: string, flagName: string, describe: HelpDescription) {
+export function renderActionFlagHelp(snapshot: Snapshot, moduleName: string, actionName: string, flagName: string, describe: HelpDescription): string {
 
 	const actionLabel = actionName === "__defaultAction__" ? "Default" : actionName;
 	const action = snapshot.modules.actionIndex.byModule[moduleName]!.byName[actionName]!;
@@ -16,5 +16,5 @@ export function renderActionFlagHelp(snapshot: Snapshot, moduleName: string, act
 	if (description) flagHead += `\nDescription: ${description}`;
 
 	const flagOutput = renderFlag(flag);
-	console.log(renderSections([flagHead, flagOutput]));
+	return renderSections([flagHead, flagOutput]);
 }

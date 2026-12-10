@@ -2,7 +2,7 @@ import { Snapshot } from "@data/modules/help";
 import { renderSections } from "@data/modules/help/shared";
 
 
-export function renderNormalHelp(_snapshot: Snapshot, helpCli: string) {
+export function renderNormalHelp(_snapshot: Snapshot, helpCli: string): string {
 
 	const fullHelp = `Full Help:\n  ${helpCli} --full (-f)`
 	const allStageEnvsHelp = `All Stage Envs Help:\n  ${helpCli} --stage-envs-all (-S)`
@@ -16,6 +16,6 @@ export function renderNormalHelp(_snapshot: Snapshot, helpCli: string) {
 	const actionFlagHelp = `Action Flag Help:\n  ${helpCli} <module> <action> <--flag>`
 
 	const sections = [fullHelp, allStageEnvsHelp, allGlobalsHelp, allModulesHelp, stageEnvHelp, globalHelp, moduleHelp, moduleFlagHelp, actionHelp, actionFlagHelp]
-	console.log(renderSections(sections));
+	return renderSections(sections);
 
 }
