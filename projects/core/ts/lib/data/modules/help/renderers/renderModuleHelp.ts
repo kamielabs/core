@@ -2,7 +2,7 @@ import { Snapshot } from "@data/modules/help";
 import { renderSections } from "@data/modules/help/shared";
 import type { HelpDescription } from "../shared/helpDescriptions";
 
-export function renderModuleHelp(snapshot: Snapshot, helpCli: string, moduleName: string, describe: HelpDescription) {
+export function renderModuleHelp(snapshot: Snapshot, helpCli: string, moduleName: string, describe: HelpDescription): string {
 	const module = snapshot.modules.moduleIndex.byName[moduleName]!;
 	let header = `Module Help: ${moduleName}`;
 	if (module.aliases) header += `\nAliases: ${module.aliases.join(', ')}`;
@@ -70,6 +70,6 @@ export function renderModuleHelp(snapshot: Snapshot, helpCli: string, moduleName
 
 	const output = renderSections(sections);
 
-	console.log(output);
+	return output;
 
 }

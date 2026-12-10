@@ -2,7 +2,7 @@ import { Snapshot } from "@data/modules/help";
 import { renderFlagInline, renderSections } from "@data/modules/help/shared";
 import type { HelpDescription } from "../shared/helpDescriptions";
 
-export function renderAllGlobalsHelp(snapshot: Snapshot, helpCli: string, describe: HelpDescription) {
+export function renderAllGlobalsHelp(snapshot: Snapshot, helpCli: string, describe: HelpDescription): string {
 
 	const globals = snapshot.globals.options;
 
@@ -48,5 +48,5 @@ export function renderAllGlobalsHelp(snapshot: Snapshot, helpCli: string, descri
 
 	const output = renderSections(sections);
 
-	console.log(output);
+	return output;
 }

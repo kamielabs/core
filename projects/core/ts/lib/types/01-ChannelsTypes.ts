@@ -89,7 +89,8 @@ export type OutputEventFilter =
  *
  * The channel name is owned by the listener store.
  *
- * The level filter applies to both events and console outputs.
+ * The level filter applies to both events and console outputs,
+ * and is at most `info`: info and higher outputs are never filtered.
  * Scope and event filters apply to events only.
  * Warning, error and fatal events bypass scope filtering.
  * An omitted level accepts every severity level.
@@ -176,7 +177,8 @@ export type SetOutputListenerOptions<
 	TChannels extends CoreChannelsShape
 > = {
 	channel?: ChannelName<TChannels>;
-	level?: keyof typeof CoreLevelLabel;
+	/** Minimum accepted level, at most `info` (see `OutputListenerLevel`). */
+	level?: OutputListenerLevel;
 	scope?: keyof typeof CoreEventScopeLabel;
 	events?: OutputEventSelection<TEvents>;
 	replayPastEvents?: keyof typeof CoreEventReplayPolicyLabel;
@@ -199,12 +201,29 @@ export type SetOutputListenerOptions<
 export type ConsoleOutputValue = unknown;
 
 /**
- * Routing options for console outputs.
+ * Severity levels accepted as a listener minimum level.
  *
+ * A listener can never hide `info` and higher outputs: info, warning,
+ * error and fatal always reach it. To print nothing, its handler
+ * returns `undefined`.
+ */
+export type OutputListenerLevel = Extract<
+	keyof typeof CoreLevelLabel,
+	"trace" | "debug" | "info"
+>;
+
+/**
+ * Routing and rendering options for console outputs.
+ *
+ * `channel`:
  * - Omitted channel selection broadcasts to all declared channels.
  * - A single channel targets one destination.
  * - An array targets an explicit set of destinations.
  * - An empty array suppresses dispatch.
+ *
+ * `prefix` (default `true`): `false` asks renderers not to prepend
+ * line decorations (timestamp...), for structured outputs such as
+ * tables or help screens. Level, colors and icons are unaffected.
  */
 export type ConsoleOutputOptions<
 	TChannels extends CoreChannelsShape
@@ -212,6 +231,7 @@ export type ConsoleOutputOptions<
 	channel?:
 	| ChannelName<TChannels>
 	| readonly ChannelName<TChannels>[];
+	prefix?: boolean;
 };
 
 /**
@@ -234,4 +254,9 @@ export type OutputContent =
 		 * every channel receiving the same console call.
 		 */
 		ts: number;
+		/**
+		 * Whether renderers may prepend line decorations (timestamp...).
+		 * `false` when the call passed `prefix: false`.
+		 */
+		prefix: boolean;
 	};

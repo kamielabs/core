@@ -37,8 +37,8 @@ createRuntimeTests({
 			await tools.outputs.set(content => {
 				if (!("kind" in content) && typeof content.content === "string") seen.push(content.content);
 				return undefined;
-			}, { level: "warning", events: ["stageReady"] });
-			await tools.console.info("rc5-filtered");
+			}, { level: "info", events: ["stageReady"] });
+			await tools.console.debug("rc5-filtered");
 			await tools.console.warn("rc5-handled");
 			tools.outputs.unset();
 			await tools.console.warn("rc5-restored");
@@ -225,12 +225,12 @@ createRuntimeTests({
 				if ("kind" in content) seen.push(content.name);
 				return undefined;
 			}, {
-				scope: "app",
-				level: "error",
-				events: ["rc5ScopeWarning"]
+				scope: "core",
+				level: "info",
+				events: ["rc5ScopeDebug"]
 			});
 
-			await tools.signal.warn("rc5ScopeWarning");
+			await tools.signal.debug("rc5ScopeDebug");
 
 			tools.outputs.unset();
 
@@ -350,12 +350,15 @@ createRuntimeTests({
 		modules: { output: { actions: { stamped: {} } } }
 	},
 	setup(cli) {
-		const stamp = { before: 0, ts: Number.NaN, after: 0, received: 0 };
+		const stamp = { before: 0, ts: Number.NaN, after: 0, received: 0, prefixes: [] as boolean[], bareTs: Number.NaN };
 		cli.hooks().onModuleAction("output", "stamped", async ({ tools }) => {
 			await tools.outputs.set(content => {
 				if (!("kind" in content)) {
 					expectTypeOf(content.ts).toEqualTypeOf<number>();
-					stamp.ts = content.ts;
+					expectTypeOf(content.prefix).toEqualTypeOf<boolean>();
+					stamp.prefixes.push(content.prefix);
+					if (content.prefix) stamp.ts = content.ts;
+					else stamp.bareTs = content.ts;
 					stamp.received++;
 				}
 				return undefined;
@@ -364,19 +367,72 @@ createRuntimeTests({
 			stamp.before = Date.now();
 			await tools.console.info("rc5 stamped");
 			stamp.after = Date.now();
+			await tools.console.info("rc5 bare", { prefix: false });
 		});
 		return stamp;
 	},
 	tests: [{
-		name: "happy stamps console outputs at emission and renders the same timestamp on every channel",
+		name: "happy stamps console outputs at emission, renders the same timestamp on every channel and skips it without prefix",
 		args: ["output", "stamped"],
 		assert({ setup, calls }) {
-			expect(setup?.received).toBe(1);
+			expect(setup?.received).toBe(2);
+			expect(setup?.prefixes).toEqual([true, false]);
+			expect(setup?.bareTs).toBeGreaterThanOrEqual(setup?.after ?? Number.NaN);
 			expect(setup?.ts).toBeGreaterThanOrEqual(setup?.before ?? Number.NaN);
 			expect(setup?.ts).toBeLessThanOrEqual(setup?.after ?? Number.NaN);
 			expect(calls.filter(call => call.content.endsWith("rc5 stamped"))).toEqual([
 				{ method: "info", content: `[${rc5LocalTime(setup?.ts ?? 0)}] rc5 stamped` }
 			]);
+			expect(calls.filter(call => call.content.endsWith("rc5 bare"))).toEqual([
+				{ method: "info", content: "rc5 bare" }
+			]);
+		}
+	}]
+});
+
+createRuntimeTests({
+	describe: "Builtin help and version through Core consoles",
+	cli: {
+		meta: { version: "3.2.1" },
+		settings: { console: { colors: false, showTS: true } }
+	},
+	setup(cli) {
+		const seen: { level: CoreLevel; prefix: boolean; text: string }[] = [];
+		cli.hooks().onGlobals(async ({ tools }) => {
+			await tools.outputs.set(content => {
+				if ("kind" in content || typeof content.content !== "string") return undefined;
+				seen.push({ level: content.level, prefix: content.prefix, text: content.content });
+				return content.content;
+			}, { channel: "default" });
+		});
+		return seen;
+	},
+	tests: [{
+		name: "happy routes version to the default listener without prefix",
+		args: ["version"],
+		expectOutput: ["Version: 3.2.1"],
+		assert({ setup, calls }) {
+			expect(setup).toHaveLength(1);
+			expect(setup?.[0]).toMatchObject({ level: CoreLevel.info, prefix: false });
+			expect(calls.every(call => !call.content.startsWith("["))).toBe(true);
+		}
+	}, {
+		name: "happy routes help to the default listener without prefix",
+		args: ["help"],
+		expectOutput: ["Full Help:"],
+		assert({ setup }) {
+			expect(setup).toHaveLength(1);
+			expect(setup?.[0]).toMatchObject({ level: CoreLevel.info, prefix: false });
+		}
+	}, {
+		name: "error routes help errors to the default listener without prefix",
+		args: ["help", "rc5-unknown-module"],
+		expectedExitCode: 1,
+		expectOutput: ["Help Error: Invalid Module Name \"rc5-unknown-module\""],
+		assert({ setup, calls }) {
+			expect(setup).toHaveLength(1);
+			expect(setup?.[0]).toMatchObject({ level: CoreLevel.error, prefix: false });
+			expect(calls.filter(call => call.content.startsWith("Help Error:")).map(call => call.method)).toEqual(["error"]);
 		}
 	}]
 });

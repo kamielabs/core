@@ -21,21 +21,25 @@ export const versionAction = <
 	TApp extends RuntimeAppShape
 >(): ActionHook<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp, BuiltinActionFlags<'version', "__defaultAction__">> => {
 
-	return ({ snapshot, tools }) => {
+	return async ({ snapshot, tools }) => {
 		const { cli, core } = snapshot.meta;
+		const lines: string[] = [];
 
 		if (cli.name) {
-			console.log(cli.name);
+			lines.push(cli.name);
 		}
 
 		if (cli.version) {
-			console.log(tools.i18n.text("versionCliLine", {
+			lines.push(tools.i18n.text("versionCliLine", {
 				values: { version: cli.version }
 			}));
 		}
 
-		console.log(tools.i18n.text("versionPoweredBy", {
+		lines.push(tools.i18n.text("versionPoweredBy", {
 			values: { coreVersion: core.version }
 		}));
+
+		// Structured output: default channel through Core consoles, without line prefix.
+		await tools.console.info(lines.join("\n"), { channel: "default", prefix: false });
 	};
 };

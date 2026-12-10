@@ -2,7 +2,7 @@ import { Snapshot } from "@data/modules/help";
 import { renderSections } from "@data/modules/help/shared";
 import type { HelpDescription } from "../shared/helpDescriptions";
 
-export function renderAllStagesHelp(snapshot: Snapshot, helpCli: string, stageName: string, describe: HelpDescription) {
+export function renderAllStagesHelp(snapshot: Snapshot, helpCli: string, stageName: string, describe: HelpDescription): string {
 	const stage = snapshot.stages.stages[stageName]!
 
 
@@ -24,5 +24,5 @@ export function renderAllStagesHelp(snapshot: Snapshot, helpCli: string, stageNa
 		optionOutput += `\n  Default value: '${option.default}'`
 		sections.push(optionOutput);
 	}
-	console.log(renderSections(sections))
+	return renderSections(sections);
 }

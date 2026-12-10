@@ -2,7 +2,7 @@ import { Snapshot } from "@data/modules/help";
 import { renderSections } from "@data/modules/help/shared";
 import type { HelpDescription } from "../shared/helpDescriptions";
 
-export function renderStageEnvHelp(snapshot: Snapshot, stage: string, env: string, describe: HelpDescription) {
+export function renderStageEnvHelp(snapshot: Snapshot, stage: string, env: string, describe: HelpDescription): string {
 
 	const sections: string[] = [];
 
@@ -19,5 +19,5 @@ export function renderStageEnvHelp(snapshot: Snapshot, stage: string, env: strin
 
 	sections.push(optionOutput)
 
-	console.log(renderSections(sections))
+	return renderSections(sections);
 }

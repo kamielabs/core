@@ -2,7 +2,7 @@ import { Snapshot } from "@data/modules/help";
 import { renderFlag, renderSections } from "@data/modules/help/shared";
 import type { HelpDescription } from "../shared/helpDescriptions";
 
-export function renderModuleFlagHelp(snapshot: Snapshot, moduleName: string, flagName: string, describe: HelpDescription) {
+export function renderModuleFlagHelp(snapshot: Snapshot, moduleName: string, flagName: string, describe: HelpDescription): string {
 
 	const module = snapshot.modules.moduleIndex.byName[moduleName]!
 
@@ -13,5 +13,5 @@ export function renderModuleFlagHelp(snapshot: Snapshot, moduleName: string, fla
 	const description = describe(`modules.${moduleName}.options.${flagName}`, flag);
 	if (description) flagHead += `\nDescription: ${description}`;
 	const flagOutput = renderFlag(flag);
-	console.log(renderSections([flagHead, flagOutput]));
+	return renderSections([flagHead, flagOutput]);
 }

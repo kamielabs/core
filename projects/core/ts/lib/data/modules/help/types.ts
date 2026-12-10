@@ -29,6 +29,22 @@ export type HelpRoute =
 	| { route: "notAflagError", module: string, action: string, flag: string }
 	| { route: "helpFlagConflictError" };
 
+/**
+ * Help routes reporting an invalid help request.
+ */
+export type HelpErrorRoute = Extract<HelpRoute, {
+	route:
+	| "stageEnvNotFound"
+	| "globalFlagNotFound"
+	| "moduleNotFound"
+	| "moduleFlagNotFound"
+	| "actionNotSupported"
+	| "actionNotFound"
+	| "actionFlagNotFound"
+	| "notAflagError"
+	| "helpFlagConflictError";
+}>;
+
 export type Snapshot = SnapshotFullContext<
 	CoreEventsShape,
 	CoreChannelsShape,

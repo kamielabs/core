@@ -15,6 +15,7 @@ export type {
 	RuntimeCoreEvent,
 	OutputContent,
 	OutputListenerHandler,
+	OutputListenerLevel,
 	ConsoleOutputValue
 } from "@types";
 

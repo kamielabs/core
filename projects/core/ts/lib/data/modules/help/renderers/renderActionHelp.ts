@@ -2,7 +2,7 @@ import { Snapshot } from "@data/modules/help";
 import { renderSections } from "@data/modules/help/shared";
 import { helpActionPath, type HelpDescription } from "../shared/helpDescriptions";
 
-export function renderActionHelp(snapshot: Snapshot, helpCli: string, moduleName: string, actionName: string, describe: HelpDescription) {
+export function renderActionHelp(snapshot: Snapshot, helpCli: string, moduleName: string, actionName: string, describe: HelpDescription): string {
 
 	const actionLabel = actionName === "__defaultAction__" ? "Default" : actionName;
 
@@ -65,6 +65,6 @@ export function renderActionHelp(snapshot: Snapshot, helpCli: string, moduleName
 
 	const output = renderSections(sections);
 
-	console.log(output);
+	return output;
 
 }

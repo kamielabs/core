@@ -13,7 +13,7 @@ import type {
 	CoreGlobalsShape,
 	CustomGlobalsShape,
 	CoreModulesShape,
-	CoreLevelLabel,
+	OutputListenerLevel,
 	CoreMetaShape,
 	CoreEventsShapeDecl,
 	RuntimeAppShape,
@@ -41,13 +41,14 @@ import type {
  */
 export type CoreConsoleSettings = {
 	/**
-	 * Minimum accepted output severity level.
+	 * Minimum accepted output severity level, at most `info`.
 	 *
 	 * Applies to both events and standalone console outputs.
+	 * Info and higher outputs are never filtered.
 	 *
 	 * @default "info"
 	 */
-	level?: keyof typeof CoreLevelLabel;
+	level?: OutputListenerLevel;
 
 	/**
 	 * Minimum accepted event scope.
