@@ -90,7 +90,7 @@ export type CoreConsoleSettings = {
 	 *
 	 * @default false
 	 */
-	showEventTS?: boolean;
+	showTS?: boolean;
 
 	/**
 	 * Include the event severity level.

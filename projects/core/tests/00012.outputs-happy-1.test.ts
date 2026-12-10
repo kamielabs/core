@@ -345,7 +345,7 @@ const rc5LocalTime = (ts: number): string => {
 createRuntimeTests({
 	describe: "Console output timestamps",
 	cli: {
-		settings: { console: { colors: false, showEventTS: true } },
+		settings: { console: { colors: false, showTS: true } },
 		channels: { audit: {} },
 		modules: { output: { actions: { stamped: {} } } }
 	},

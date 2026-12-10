@@ -164,7 +164,7 @@ export class CLI<
 				showEventScope: false,
 				showEventOrigin: false,
 				showEventLevel: false,
-				showEventTS: false,
+				showTS: false,
 				showEventPhase: false,
 			},
 			engine: 'fed',
@@ -297,7 +297,7 @@ export class CLI<
 				if (settings.console.showEventScope !== undefined) this._ctx.settings.console.showEventScope = settings.console.showEventScope;
 				if (settings.console.showEventOrigin !== undefined) this._ctx.settings.console.showEventOrigin = settings.console.showEventOrigin;
 				if (settings.console.showEventLevel !== undefined) this._ctx.settings.console.showEventLevel = settings.console.showEventLevel;
-				if (settings.console.showEventTS !== undefined) this._ctx.settings.console.showEventTS = settings.console.showEventTS;
+				if (settings.console.showTS !== undefined) this._ctx.settings.console.showTS = settings.console.showTS;
 				if (settings.console.showEventPhase !== undefined) this._ctx.settings.console.showEventPhase = settings.console.showEventPhase;
 			}
 		}
