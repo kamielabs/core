@@ -268,3 +268,28 @@ export type CustomGlobalsWithModuleActions<
 > = TGlobals & {
 	actions: ExtractModuleGlobals<TModules>;
 };
+
+// -----------------------------------------------------
+// VALUE CHECKS
+// -----------------------------------------------------
+
+/**
+ * Result of checking a raw global value (cast, then closed set).
+ *
+ * Failures carry the event values of the matching Core event:
+ * `type` for a cast failure, `value` for a value outside the
+ * closed set. The caller decides whether the failure is terminal
+ * (environment, CLI) or a warning (stage file).
+ */
+export type GlobalValueCheck =
+	| { ok: true; value: ParsedOptionValue }
+	| {
+		ok: false;
+		reason: "type";
+		values: { expected: string; value: string; option: string; source: string };
+	}
+	| {
+		ok: false;
+		reason: "value";
+		values: { value: string; option: string; source: string; allowed: string };
+	};
