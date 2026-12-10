@@ -532,7 +532,14 @@ export class ParserHelpers {
 	}
 
 	/**
-	 * Keyword phase (module / action)
+	 * Keyword phase (module / sub-module / action)
+	 *
+	 * Codes:
+	 * - MODULE_MISSING: top-level module keyword
+	 * - SUBMODULE_MISSING: sub-module keyword of the container
+	 *   currently held by the draft (`context.module`)
+	 * - ACTION_MISSING: action keyword of the module currently
+	 *   held by the draft
 	 */
 	public async parseKeywordPhase<
 		TEvents extends CoreEventsShape,
@@ -546,15 +553,32 @@ export class ParserHelpers {
 		ctx: ParserHelpersContext<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>,
 		tokens: string[],
 		startCursor: number,
-		code: "MODULE_MISSING" | "ACTION_MISSING",
+		code: "MODULE_MISSING" | "SUBMODULE_MISSING" | "ACTION_MISSING",
 		exists?: (keyword: string) => boolean
 	): Promise<KeywordPhaseResult> {
 		let cursor = startCursor;
 		let stopParsing = false;
 
+		const warnMissing = async () => {
+			const module = ctx.parser.getDraft().context.module ?? "";
+			switch (code) {
+				case "MODULE_MISSING": return ctx.events.warn('parserMissingModule');
+				case "SUBMODULE_MISSING": return ctx.events.warn('parserMissingSubModule', { values: { module } });
+				case "ACTION_MISSING": return ctx.events.warn('parserMissingAction', { values: { module } });
+			}
+		};
+
+		const warnUnknown = async (keyword: string) => {
+			const module = ctx.parser.getDraft().context.module ?? "";
+			switch (code) {
+				case "MODULE_MISSING": return ctx.events.warn('parserUnknownModule', { values: { module: keyword } });
+				case "SUBMODULE_MISSING": return ctx.events.warn('parserUnknownSubModule', { values: { module, subModule: keyword } });
+				case "ACTION_MISSING": return ctx.events.warn('parserUnknownAction', { values: { module, action: keyword } });
+			}
+		};
+
 		if (cursor >= tokens.length) {
-			if (code === "MODULE_MISSING") await ctx.events.warn('parserMissingModule');
-			else await ctx.events.warn('parserMissingAction', { values: { module: ctx.parser.getDraft().context.module! } });
+			await warnMissing();
 			return { cursor, stopParsing };
 		}
 
@@ -562,33 +586,24 @@ export class ParserHelpers {
 		if (!token) {
 			stopParsing = true;
 			cursor++;
-			if (code === "MODULE_MISSING") await ctx.events.warn('parserMissingModule');
-			else await ctx.events.warn('parserMissingAction', { values: { module: ctx.parser.getDraft().context.module! } });
+			await warnMissing();
 			return { cursor, stopParsing };
 		}
 
 		if (token === "--") {
 			stopParsing = true;
 			cursor++;
-			if (code === "MODULE_MISSING") await ctx.events.warn('parserMissingModule');
-			else await ctx.events.warn('parserMissingAction', { values: { module: ctx.parser.getDraft().context.module! } });
+			await warnMissing();
 			return { cursor, stopParsing };
 		}
 
 		if (token.startsWith("-")) {
-			if (code === "MODULE_MISSING") await ctx.events.warn('parserMissingModule');
-			else await ctx.events.warn('parserMissingAction', { values: { module: ctx.parser.getDraft().context.module! } });
+			await warnMissing();
 			return { cursor, stopParsing };
 		}
 
 		if (exists && !exists(token)) {
-			if (code === "MODULE_MISSING") await ctx.events.warn('parserUnknownModule', { values: { module: token } });
-			else await ctx.events.warn('parserUnknownAction', {
-				values: {
-					module: ctx.parser.getDraft().context.module!,
-					action: token
-				}
-			});
+			await warnUnknown(token);
 		}
 
 		cursor++;

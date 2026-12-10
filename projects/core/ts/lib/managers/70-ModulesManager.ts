@@ -792,10 +792,10 @@ export class ModulesManager<
 		// once the parser has resolved its keyword: flags declared by
 		// another module or action are unknown here.
 		const moduleFlagIndex = (moduleName: string) =>
-			modulesHelpers.buildModuleFlagIndex(dict.modules, moduleFlags, moduleName);
+			modulesHelpers.buildModuleFlagIndex(dict.moduleIndex, moduleFlags, moduleName);
 
 		const actionFlagIndex = (moduleName: string, actionName: string) =>
-			modulesHelpers.buildActionFlagIndex(dict.modules, actionFlags, moduleName, actionName);
+			modulesHelpers.buildActionFlagIndex(dict.moduleIndex, actionFlags, moduleName, actionName);
 
 		const globalModule = this._resolveGlobalModule(
 			this._ctx.globals.getResolved(),
@@ -864,6 +864,10 @@ export class ModulesManager<
 				return "allModulesUsage";
 			case 'core.parser.missing.module':
 				return "allModulesUsage";
+			case 'core.parser.missing.sub.module':
+				return "moduleUsage";
+			case 'core.parser.unknown.sub.module':
+				return "moduleUsage";
 			case 'core.parser.unknown.action':
 				return "moduleUsage";
 			case 'core.parser.missing.action':

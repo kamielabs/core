@@ -1,4 +1,5 @@
 import { Context } from "@contexts";
+import { MODULES_MAX_DEPTH } from "@data";
 
 import {
 	CoreEventsShape,
@@ -415,27 +416,77 @@ export class ParserManager<
 
 		} else {
 
-			const moduleResult = await this._ctx.helpers.parser.parseKeywordPhase(
+			// A keyword names a module of the current level only: its
+			// canonical path is the parent path followed by the keyword
+			// (aliases are indexed the same way). A keyword containing
+			// "." is never a module: paths are not typed as one word.
+			const keywordExists = (parentPath: string, keyword: string) =>
+				!keyword.includes(".")
+				&& this._ctx.helpers.modules.moduleExists(
+					moduleIndex,
+					parentPath === "" ? keyword : `${parentPath}.${keyword}`
+				);
+
+			let parentPath = "";
+
+			let keywordResult = await this._ctx.helpers.parser.parseKeywordPhase(
 				this._ctx,
 				this.tokens,
 				this.cursor,
 				"MODULE_MISSING",
-				(name) => this._ctx.helpers.modules.moduleExists(moduleIndex, name)
+				(keyword) => keywordExists(parentPath, keyword)
 			);
 
-			this.cursor = moduleResult.cursor;
-			this.stop = moduleResult.stopParsing;
+			this.cursor = keywordResult.cursor;
+			this.stop = keywordResult.stopParsing;
 
-			if (moduleResult.value) {
+			// Walk containers down to a leaf: one keyword per level,
+			// bounded by the maximum module depth.
+			for (let depth = 1; depth <= MODULES_MAX_DEPTH; depth++) {
+
+				const keyword = keywordResult.value;
+
+				if (keyword === undefined) break;
+
+				if (!keywordExists(parentPath, keyword)) {
+					// Unknown top-level module: keep the typed keyword (unchanged),
+					// unless it is dotted: it could then name a sub-module path
+					// and select that module's hook.
+					// Unknown sub-module: keep its container, for usage routing.
+					if (parentPath === "" && !keyword.includes(".")) draft.context.module = keyword;
+					break;
+				}
 
 				const resolved = this._ctx.helpers.modules.resolveModuleName(
 					moduleIndex,
-					moduleResult.value
+					parentPath === "" ? keyword : `${parentPath}.${keyword}`
 				);
 
+				const shape = moduleIndex.byName[resolved];
 				draft.context.module = resolved;
-				selectedModule = resolved;
-				moduleShape = moduleIndex.byName[resolved];
+
+				if (!shape) break;
+
+				if (!("modules" in shape && shape.modules)) {
+					selectedModule = resolved;
+					moduleShape = shape;
+					break;
+				}
+
+				// Container: its sub-module keyword must follow directly
+				// (no flag between containers).
+				parentPath = resolved;
+
+				keywordResult = await this._ctx.helpers.parser.parseKeywordPhase(
+					this._ctx,
+					this.tokens,
+					this.cursor,
+					"SUBMODULE_MISSING",
+					(subKeyword) => keywordExists(parentPath, subKeyword)
+				);
+
+				this.cursor = keywordResult.cursor;
+				this.stop = keywordResult.stopParsing;
 			}
 		}
 
