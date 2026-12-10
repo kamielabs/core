@@ -57,6 +57,7 @@ temp/
 # Ignore Local Dev Datas
 # ==========================================================
 local/
+patchs/
 
 # ==========================================================
 # TEMPORARY IGNORES (not implemented yet)

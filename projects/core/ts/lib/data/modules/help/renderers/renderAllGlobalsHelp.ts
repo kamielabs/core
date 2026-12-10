@@ -19,7 +19,7 @@ export function renderAllGlobalsHelp(snapshot: Snapshot, helpCli: string, descri
 
 			groupOutput += `\n  ${optionName}:`;
 
-			groupOutput += `\n    env: ${option.env}`;
+			if (option.env) groupOutput += `\n    env: ${option.env}`;
 
 			const flags = option.cli
 				? Array.isArray(option.cli)

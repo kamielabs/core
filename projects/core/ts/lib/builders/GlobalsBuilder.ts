@@ -13,8 +13,8 @@ import type {
 } from "@data";
 
 import type {
-	CoreGlobalsShape,
 	CoreModulesShape,
+	CustomGlobalsShape,
 	CustomGlobalsWithModuleActions,
 	GlobalsShape,
 	ModuleInfos
@@ -27,6 +27,13 @@ import { CoreError } from "@helpers";
  *
  * The canonical module name is used as the global option name.
  * Original global option declarations are preserved.
+ *
+ * A module global exists only to select its module from a CLI
+ * flag. It therefore requires a CLI flag and forbids any
+ * environment variable, which would let the process environment
+ * select a module without any command line input. The type
+ * contract already forbids both cases; this check also covers
+ * untyped declarations.
  */
 function extractModuleGlobals(
 	modules: CoreModulesShape
@@ -43,6 +50,20 @@ function extractModuleGlobals(
 			module.defaultAction?.__defaultAction__?.global;
 
 		if (!global) continue;
+
+		if ("env" in global) {
+			throw new CoreError(
+				"moduleGlobalEnvForbidden",
+				`Module "${moduleName}" global must not declare an environment variable`
+			);
+		}
+
+		if (!global.cli) {
+			throw new CoreError(
+				"moduleGlobalMissingCli",
+				`Module "${moduleName}" global must declare a CLI flag`
+			);
+		}
 
 		globals[moduleName] = global;
 	}
@@ -70,7 +91,7 @@ function extractModuleGlobals(
  * the responsibility of GlobalsManager.
  */
 export function buildGlobals<
-	TCustomGlobals extends CoreGlobalsShape = {},
+	TCustomGlobals extends CustomGlobalsShape = {},
 	TCustomModules extends CoreModulesShape = {}
 >(
 	custom?: TCustomGlobals,
@@ -90,6 +111,20 @@ export function buildGlobals<
 				"globalsNamespace",
 				`"${groupName}" namespace is reserved and cannot be defined in custom globals`
 			);
+		}
+	}
+
+	// Developer globals keep a mandatory environment variable.
+	for (const [groupName, group] of Object.entries(custom ?? {})) {
+
+		for (const [optionName, option] of Object.entries(group)) {
+
+			if (typeof option.env !== "string" || option.env.length === 0) {
+				throw new CoreError(
+					"globalsMissingEnv",
+					`Global "${groupName}.${optionName}" must declare an environment variable`
+				);
+			}
 		}
 	}
 

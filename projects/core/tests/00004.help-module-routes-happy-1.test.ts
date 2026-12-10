@@ -33,10 +33,6 @@ createRuntimeTests({
 			args: ["--help", "-g=--help"],
 			expectOutput: [outputs.globalFlagHelp]
 		}, {
-			name: "happy shows global option details (env_var)",
-			args: ["--help", "-g=_NODE_CLI_HELP"],
-			expectOutput: [outputs.globalEnvVarHelp]
-		}, {
 			name: "happy shows module default action help",
 			args: ["--help", "help"],
 			expectOutput: [outputs.moduleDefaultActionHelp]
@@ -93,4 +89,19 @@ createRuntimeTests({
 		args: [entry],
 		expectOutput: [outputs.normalHelp]
 	}))
+});
+
+createRuntimeTests({
+	describe: "Help global option lookup by environment variable",
+	cli: {
+		globals: { custom: { profile: {
+			env: "RC5_PROFILE", default: "dev", description: "Active profile",
+			cli: { long: "profile", valueHint: "<NAME>", description: "Select profile" }
+		} } }
+	},
+	tests: [{
+		name: "happy shows global option details (env_var)",
+		args: ["--help", "-g=RC5_PROFILE"],
+		expectOutput: ["Global Option Help: profile\nGroup: custom\nEnv Var: RC5_PROFILE"]
+	}]
 });

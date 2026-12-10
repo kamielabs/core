@@ -31,6 +31,11 @@ createRuntimeTests({
 			expectedExitCode: 1,
 			expectOutput: [outputs.unknownGlobalHelpError, outputs.globalsHelpList]
 		}, {
+			name: "error rejects a former module global environment variable name",
+			args: ["help", "-g=_NODE_CLI_HELP"],
+			expectedExitCode: 1,
+			expectOutput: [`Help Error: Invalid Global Flag "_NODE_CLI_HELP"`, outputs.globalsHelpList]
+		}, {
 			name: "error falls back to help usage error on unknown module",
 			args: ["help", "unknown"],
 			expectedExitCode: 1,

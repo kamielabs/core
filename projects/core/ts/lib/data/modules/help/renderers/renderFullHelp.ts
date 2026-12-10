@@ -57,7 +57,7 @@ export function renderFullHelp(snapshot: Snapshot, stageName: string, describe: 
 			const description = describe(optionPath, option);
 			if (description) globalsOutput += `\n      Description: ${description}`;
 
-			globalsOutput += `\n      env: ${option.env}`;
+			if (option.env) globalsOutput += `\n      env: ${option.env}`;
 
 			if (option.cli && option.cli.length > 0) {
 

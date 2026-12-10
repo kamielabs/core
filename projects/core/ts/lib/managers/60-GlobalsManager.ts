@@ -291,18 +291,23 @@ export class GlobalsManager<
 				if (!opt) continue;
 
 				// ENV index
-				if (decl.envIndex.byEnv[opt.env]) {
-					this._ctx.events.throw('globalsDuplicateEnv', {
-						details: [
-							`${opt.env}`
-						]
-					})
+				// Module globals declare no environment variable: they are
+				// never indexed, so they can neither collide with another
+				// environment binding nor be resolved from the environment.
+				if (opt.env !== undefined) {
+					if (decl.envIndex.byEnv[opt.env]) {
+						this._ctx.events.throw('globalsDuplicateEnv', {
+							details: [
+								`${opt.env}`
+							]
+						})
+					}
+					decl.envIndex.byEnv[opt.env] = {
+						env: opt.env,
+						groupName,
+						optionName
+					};
 				}
-				decl.envIndex.byEnv[opt.env] = {
-					env: opt.env,
-					groupName,
-					optionName
-				};
 
 				if (!opt.cli) continue;
 

@@ -5,7 +5,7 @@ createRuntimeTests({
 	describe: "Declarative module entry points",
 	cli: {
 		modules: { report: { defaultAction: { __defaultAction__: {
-			global: { env: "_RC5_REPORT", default: false, cli: { long: "report", short: "R", value: true } },
+			global: { default: false, cli: { long: "report", short: "R", value: true } },
 			options: { format: { long: "format", valueHint: "FORMAT" } }
 		} } } }
 	},
@@ -34,4 +34,28 @@ createRuntimeTests({
 		args: [entry],
 		expectOutput: ["Version: 3.2.1"]
 	}))
+});
+
+createRuntimeTests({
+	describe: "Builtin module globals ignore the environment",
+	cli: {
+		modules: { report: { defaultAction: { __defaultAction__: {
+			global: { default: false, cli: { long: "report", short: "R", value: true } }
+		} } } }
+	},
+	setup(cli) {
+		const seen: unknown[] = [];
+		cli.hooks().onModuleAction("report", "__defaultAction__", ({ runtime }) => {
+			seen.push(runtime.module.moduleName, runtime.globals.core?.help, runtime.globals.core?.version);
+		});
+		return seen;
+	},
+	tests: [{
+		name: "happy runs the selected module when _NODE_CLI_HELP and _NODE_CLI_VERSION are set",
+		args: ["report"],
+		envs: { _NODE_CLI_HELP: "true", _NODE_CLI_VERSION: "true" },
+		assert({ setup }) {
+			expect(setup).toEqual(["report", false, false]);
+		}
+	}]
 });
