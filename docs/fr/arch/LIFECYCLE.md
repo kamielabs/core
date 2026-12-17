@@ -22,7 +22,7 @@ B --> C
 L’utilisation du core suit toujours trois temps, dans cet ordre :
 
 * **Construction** : `CLI.init()` exécute les builders puis assemble le core, de façon synchrone (`CLI.ts`)
-* **Enregistrement des hooks** : `cli.hooks()` retourne l’API développeur qui permet d’enregistrer les hooks (`lib/api/ApiService.ts`, voir [HOOKING](./HOOKING.md))
+* **Enregistrement des hooks** : `cli.hooks()` retourne l’API développeur qui permet d’enregistrer les hooks (`lib/api/DevApi.ts`, voir [HOOKING](./HOOKING.md))
 * **Exécution** : `cli.run()` initialise les composants, déroule les phases du runtime via l’engine, puis exécute l’action (`CLI.ts`)
 
 Les hooks sont enregistrés au deuxième temps, mais exécutés pendant le troisième, chacun dans sa phase.
@@ -79,7 +79,7 @@ Le constructeur assemble le contexte interne de façon **synchrone** (`CLI.ts`) 
 3. création des helpers
 4. création de `ChannelsManager`
 5. création de `EventsManager`, qui s’initialise immédiatement dans son propre constructeur (`lib/managers/01-EventsManager.ts`)
-6. instanciation des APIs (`CoreConsoleService`, `ApiService`), de `RuntimeManager`, des services (runtime, tools, snapshot), des managers, puis de `EnginesManager`
+6. instanciation des APIs (`CoreConsoleService`, `DevApi`), de `RuntimeManager`, des services (runtime, tools, snapshot), des managers, puis de `EnginesManager`
 
 À ce stade, les composants sont **construits, pas initialisés**.
 
@@ -89,7 +89,7 @@ Le constructeur assemble le contexte interne de façon **synchrone** (`CLI.ts`) 
 
 ## 2. Enregistrement des hooks : `cli.hooks()`
 
-`cli.hooks()` retourne l’`ApiService` (`CLI.ts`, `lib/api/ApiService.ts`).
+`cli.hooks()` retourne l’`DevApi` (`CLI.ts`, `lib/api/DevApi.ts`).
 
 Les hooks sont seulement enregistrés auprès des managers concernés : aucun n’est exécuté à ce moment.
 
@@ -108,7 +108,7 @@ Le détail des hooks est décrit dans [HOOKING](./HOOKING.md).
 
 Ordre d’appel des `init()` (`CLI.ts`) :
 
-1. APIs et services : `CoreConsoleService`, `RuntimeManager`, `ToolsService`, `SnapshotService`, `ApiService`
+1. APIs et services : `CoreConsoleService`, `RuntimeManager`, `ToolsService`, `SnapshotService`, `DevApi`
 2. managers : Meta, Bootstrap, Stages, I18n, Parser, Globals, Modules
 3. `EnginesManager` en dernier : il récupère le runner de `ModulesManager` et instancie l’engine choisi (`lib/managers/99-EnginesManager.ts`)
 

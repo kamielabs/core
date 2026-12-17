@@ -248,7 +248,7 @@ Le snapshot est principalement utilisé dans les hooks pour :
 
 ---
 
-### Avec `ApiService` et `ToolsService`
+### Avec `DevApi` et `ToolsService`
 
 Le snapshot est exposé via les contextes fournis aux hooks.
 

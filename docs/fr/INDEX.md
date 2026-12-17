@@ -108,7 +108,7 @@ Un manager est une brique fondamentale du core responsable de la déclaration, d
 
 #### Services
 
-- [Dev API](./arch/components/ApiService.md) — Interface centralisée pour le développement
+- [Dev API](./arch/components/DevApi.md) — Interface centralisée pour le développement
 - [Snapshot API](./arch/components/SnapshotService.md) — Interface centralisée des déclarations du core
 - [Tools API](./arch/components/ToolsService.md) — Interface des outils exposés au développeur
 - [Core Console](./arch/components/CoreConsoleService.md) — Console interne du core

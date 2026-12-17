@@ -21,9 +21,9 @@ import {
 } from "@contexts";
 
 /**
- * ApiService
+ * DevApi
  *
- * Public-facing service exposing controlled hook registration methods.
+ * Public-facing developer API exposing controlled hook registration methods.
  *
  * Responsibilities:
  * - Provide a restricted API surface to the developer
@@ -40,7 +40,7 @@ import {
 	 * Architectural role:
 	 * - Acts as a bridge between CLI.ts (userland entrypoint) and internal managers
 	 * - Ensures only safe and intended extension points are exposed
-	 * - Centralizes hook registration behind a single developer-facing service
+	 * - Centralizes hook registration behind a single developer-facing API
  *
  * Design principles:
  * - No business logic
@@ -63,7 +63,7 @@ import {
  * @template TModules
  * @template TTranslations
  */
-export class ApiService<
+export class DevApi<
 	TEvents extends CoreEventsShape,
 	TChannels extends CoreChannelsShape,
 	TStages extends CoreStagesShape,
@@ -94,8 +94,8 @@ export class ApiService<
 		TApp extends RuntimeAppShape
 	>(
 		ctx: Context<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>
-	): ApiService<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp> {
-		return new ApiService<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>(ctx);
+	): DevApi<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp> {
+		return new DevApi<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>(ctx);
 	}
 
 	public init: () => Promise<void> = async (): Promise<void> => { };

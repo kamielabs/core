@@ -1,4 +1,4 @@
-import { ApiService, CoreConsoleService } from "@api";
+import { DevApi, CoreConsoleService } from "@api";
 import {
 	buildEvents,
 	buildTexts,
@@ -221,7 +221,7 @@ export class CLI<
 
 		// Start all APIs
 		this._ctx.api.console = CoreConsoleService.create(this._ctx);
-		this._ctx.api.devapi = ApiService.create(this._ctx);
+		this._ctx.api.devapi = DevApi.create(this._ctx);
 
 		// start runtimeManager
 		this._ctx.runtime = RuntimeManager.create(this._ctx, options.app || {} as TApp);
@@ -438,9 +438,9 @@ export class CLI<
 	/**
 	 * Access developer API (hooks registration).
 	 *
-	 * @returns ApiService (readonly)
+	 * @returns DevApi (readonly)
 	 */
-	public hooks(): Readonly<ApiService<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>> {
+	public hooks(): Readonly<DevApi<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>> {
 		return this._ctx.api.devapi;
 	}
 

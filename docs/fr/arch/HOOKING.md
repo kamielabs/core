@@ -8,7 +8,7 @@ Les chemins de code cités sont relatifs à `projects/core/ts/`.
 
 ## Enregistrement
 
-Les hooks s’enregistrent via l’API développeur, retournée par `cli.hooks()` (`CLI.ts`, `lib/api/ApiService.ts`), **entre** `CLI.init()` et `cli.run()`.
+Les hooks s’enregistrent via l’API développeur, retournée par `cli.hooks()` (`CLI.ts`, `lib/api/DevApi.ts`), **entre** `CLI.init()` et `cli.run()`.
 
 ```ts
 const cli = CLI.init({ /* déclarations */ });
@@ -37,7 +37,7 @@ L’API ne fait que transmettre chaque hook au manager concerné. Aucun hook n�
 | `onModuleAction(module, action, hook)` | une action d’un module feuille | `ModulesManager` | runner |
 | `onAfterAction(hook)` | toute action | `ModulesManager` | runner, après l’action |
 
-(`lib/api/ApiService.ts`)
+(`lib/api/DevApi.ts`)
 
 `setBuiltinStageDefaults()` remplace les valeurs par défaut du stage builtin : fichier d’environnement, dossier des locales et valeurs par défaut de ses options (`lib/managers/30-StagesManager.ts`).
 
@@ -151,4 +151,4 @@ Il ne peut pas modifier :
 
 ## Évolutions futures
 
-* `onPlugin()` : point d’extension prévu pour le futur système de plugins (`lib/api/ApiService.ts`)
+* `onPlugin()` : point d’extension prévu pour le futur système de plugins (`lib/api/DevApi.ts`)

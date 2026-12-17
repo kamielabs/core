@@ -1,5 +1,5 @@
 import type {
-	ApiService,
+	DevApi,
 	CoreConsoleService
 } from "@api";
 
@@ -38,7 +38,7 @@ export type CoreAPIsContext<
 > = {
 
 	/** Developer-facing hook registration API. */
-	devapi: ApiService<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>;
+	devapi: DevApi<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>;
 
 	/** Builtin console output presentation component. */
 	console: CoreConsoleService<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>;
