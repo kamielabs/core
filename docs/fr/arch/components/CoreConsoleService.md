@@ -6,7 +6,13 @@ Les chemins de code cités sont relatifs à `projects/core/ts/`.
 
 `CoreConsoleService` est la **sortie console par défaut** du core (`lib/api/CoreConsoleService.ts`).
 
-Il est exposé dans le contexte interne sous `ctx.api.console`. C’est une API, pas un service de `ctx.services`.
+Il est exposé dans le contexte interne sous `ctx.api.console` (`CLI.ts`), mais aucun code ne l’appelle comme une API : sa seule surface utile est `print`,
+qu’il enregistre lui-même comme listener système du canal `default` à sa construction (`registerSystemListener`, `lib/api/CoreConsoleService.ts`).
+
+> **À revoir : positionnement architectural.** Ce composant n’est ni un service de `ctx.services` ni vraiment une API.
+C’est la console interne obligatoire du core, un listener système builtin. Son nom, son dossier (`lib/api/`),
+sa place dans le contexte (`ctx.api.console`) et le fait qu’il s’enregistre lui-même au lieu d’être enregistré par `ChannelsManager` doivent passer en revue de positionnement architectural.
+Rien ne change en v0.1.
 
 Il ne fait que **mettre en forme** : il transforme une sortie (event ou sortie console) en texte. Le filtrage, le routage et l’affichage appartiennent à `ChannelsManager` (voir [ChannelsManager](./ChannelsManager.md)).
 
