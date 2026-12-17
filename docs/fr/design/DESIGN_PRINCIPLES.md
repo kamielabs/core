@@ -10,23 +10,26 @@ Le CLI est entièrement déterministe :
 
 ---
 
-## 2. Séparation stricte des phases
+## 2. Trois temps distincts
 
-Le système est structuré en trois phases :
+L’utilisation du core suit trois temps, toujours dans cet ordre :
 
-* init (déclarative)
-* hooks (mutation contrôlée)
-* runtime (exécution)
+* **construction** : `CLI.init()` exécute les builders puis assemble le core, de façon synchrone (`CLI.ts`)
+* **enregistrement des hooks** : `cli.hooks()` expose l’API d’enregistrement des hooks
+* **exécution** : `cli.run()` initialise les composants, déroule les phases du runtime, puis exécute l’action
 
-Chaque phase possède ses propres règles et limites strictes.
+Les hooks sont **enregistrés** au deuxième temps et **exécutés** pendant le troisième, chacun dans sa phase.
+
+Chaque temps possède ses propres règles et limites strictes.
 
 ---
 
 ## 3. Immutabilité du runtime
 
-* Les managers produisent des données figées
-* Le runtime est modifiable uniquement via des services contrôlés
-* Le runtime final est entièrement immuable
+* Chaque phase du runtime construit un **draft mutable**, exposé uniquement au hook de cette phase
+* Une fois la phase terminée, ses facts sont **figés** et ne peuvent plus être modifiés
+* Le runtime final, assemblé à la fin du cycle, est entièrement figé (`80-RuntimeManager.ts`)
+* L’état applicatif (`app`) appartient à l’application : le core ne le fige jamais
 
 ---
 
@@ -48,9 +51,43 @@ Chaque phase possède ses propres règles et limites strictes.
 
 ## 6. Modèle de parsing à token unique
 
-* Les flags doivent être autonomes (`--flag=value`)
+* Une valeur de flag s’écrit dans le même token : `--flag=value`
+* Les flags courts acceptent les groupes : `-abc`, `-abf=value`
 * Aucun parsing multi-tokens
-* Garantit un comportement déterministe
+* Une erreur de parsing ne bloque pas immédiatement : elle est enregistrée comme avertissement, puis le runtime s’arrête avec un message d’usage avant l’exécution de l’action (`ParserHelpers.ts`, `70-ModulesManager.ts`)
+
+---
+
+## 7. Une seule instance par process
+
+* Un seul cycle d’initialisation par module CLI chargé
+* Aucune recréation d’instance ni remise à zéro du runtime
+* Des exécutions indépendantes utilisent des process indépendants
+
+(`CLI.ts`)
+
+---
+
+## 8. Déclarations fermées
+
+* Settings, modules/actions, flags, events, channels, stages, globals et textes sont déclarés avant la construction du core
+* Les dictionnaires et index de déclarations sont figés à l’initialisation
+* Aucune déclaration ne peut être ajoutée pendant le runtime
+* Les données dynamiques relèvent de l’application (actions et état `app`)
+
+(`CLI.ts`)
+
+---
+
+## 9. Erreurs à deux régimes
+
+* **CoreError** (arrêt immédiat, synchrone) lorsque le système d’events n’est pas utilisable :
+  * avant la création de `EventsManager`
+  * pendant la construction synchrone (`CLI.init()`)
+  * lorsque l’émission d’un event terminal échoue elle-même
+* **Event terminal** partout ailleurs : il est levé, puis émis par `CLI.run()`, et le process se termine avec le code de sortie 1
+
+(`CLI.ts`, `lib/helpers/CoreError.ts`, `01-EventsManager.ts`)
 
 ---
 
@@ -62,6 +99,6 @@ Le core est conçu pour être :
 * extensible
 * strictement encadré
 
-Pour les détails d’implémentation, se référer à la documentation des managers et des services.
+Pour les détails d’implémentation, se référer à la documentation des composants.
 
 ---
