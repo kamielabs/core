@@ -1,282 +1,155 @@
 # ⚙️ Engines
 
+Les chemins de code cités sont relatifs à `projects/core/ts/`.
+
 ## Description
 
-Les engines sont responsables de l’exécution du runtime.
+Un engine définit **comment** les phases du runtime sont enchaînées.
 
-Ils orchestrent les différentes étapes du lifecycle en utilisant le `RuntimeService`, sans jamais reconstruire eux-mêmes le runtime.
+Il ne construit pas le runtime lui-même : il appelle les méthodes de phase de `RuntimeManager` (`setInit()`, `setBootstrap()`, …), puis exécute le **runner** final.
 
-Leur rôle est simple :
+Leur rôle se limite à :
 
 * appeler les phases dans le bon ordre
-* déclencher la construction du runtime
-* exécuter le `runner` final
+* exécuter le runner une fois le runtime prêt
 
 ---
 
 ## But
 
-Les engines permettent de définir **différentes stratégies d’exécution** du runtime.
+Les engines permettent de choisir une **stratégie d’exécution** du runtime :
 
-Ils offrent la possibilité de :
+* procédurale (`StandardEngine`)
+* pilotée par les events (`FedEngine`)
 
-* exécuter le core de manière procédurale
-* ou piloter l’exécution via un système d’événements
+> séparer l’enchaînement des phases de leur contenu.
 
-Leur objectif est clair :
-
-> séparer la logique d’exécution du runtime de sa construction.
+Quelle que soit la stratégie, les phases, leur ordre et le runtime produit sont identiques.
 
 ---
 
-## CoreEngine (sélecteur)
+## EnginesManager (sélecteur)
 
-`CoreEngine` est le point d’entrée des engines.
+`EnginesManager` est le composant qui sélectionne et lance l’engine (`lib/managers/99-EnginesManager.ts`). Il est exposé dans le contexte interne sous `ctx.engine`.
 
-Il ne fait qu’une chose :
+À son initialisation (dernière de `_initContext`, `CLI.ts`), il :
 
-* sélectionner l’engine à utiliser en fonction des settings
+* récupère le runner de `ModulesManager` (event fatal `engineUnknownRunner` s’il est absent)
+* lit le setting `engine` et cherche l’engine dans le registre builtin `BUILTIN_ENGINES` (`lib/data/50-EnginesBuiltins.ts`) ; un nom inconnu émet l’event fatal `engineUnknown`
+* instancie l’engine avec le contexte et le runner
+
+`EnginesManager.run()` délègue ensuite l’exécution à l’engine instancié.
+
+Il ne contient aucune logique d’enchaînement des phases.
+
+---
+
+## Sélection de l’engine
+
+L’engine se choisit par le setting `engine` passé à `CLI.init()` (`lib/types/80-CLITypes.ts`) :
 
 ```ts
-const engineName = this.ctx.settings.engine ?? 'std';
+CLI.init({
+  settings: { engine: 'std' } // 'std' | 'fed'
+});
 ```
 
-Puis :
-
-* instancier l’engine correspondant
-* lui fournir le `runner`
-* déléguer l’exécution
-
----
-
-### Rôle
-
-* sélectionner l’engine
-* injecter le contexte
-* transmettre le runner
-
-👉 Il ne contient aucune logique d’exécution.
-
----
-
-## Engines disponibles
-
-En v0.1, deux engines sont disponibles :
-
-* `StandardEngine`
-* `FedEngine`
+| Nom | Engine |
+|---|---|
+| `std` | `StandardEngine` (défaut) |
+| `fed` | `FedEngine` |
 
 ---
 
 ## StandardEngine
 
-### Description
+`StandardEngine` enchaîne les phases de façon procédurale (`lib/engines/StandardEngine.ts`) :
 
-`StandardEngine` exécute le runtime de manière procédurale.
-
-Il appelle les différentes phases dans l’ordre :
-
-```text id="a8c4kd"
-init → bootstrap → stage → globals → action → ready → runner
+```ts
+await ctx.runtime.setInit();
+await ctx.runtime.setBootstrap();
+await ctx.runtime.setStage();
+await ctx.runtime.setGlobals();
+await ctx.runtime.setModules();
+await ctx.runtime.setReady();
+await runner();
 ```
 
----
+Caractéristiques :
 
-### Fonctionnement
-
-```ts id="m3p7qz"
-await this.ctx.runtime.setInit();
-await this.ctx.runtime.setBootstrap();
-await this.ctx.runtime.setStage();
-await this.ctx.runtime.setGlobals();
-await this.ctx.runtime.setAction();
-await this.ctx.runtime.setReady();
-await this.runner();
-```
+* simple, lisible, prévisible
+* aucun listener de flow
 
 ---
 
-### Caractéristiques
+## FedEngine (Full Event-Driven)
 
-* simple
-* lisible
-* prévisible
-* sans abstraction supplémentaire
+`FedEngine` enchaîne les phases par les events (`lib/engines/FedEngine.ts`).
 
-C’est le mode recommandé par défaut.
+Avant de démarrer, il enregistre des **flow listeners** auprès de `EventsManager`. Chaque listener lance la phase suivante quand l’event de fin de la phase précédente est émis :
 
----
+| Event émis | Phase lancée |
+|---|---|
+| `runtimeInit` | `setBootstrap()` |
+| `bootstrapReady` | `setStage()` |
+| `stageReady` | `setGlobals()` |
+| `globalsReady` | `setModules()` |
+| `modulesReady` | `setReady()` |
+| `runtimeReady` | runner |
 
-### Usage
-
-Adapté pour :
-
-* la majorité des CLI
-* un comportement standard
-* un runtime clair et direct
-
----
-
-## FedEngine (Event-Driven)
-
-### Description
-
-`FedEngine` (Full Event-Driven) pilote le runtime entièrement via les événements.
-
-Au lieu d’enchaîner les appels, il :
-
-* s’enregistre comme listener sur les événements du lifecycle
-* déclenche les étapes en réaction à ces événements
-
----
-
-### Fonctionnement
-
-Chaque phase est déclenchée par un événement :
-
-```text id="r5n2vk"
-runtimeInit → bootstrapReady → stageReady → globalsReady → actionReady → runtimeReady
-```
-
-Exemple :
-
-```ts id="z8f1tx"
-events.registerFlowListener("bootstrapReady", {
-  handler: async () => {
-    await this.ctx.runtime.setStage();
-  }
-});
-```
-
----
-
-### Exécution finale
-
-Lorsque `runtimeReady` est émis :
-
-```ts id="y3k8pw"
-await this.runner();
-```
-
----
-
-### Caractéristiques
-
-* entièrement basé sur les événements
-* découplé du flow procédural
-* extensible
-* observable
-
----
+Il appelle ensuite seulement `setInit()` : tout le reste découle des events.
 
 ### Rôle du flag `trigger`
 
-Le `FedEngine` repose sur les événements ayant :
+Un event ne déclenche les flow listeners que si les trois conditions sont réunies (`lib/managers/01-EventsManager.ts`) :
 
-```ts id="c6m2qs"
-trigger: true
-```
+* l’engine actif est `fed`
+* l’event est déclaré avec `trigger: true`
+* l’event n’est pas terminal (`error` ou `fatal`)
 
-Cela permet de définir quels événements pilotent réellement le flow.
-
----
-
-### Usage
-
-Adapté pour :
-
-* des architectures event-driven
-* des systèmes extensibles
-* des cas avancés (plugins, orchestration complexe)
+Les six events du tableau ci-dessus sont déclarés avec `trigger: true` (`lib/data/events/`).
 
 ---
 
 ## Runner
 
-Le `runner` est fourni par le `ModulesManager`.
+Le runner est fourni par `ModulesManager` (`lib/managers/70-ModulesManager.ts`).
 
-Il est responsable de :
+Il :
 
-* sélectionner l’action à exécuter
-* gérer les fallbacks (ex: help)
-* exécuter le hook d’action
+1. vérifie les avertissements du parser ; s’il y en a, il arrête le runtime avec un event terminal d’usage (`parserUsage*`) qui indique la commande d’aide
+2. récupère le hook de l’action résolue (event fatal `modulesMissingActionHook` s’il est absent)
+3. exécute le hook `onBeforeAction`, s’il existe
+4. exécute le hook d’action
+5. exécute le hook `onAfterAction`, s’il existe
 
-Les engines ne connaissent pas la logique métier :
-
-> ils se contentent d’exécuter le runner.
+Les engines ne connaissent pas ce contenu : ils se contentent d’appeler le runner.
 
 ---
 
 ## Contrat des engines
 
-Un engine doit impérativement :
+Un engine doit :
 
-* respecter l’ordre du runtime
-* appeler les méthodes du `RuntimeService`
-* ne jamais reconstruire le runtime lui-même
+* appeler les méthodes de phase de `RuntimeManager`, dans l’ordre
+* ne jamais construire ou modifier le runtime lui-même
 * exécuter le runner uniquement après `setReady()`
 
----
-
-## Relation avec le RuntimeService
-
-Les engines dépendent entièrement du `RuntimeService`.
-
-Ils doivent :
-
-* appeler ses méthodes (`setInit`, `setBootstrap`, etc.)
-* respecter les transitions
-* ne jamais bypasser son fonctionnement
-
-👉 Le `RuntimeService` reste le seul garant du runtime.
-
----
-
-## Rationalité
-
-Le design repose sur une séparation claire :
-
-* `RuntimeService` → construit le runtime
-* `Engine` → orchestre l’exécution
-
-Cela permet :
-
-* plusieurs stratégies d’exécution
-* une meilleure extensibilité
-* un runtime toujours cohérent
+`RuntimeManager` reste le garant de l’ordre : toute transition invalide émet l’event fatal `runtimeInvalidTransition` (`lib/managers/80-RuntimeManager.ts`).
 
 ---
 
 ## Limitations actuelles
 
-En v0.1 :
-
-* seulement deux engines disponibles
-* pas de système d’engine custom public
-* `FedEngine` dépend du système d’événements existant
-
-Ces limitations sont volontaires pour garder un core simple.
+* seulement deux engines, builtin
+* pas d’enregistrement d’engine custom
+* les engines reçoivent le contexte interne complet, alors qu’ils n’ont besoin que des méthodes de phase et du runner (`lib/managers/99-EnginesManager.ts`)
 
 ---
 
 ## Évolutions futures
 
-Les évolutions possibles incluent :
-
 * support d’engines custom
-* enrichissement du mode event-driven
+* surface réduite pour les engines (méthodes de phase et runner uniquement)
 * outils de debug pour le flow event-driven
 * intégration avec le futur système de plugins
-
----
-
-## Conclusion
-
-Les engines définissent comment le runtime est exécuté, sans jamais en modifier la construction.
-
-Deux approches sont proposées :
-
-* procédurale (`StandardEngine`)
-* event-driven (`FedEngine`)
-
-> le runtime reste identique, seule la manière de l’exécuter change.

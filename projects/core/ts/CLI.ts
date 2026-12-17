@@ -167,7 +167,7 @@ export class CLI<
 				showTS: false,
 				showEventPhase: false,
 			},
-			engine: 'fed',
+			engine: 'std',
 		},
 		helpers: {},
 		services: { snapshot: {}, tools: {}, runtime: {} },
