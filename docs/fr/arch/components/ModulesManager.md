@@ -23,6 +23,50 @@ Il :
 
 ---
 
+## Deux modes d’application
+
+Le dictionnaire `modules` de `CLI.init()` fixe le mode de l’application (`CoreModulesShape`, `lib/types/70-ModulesTypes.ts`) :
+
+| Mode | Déclaration | Ligne de commande |
+|---|---|---|
+| **action unique** (`CoreSingleModulesShape`) | la clé réservée `__defaultModule__`, plus éventuellement des modules à entrée globale | `<script> [globals] [args…]` |
+| **modulaire** (`CoreMultiModulesShape`) | des modules nommés, dont éventuellement des modules à entrée globale | `<script> [globals] module [sous-module…] [flags de module] [action] [flags d’action] [args…]` |
+
+Dans les deux modes, les modules builtin `help` et `version` sont présents : ce sont des modules à entrée globale (`--help` / `-h`, `--version` / `-v`, `lib/data/40-ModulesBuiltins.ts`).
+
+### Mode action unique
+
+```mermaid
+flowchart TD
+    APP["CLI.init({ modules })"] --> SINGLE["__defaultModule__<br/>singleAction.__singleAction__<br/>pas de flags de module ni d’action"]
+    APP --> HELP["help (builtin)<br/>entrée globale --help / -h"]
+    APP --> VERSION["version (builtin)<br/>entrée globale --version / -v"]
+    APP -. optionnel .-> GLOBAL["module custom à entrée globale<br/>defaultAction avec global"]
+    APP --x|interdit| OTHER["tout autre module<br/>event fatal modulesConflictModule"]
+```
+
+Règle : si `__defaultModule__` est déclaré, **tout autre module doit avoir une entrée globale**, builtin compris. Sinon, `ModulesManager` émet l’event fatal `modulesConflictModule` à son initialisation (`_resolveIndexes`, `lib/managers/70-ModulesManager.ts`).
+
+Exécution : la commande ne contient ni module ni action. Après les flags globaux, tous les tokens sont des arguments. Les modules à entrée globale restent accessibles par leur flag global (`--help`, `--version`, ou le flag d’un module custom).
+
+### Mode modulaire
+
+```mermaid
+flowchart TD
+    APP["CLI.init({ modules })"] --> ACTIONS["module à actions nommées<br/>actions"]
+    ACTIONS --> A1["action nommée"]
+    ACTIONS --> A2["action nommée"]
+    APP --> DEFAULT["module à action par défaut<br/>defaultAction.__defaultAction__"]
+    APP --> CONTAINER["container<br/>modules"]
+    CONTAINER --> LEAF["sous-module feuille<br/>actions ou defaultAction"]
+    CONTAINER --> NESTED["container de niveau 2<br/>modules"]
+    NESTED --> LEAF3["sous-module feuille de niveau 3"]
+    APP --> HELP["help / version (builtin)<br/>entrée globale"]
+    APP -. optionnel .-> GLOBAL["module custom à entrée globale<br/>defaultAction avec global"]
+```
+
+---
+
 ## Formes de modules
 
 Un module est déclaré dans l’option `modules` de `CLI.init()`. Sa forme fixe ce qu’il peut contenir (`lib/types/70-ModulesTypes.ts`) :
@@ -37,17 +81,28 @@ Un module est déclaré dans l’option `modules` de `CLI.init()`. Sa forme fixe
 
 Les actions nommées acceptent des alias et des flags ; l’action par défaut accepte des flags ; l’action unique n’accepte ni l’un ni l’autre. Chaque action peut déclarer `argsHint` pour l’aide.
 
-### Entrée globale
+### Modules à entrée globale
 
-Une action par défaut peut exposer un **flag global** qui sélectionne son module (`global`, `lib/types/70-ModulesTypes.ts`) :
+Un module à entrée globale (`DefaultGlobalActionModule`) expose un **flag global** qui sélectionne son module (`global` sur son action par défaut, `lib/types/70-ModulesTypes.ts`) :
 
 * ce flag est collecté par le builder des globals (groupe `actions` pour les modules custom, `core` pour les builtin)
 * il doit déclarer un flag CLI (CoreError `moduleGlobalMissingCli`) et ne peut pas déclarer de variable d’environnement (CoreError `moduleGlobalEnvForbidden`)
 * c’est ce mécanisme qui sélectionne `help` par `--help` / `-h` et `version` par `--version` / `-v`
 
-### Application à action unique
+Contraintes :
 
-Si `__defaultModule__` est déclaré, la commande ne contient ni module ni action : après les flags globaux, tous les tokens sont des arguments. Les modules builtin restent accessibles par leur flag global (`--help`, `--version`).
+* **uniquement une action par défaut** : ni `actions`, ni `singleAction`, ni flags de module, ni alias. L’action par défaut peut avoir ses propres flags (comme `help`)
+* **uniquement à la racine** : jamais sous-module d’un container
+* un container ne peut pas porter d’action par défaut, donc pas d’entrée globale
+
+Ce qui détecte une forme interdite :
+
+| Forme interdite | Détection |
+|---|---|
+| entrée globale sur un sous-module | CoreError `modulesInvalidSubModule` (`lib/builders/ModulesBuilder.ts`) |
+| container avec `defaultAction`, `actions`, `options` ou `singleAction` | CoreError `modulesInvalidContainer` (`lib/builders/ModulesBuilder.ts`) |
+| plusieurs formes d’action dans un même module (`actions` + `defaultAction`, etc.) | event fatal `modulesConflictAction` (`_validateActionContainer`, `lib/managers/70-ModulesManager.ts`) |
+| alias ou flags de module sur un module à entrée globale | erreur de compilation uniquement (`DefaultGlobalActionModule` : `aliases?: never`, `options?: never`) ; aucun contrôle à l’exécution |
 
 ---
 
@@ -69,6 +124,29 @@ Règles :
 * les alias sont rattachés au parent : l’alias `ex` de `workspaces.exclusions` n’existe que sous `workspaces`
 * sur la ligne de commande, chaque niveau est un mot ; un mot contenant `.` n’est jamais un module
 * un container doit être suivi directement d’un sous-module : un flag entre deux niveaux est une erreur
+
+---
+
+## Où vivent les flags
+
+```mermaid
+flowchart LR
+    AM["module à actions nommées"] --> AMF["flags de module ✓"]
+    AM --> NA["action nommée"] --> NAF["flags d’action ✓"]
+    DM["module à action par défaut"] --> DMF["flags de module ✗"]
+    DM --> DA["action par défaut"] --> DAF["flags d’action ✓"]
+    GM["module à entrée globale"] --> GMF["flags de module ✗"]
+    GM --> GA["action par défaut + global"] --> GAF["flags d’action ✓"]
+    SM["__defaultModule__"] --> SMF["flags de module ✗"]
+    SM --> SA["action unique"] --> SAF["flags d’action ✗"]
+    C["container"] --> CF["aucun flag ✗<br/>doit être suivi d’un sous-module"]
+```
+
+* seuls les modules à actions nommées ont des **flags de module** (`ModuleWithOptions`)
+* les actions nommées, les actions par défaut et les actions par défaut à entrée globale ont des **flags d’action** (`ActionWithOptions`)
+* l’action unique n’a aucun flag : une application à action unique ne lit que des flags globaux
+* un **container n’a jamais de flags** : il ne fait que router vers ses sous-modules (CoreError `modulesInvalidContainer`)
+* les flags globaux sont gérés par `GlobalsManager`, hors de cet arbre
 
 ---
 
