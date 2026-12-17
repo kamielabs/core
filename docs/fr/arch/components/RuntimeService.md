@@ -1,399 +1,57 @@
 # 🧱 RuntimeService
 
+Les chemins de code cités sont relatifs à `projects/core/ts/`.
+
 ## Description
 
-`RuntimeService` est le service responsable de la gestion globale du runtime.
+`RuntimeService` construit la **vue du runtime** transmise à chaque hook (`lib/services/RuntimeService.ts`).
 
-Il agit comme :
+Il est exposé dans le contexte interne sous `ctx.services.runtime`.
 
-* orchestrateur des phases d’exécution
-* garant de l’ordre de résolution
-* conteneur du runtime global
-* point d’accès au runtime pour les hooks
+Il n’a aucun état : chaque appel construit une nouvelle vue à partir des managers.
 
-Il centralise l’état du runtime et assure sa cohérence tout au long du lifecycle.
+Il n’orchestre rien : l’orchestration du runtime appartient à `RuntimeManager` (voir [RuntimeManager](./RuntimeManager.md)).
 
 ---
 
 ## But
 
-Le `RuntimeService` a trois objectifs principaux :
-
-* garantir un ordre d’exécution strict du runtime
-* fournir un runtime cohérent et accessible aux hooks
-* isoler les mutations runtime des données internes des managers
-
-Son rôle peut être résumé simplement :
-
-> orchestrer, sécuriser et exposer le runtime.
+> donner à chaque hook exactement ce qu’il doit voir du runtime, au moment où il s’exécute.
 
 ---
 
-## Pourquoi ce service existe
+## Les vues
 
-Le core repose sur plusieurs managers indépendants :
+| Méthode | Utilisée par | Facts figés | Draft mutable | `app` |
+|---|---|---|---|---|
+| `stageContext()` | hook de stage (`StagesManager`) | bootstrap | stage | ✓ |
+| `globalsContext()` | hook globals (`GlobalsManager`) | bootstrap, stage | globals | ✓ |
+| `moduleContext()` | hook de module (`ModulesManager`) | bootstrap, stage, globals | module | ✓ |
+| `actionContext()` | hooks before action, action et after action (runner de `ModulesManager`) | runtime complet | – | ✓ |
 
-* bootstrap
-* stages
-* i18n
-* globals
-* modules
-
-Mais sans coordination centrale :
-
-* l’ordre d’exécution pourrait être incohérent
-* les données pourraient être accédées trop tôt
-* les mutations pourraient impacter directement les managers
-
-`RuntimeService` existe pour :
-
-* imposer une séquence d’exécution stricte
-* centraliser les données runtime
-* garantir l’intégrité du système
+Ce sont les managers qui appellent `RuntimeService`, au moment d’exécuter leur hook (`lib/managers/30-StagesManager.ts`, `lib/managers/60-GlobalsManager.ts`, `lib/managers/70-ModulesManager.ts`).
 
 ---
 
-## 🔒 Nature du runtime
+## Ce qui est figé, ce qui ne l’est pas
 
-Le runtime suit un modèle strict :
-
-* exécution linéaire
-* transitions déterministes
-* progression irréversible
-
-Une fois une phase validée :
-
-* elle ne peut pas être rejouée
-* elle ne peut pas être rollback
-* elle ne peut pas être modifiée
-
-> Le runtime avance toujours vers l’état final (ready), sans retour arrière.
-
-Ce choix est volontaire afin de garantir :
-
-* simplicité
-* prédictibilité
-* facilité de debugging
+* **le conteneur de la vue** est figé en surface (`Object.freeze`) : ses propriétés ne peuvent pas être remplacées
+* **les facts des phases terminées** sont figés en profondeur par leur manager
+* **le draft de la phase en cours** est le draft du manager lui-même, transmis par référence : le hook peut le modifier, et ses modifications deviennent les facts de la phase
+* **`app`** n’est jamais figé
 
 ---
 
-## Orchestration du runtime
+## Pourquoi c’est un service
 
-Le runtime est construit étape par étape via des méthodes explicites :
-
-```ts
-setInit()
-setBootstrap()
-setStage()
-setGlobals()
-setAction()
-setReady()
-```
-
-Chaque étape :
-
-* déclenche la résolution d’un manager
-* met à jour l’état interne
-* enrichit le runtime global
-* émet des événements
-
----
-
-## Ordre d’exécution
-
-Le runtime suit une séquence stricte :
-
-```text
-init → bootstrap → stage → i18n → globals → module → ready
-```
-
-Les transitions sont contrôlées via un système interne :
-
-```ts
-_runtimeTransitions
-```
-
-Toute transition invalide déclenche une erreur :
-
-```ts
-INVALID_RUNTIME_TRANSITION
-```
-
----
-
-## Gestion des états
-
-Le service maintient un état courant :
-
-```ts
-_runtimeState
-```
-
-Et expose :
-
-* `getState()` → état courant
-* `isState()` → vérification d’état
-
-Cela permet :
-
-* de tracer l’avancement du runtime
-* de sécuriser les transitions
-* de faciliter le debug
-
----
-
-## Construction du runtime
-
-Le runtime est construit progressivement dans un objet `_draft` :
-
-```ts
-this._draft.bootstrap = ...
-this._draft.stage = ...
-this._draft.globals = ...
-this._draft.module = ...
-```
-
-Puis figé à la fin :
-
-```ts
-this.setResolved(this._draft);
-```
-
----
-
-## Mutation contrôlée
-
-Un point fondamental :
-
-> les hooks ne modifient jamais les managers.
-
-Les mutations passent par :
-
-* le runtime global (via `_draft`)
-* des tools contrôlés
-
-Cela garantit :
-
-* l’intégrité des données des managers
-* une séparation claire entre déclaration et exécution
-* une traçabilité des modifications
-
----
-
-## Relation avec les hooks
-
-Le `RuntimeService` fournit des contextes adaptés à chaque phase.
-
----
-
-### Stage
-
-```ts
-stageContext()
-```
-
-Contient :
-
-* `bootstrap`
-* `stage` (draft)
-
----
-
-### Globals
-
-```ts
-globalsContext()
-```
-
-Contient :
-
-* `bootstrap`
-* `stage`
-* `globals` (draft)
-
----
-
-### Module
-
-```ts
-moduleContext()
-```
-
-Contient :
-
-* `bootstrap`
-* `stage`
-* `globals`
-* `module` (draft)
-
----
-
-### Action
-
-```ts
-actionContext()
-```
-
-Contient :
-
-* runtime complet et figé
-
----
-
-## Rôle dans l’i18n et le parser
-
-Le `RuntimeService` déclenche implicitement :
-
-* la résolution de `I18nManager` après les stages
-* l’initialisation du parser
-
-Les engines n’ont pas connaissance directe de ces étapes.
-
-Cela permet :
-
-> de centraliser toute la logique d’orchestration au même endroit.
-
----
-
-## Relation avec les engines
-
-Les engines doivent :
-
-* appeler les méthodes `set*()` dans l’ordre
-* ne jamais reconstruire le runtime eux-mêmes
-
-Le `RuntimeService` impose donc un contrat strict :
-
-> l’engine orchestre, mais ne décide pas du runtime.
-
----
-
-## Événements
-
-Chaque étape émet des événements :
-
-* `runtimeInit`
-* `bootstrapInit` / `bootstrapReady`
-* `stageInit` / `stageReady`
-* `globalsInit` / `globalsReady`
-* `actionInit` / `actionReady`
-* `runtimeReady`
-
-Cela permet :
-
-* un suivi complet du lifecycle
-* un pilotage event-driven (FedEngine)
-* une observabilité totale
-
----
-
-## Séparation avec les managers
-
-Les managers :
-
-* produisent des données
-* sont responsables de leur résolution
-
-Le `RuntimeService` :
-
-* orchestre leur exécution
-* agrège leurs résultats
-* expose une vue unifiée
-
-Cette séparation est essentielle.
-
----
-
-## Rationalité
-
-Le design repose sur une idée forte :
-
-> un runtime doit être construit, pas improvisé.
-
-Cela implique :
-
-* une séquence stricte
-* un état contrôlé
-* une mutation limitée
-* une séparation claire des responsabilités
-
-Le `RuntimeService` est le garant de ces règles.
+`RuntimeService` ne construit ni ne garantit le runtime : il expose, pour les hooks, ce que les managers ont déjà construit.
 
 ---
 
 ## Relations
 
-### Avec les managers
+* **Managers de phase** : il lit leur draft (`getDraft()`) ou leurs facts (`getResolved()`)
+* **RuntimeManager** : il lit le runtime complet (`getResolved()`) et `app` (`getApp()`)
+* **ToolsService** et **SnapshotService** : construisent les autres parties du contexte des hooks (`tools`, `snapshot`)
 
-Il appelle :
-
-* `bootstrap.resolve()`
-* `stages.resolve()`
-* `i18n.resolve()`
-* `globals.resolve()`
-* `modules.resolve()`
-
----
-
-### Avec `EventsManager`
-
-Il émet tous les événements du lifecycle.
-
----
-
-### Avec `ToolsService`
-
-Les tools modifient indirectement le runtime via ce service.
-
----
-
-### Avec les hooks
-
-Il fournit les contextes runtime à chaque phase.
-
----
-
-### Avec les engines
-
-Il impose le flow d’exécution.
-
----
-
-## Limitations actuelles
-
-En v0.1 :
-
-* orchestration encore simple
-* pas de contrôle avancé des erreurs
-* transitions fixes
-* pas de rollback possible
-
-Ces choix sont volontaires pour garder un core simple et déterministe.
-
----
-
-## Évolutions futures
-
-Les évolutions possibles incluent :
-
-* instrumentation du runtime
-* debug runtime avancé
-* hooks internes supplémentaires
-
----
-
-## Conclusion
-
-`RuntimeService` est la colonne vertébrale du core.
-
-Il ne contient pas de logique métier, mais il garantit que tout le reste fonctionne correctement.
-
-> il ne fait pas le travail… mais il s’assure que le travail est fait dans le bon ordre, au bon moment, et de la bonne manière.
-
-C’est cette rigueur qui permet au core d’être :
-
-* prévisible
-* extensible
-* robuste
-
----
+Voir [HOOKING](../HOOKING.md) pour le contexte complet reçu par chaque hook.

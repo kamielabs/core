@@ -101,7 +101,12 @@ Informations sur le script courant :
 
 ### Environment variables
 
-Une copie brute de `process.env`, stockée dans `runtime.envs`.
+Une copie de `process.env`, stockée dans `envs`, **sans** `_NODE_CLI_STAGE` (`lib/managers/20-BootstrapManager.ts`) :
+
+* `_NODE_CLI_STAGE` est un mécanisme interne de sélection du stage, pas une donnée applicative
+* `StagesManager` lit directement l’expression littérale `process.env._NODE_CLI_STAGE`, pour qu’un build applicatif puisse la remplacer à la compilation (par exemple figer le stage d’une release)
+* la source fiable du stage actif est donc `runtime.stage.name`, jamais `bootstrap.envs`
+* une option globale déclarée avec `env: "_NODE_CLI_STAGE"` ne se résout jamais depuis l’environnement
 
 ---
 
@@ -109,11 +114,10 @@ Une copie brute de `process.env`, stockée dans `runtime.envs`.
 
 La résolution suit une logique simple :
 
-1. émettre un événement interne d’initialisation du bootstrap
-2. lire l’environnement d’exécution courant
-3. extraire les informations minimales du script et du shell
-4. construire les `RuntimeCoreFacts`
-5. marquer le manager comme résolu
+1. lire l’environnement d’exécution courant
+2. extraire les informations minimales du script et du shell
+3. construire les `RuntimeCoreFacts`
+4. les copier et les figer (`deepClone`, `deepFreeze`)
 
 Le manager ne dépend d’aucun autre état runtime préalable.
 
@@ -138,11 +142,10 @@ Cela garantit aussi une meilleure portabilité future : la logique de récupéra
 
 ## Relations
 
-### Avec `RuntimeService`
+### Avec `RuntimeManager`
 
-Les facts produits par `BootstrapManager` servent de base au runtime global.
+`RuntimeManager.setBootstrap()` appelle `resolve()`, puis range les facts figés dans le runtime (`lib/managers/80-RuntimeManager.ts`).
 
-Ils sont ensuite injectés dans le flux général du runtime via les services et managers suivants.
 
 ### Avec `StagesManager`
 
@@ -154,17 +157,16 @@ Les stages s’appuient sur le contexte de base fourni par le bootstrap, notamme
 
 ### Avec le "parser" et les autres managers
 
-Le parser et les autres managers ne lisent pas directement le shell ou `process.*`.
+Le parser et `GlobalsManager` s’appuient sur les facts du bootstrap (arguments, variables d’environnement).
 
-Ils doivent s’appuyer sur les facts déjà construits par le bootstrap.
+Exception : `StagesManager` lit directement `process.env`, pour le nom du stage (`_NODE_CLI_STAGE`, voir plus haut) et pour les valeurs des options de stage (`lib/managers/30-StagesManager.ts`).
 
 Cela renforce la cohérence interne du core.
 
 ### Avec `EventsManager`
 
-Le manager émet un événement interne au démarrage de sa résolution.
+Le manager n’émet aucun event lui-même : `bootstrapInit` et `bootstrapReady` sont émis par `RuntimeManager` autour de sa résolution.
 
-Cette émission permet de tracer l’entrée dans la phase bootstrap dès les premiers instants du runtime.
 
 ---
 

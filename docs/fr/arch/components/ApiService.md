@@ -2,7 +2,9 @@
 
 ## Description
 
-`ApiService` est le service qui expose l’API développeur du core.
+`ApiService` expose l’API développeur du core (`lib/api/ApiService.ts`).
+
+C’est une **API** du core, pas un service de `ctx.services` : il est exposé dans le contexte interne sous `ctx.api.devapi`.
 
 Il constitue la façade officielle permettant de déclarer des hooks et d’interagir avec le runtime de manière contrôlée.
 
@@ -180,6 +182,19 @@ Permet de définir l’exécution réelle d’une action.
 
 C’est le point d’entrée principal du code métier.
 
+Pour un sous-module, `module` est son chemin pointé (`"workspaces.exclusions"`).
+
+#### Hooks autour de l’action
+
+```ts
+onBeforeAction(hook)
+onAfterAction(hook)
+```
+
+Exécutés par le runner, juste avant et juste après le hook d’action, quelle que soit l’action résolue.
+
+Le détail de chaque hook (moment, contexte reçu, règles) est décrit dans [HOOKING](../HOOKING.md).
+
 ---
 
 ## Typage
@@ -211,8 +226,8 @@ Le développeur accède à `ApiService` via la méthode `cli.hooks()`, qui retou
 Cela permet :
 
 * de limiter l’exposition de l’API
-* de contrôler le moment d’exécution
-* de garantir que les hooks sont déclarés au bon moment du lifecycle
+
+Les hooks doivent être enregistrés entre `CLI.init()` et `cli.run()`. Le core ne vérifie pas ce moment : il n’existe pas de garde contre un enregistrement tardif.
 
 ---
 
@@ -249,10 +264,9 @@ Il ne contient aucune logique propre.
 
 ### Avec le développeur
 
-C’est le seul point d’entrée officiel pour :
+C’est le seul point d’entrée officiel pour déclarer des hooks.
 
-* déclarer des hooks
-* configurer le comportement du runtime
+`CLI` expose aussi `cli.ctx()`, qui donne accès au contexte interne complet. C’est une surface bas niveau, réservée au travail interne et au debug ; l’API stable reste `cli.hooks()` (`CLI.ts`).
 
 ---
 
