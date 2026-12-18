@@ -4,9 +4,8 @@
 // - Built-in modules (every BUILTIN_MODULES key) are RESERVED and cannot be overridden
 // - The module TREE shape (containers, depth, names) is validated here: it is
 //   static, needs no event system, and the types cannot protect untyped input
-
-// TODO: ARCHITECTURE (future)
-// Evaluate moving validation + indexing into Builders instead of Managers
+// - Builders run before the event system exists: static checks (builtin/custom collisions, structure) happen here, before any merge, and fail with CoreError
+// - Open question (RFC-0002, not planned): keep builtins and customs separate for the whole runtime instead of merging them
 
 import { BUILTIN_MODULES, MODULES_MAX_DEPTH } from "@data";
 import { CoreModulesShape } from "@types";

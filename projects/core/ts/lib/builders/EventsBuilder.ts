@@ -1,17 +1,9 @@
 // NOTE: Builders Role
-// - Builders perform lightweight pre-checks only (e.g. duplicate prevention with builtins)
-// - Full validation (format, indexing, invariants) MUST be done in the corresponding Manager (EventsManager)
-// - Managers are the single source of truth for runtime validation logic
-
-// TODO: ARCHITECTURE (future)
-// Two possible directions:
-// 1. Keep current model:
-//    - Builders: minimal pre-checks + merge
-//    - Managers: full validation + index construction (current approach)
-// 2. Move full validation + indexing into Builders:
-//    - Builders produce fully validated + indexed structures
-//    - Managers become pure consumers
-// → Trade-off to evaluate: separation of concerns vs faster init & simpler Managers
+// - Builders run before the event system exists: static checks (builtin/custom collisions, structure) happen here, before any merge, and fail with CoreError
+// - EventsBuilder checks key/name invariants, duplicates with builtins and the reserved "core." namespace
+// - EventsBuilder also builds the declaration indexes (byName, byKind, byPhase, byLevel)
+// - EventsManager only keeps the runtime history and its own indexes
+// - Open question (RFC-0002, not planned): keep builtins and customs separate for the whole runtime instead of merging them
 
 import { BUILTIN_EVENTS } from "@data";
 import { CoreError, CoreHelpers } from "@helpers";
@@ -34,11 +26,7 @@ import { CoreEventKind, CoreEventPhase, CoreLevel, CoreEventsShape, CoreEventsSh
  * - Preserve strong typing via intersection
  *
  * Non-responsibilities:
- * - No deep validation (format, structure, etc.)
- * - No indexing
- * - No runtime guarantees
- *
- * These are handled later by the EventsManager during initialization.
+ * - No runtime guarantees: the runtime history and its indexes belong to EventsManager
  *
  * Architectural note:
  * - unlike the other builders, this one is expected to remain relevant longer
@@ -57,7 +45,7 @@ export function buildEvents<TCustom extends CoreEventsShape = {}>(custom?: TCust
 	 *
 	 * Invariant:
 	 * - Built-in events are immutable and cannot be shadowed
-	 * - 'CORE_' namespace is reserved for internal events
+	 * - 'core.' namespace is reserved for internal events
 	 */
 	const keyIndex = new Set<string>();
 	const indexes = {
@@ -172,7 +160,7 @@ export function buildEvents<TCustom extends CoreEventsShape = {}>(custom?: TCust
 	/**
 	 * Merge built-in and custom events.
 	 *
-	 * NOTE: Custom events extend built-ins, Order ensures built-ins cannot be overridden
+	 * NOTE: Built-in overrides are rejected above; the spread order does not protect them.
 	 */
 	const merged = {
 		...BUILTIN_EVENTS,
@@ -190,6 +178,5 @@ export function buildEvents<TCustom extends CoreEventsShape = {}>(custom?: TCust
 	 * - Custom events are merged with correct typing
 	 */
 	return shape;
-	// return merged as typeof BUILTIN_EVENTS & TCustom;
 }
 

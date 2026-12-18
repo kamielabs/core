@@ -2,6 +2,8 @@
 // - Builders perform minimal checks only
 // - Full validation (structure, duplicates, indexing) is handled by GlobalsManager
 // - "core" and "actions" namespaces are RESERVED and cannot be overridden or extended
+// - Builders run before the event system exists: static checks (builtin/custom collisions, structure) happen here, before any merge, and fail with CoreError
+// - Open question (RFC-0002, not planned): keep builtins and customs separate for the whole runtime instead of merging them
 
 import {
 	BUILTIN_GLOBALS,

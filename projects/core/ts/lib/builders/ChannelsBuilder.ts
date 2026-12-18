@@ -1,24 +1,15 @@
 // NOTE: Builders Role
-// - Builders perform lightweight pre-checks only (e.g. duplicate prevention with builtins)
-// - Full validation (format, indexing, invariants) MUST be done in the corresponding Manager (EventsManager)
-// - Managers are the single source of truth for runtime validation logic
-
-// TODO: ARCHITECTURE (future)
-// Two possible directions:
-// 1. Keep current model:
-//    - Builders: minimal pre-checks + merge
-//    - Managers: full validation + index construction (current approach)
-// 2. Move full validation + indexing into Builders:
-//    - Builders produce fully validated + indexed structures
-//    - Managers become pure consumers
-// → Trade-off to evaluate: separation of concerns vs faster init & simpler Managers
+// - Builders run before the event system exists: static checks (builtin/custom collisions, structure) happen here, before any merge, and fail with CoreError
+// - ChannelsBuilder is the only check on channel declarations: it rejects a custom channel named like a builtin
+// - ChannelsManager does not validate declarations further
+// - Open question (RFC-0002, not planned): keep builtins and customs separate for the whole runtime instead of merging them
 
 import { BUILTIN_CHANNELS, FinalChannels } from "@data";
 import { CoreError } from "@helpers";
 import { CoreChannelsShape } from "@types";
 
 /**
- * buildEvents
+ * buildChannels
  *
  * Merges built-in channels with user-defined custom channels.
  *
@@ -38,12 +29,10 @@ import { CoreChannelsShape } from "@types";
  * - No indexing
  * - No runtime guarantees
  *
- * These are handled later by the EventsManager during initialization.
- *
  * @template TCustom - Custom channels shape
  * @param custom - Optional custom channels definition
  *
- * @throws CoreError if a custom channel overrides a built-in event
+ * @throws CoreError if a custom channel overrides a built-in channel
  *
  * @returns Merged channels dictionary (builtins + custom)
  */
@@ -74,7 +63,7 @@ export function buildChannels<TCustom extends CoreChannelsShape = {}>(custom?: T
 	/**
 	 * Merge built-in and custom channels.
 	 *
-	 * NOTE: Custom events extend built-ins, Order ensures built-ins cannot be overridden
+	 * NOTE: Built-in overrides are rejected above; the spread order does not protect them.
 	 */
 	return {
 		...BUILTIN_CHANNELS,
