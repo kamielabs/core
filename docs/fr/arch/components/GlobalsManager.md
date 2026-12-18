@@ -155,10 +155,18 @@ Un groupe est **purement organisationnel** :
 * il range les options dans la déclaration et dans les facts (`{ groupe: { option: valeur } }`), mais ce n’est pas un espace de noms.
 * Sur la ligne de commande, les globals n’ont qu’un seul scope : le parser les lit à plat, par nom d’option (`applyFlag`, `lib/helpers/ParserHelpers.ts`).
 * Un nom d’option est donc unique parmi **tous** les globals, quel que soit le groupe.
+* Un même nom d’option déclaré deux fois **dans un même groupe** n’est pas un trou de Core mais une limite du langage :
+  * un objet JavaScript ne garde qu’une clé, la dernière déclarée, avant même que Core ne lise la déclaration.
+  * Seul TypeScript le signale (erreur TS1117, « An object literal cannot have multiple properties with the same name »).
+  * Core ne peut pas le détecter.
 
 ---
 
 ## À faire
 
-* **contrôler à l’initialisation** qu’un même nom d’option n’existe pas dans deux groupes : aujourd’hui rien ne l’interdit, et le conflit n’apparaît qu’à l’exécution, quand les deux flags sont passés (`parserDuplicateFlag`)
+* **contrôler à l’initialisation** qu’un même nom d’option n’existe pas dans deux groupes. Aujourd’hui aucun contrôle ne l’interdit :
+  * ni au build : `buildGlobals` (`lib/builders/GlobalsBuilder.ts`) fusionne les déclarations sans regarder les noms d’option ;
+  * ni à l’indexation : `_resolveIndexes` (`lib/managers/60-GlobalsManager.ts`) refuse seulement une variable d’environnement en double (`globalsDuplicateEnv`) et un flag CLI en double (`globalsDuplicateFlag`), pas un nom d’option.
+  * Le conflit n’apparaît qu’à l’exécution, quand les deux flags sont passés : le parser range les globals à plat par nom d’option (`resolveGlobals`, `lib/managers/50-ParserManager.ts`).
+  Le second flag lève l’event `parserDuplicateFlag`, de niveau **warning** (`lib/data/events/ParserEvents.ts`), et sa valeur est ignorée (`applyFlag`, `lib/helpers/ParserHelpers.ts`).
 * idée non tranchée, rien à faire : une forme de flag global **sans persistance** (préférence d’exécution à la demande). `env` reste obligatoire sur les globals custom, car c’est lui qui rend un global persistant
