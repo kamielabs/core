@@ -134,10 +134,13 @@ Méthodes de lecture :
 
 ## À faire
 
-* **supprimer les reliques de l’ancien i18n**, inutiles quelles que soient les évolutions futures (on refera proprement le nécessaire et les shapes) :
-  * `tr()` (`lib/managers/40-I18nManager.ts`), appelé nulle part
-  * `lib/data/locales/events.ts` (`BUILTIN_EN_EVENT_TRANSLATIONS`) et `BUILTIN_TRANSLATIONS` (`lib/data/10-LocalesBuiltins.ts`), utilisés nulle part : les textes source sont les `template` des events
-* **revoir les events i18n jamais émis** (`lib/data/events/I18nEvents.ts`) :
+* **reliques de l’ancien i18n supprimées en rc.6** :
+  * `tr()` (`lib/managers/40-I18nManager.ts`)
+  * le dossier `lib/data/locales/` (`BUILTIN_EN_EVENT_TRANSLATIONS`)
+  * `lib/data/10-LocalesBuiltins.ts` (`BUILTIN_TRANSLATIONS`)
+  * l’alias `@locales` (`tsconfig.paths.json`, `lib/generated/paths.ts`)
+  * les textes source sont les `template` des events et les déclarations ; les autres langues viennent des catalogues JSON du `localesDir` du stage
+* **events i18n supprimés en rc.6** : 7 events déclarés mais émis nulle part ont été retirés de `lib/data/events/I18nEvents.ts` :
   * `i18nMissingLang`
   * `i18nMissingBuiltinMessage`
   * `i18nTranslationsLoadFailed`
@@ -145,6 +148,6 @@ Méthodes de lecture :
   * `i18nUnknownTranslationKeys`
   * `i18nMissingResolvedTranslation`
   * `i18nMissingMessageValues`
-Certains doivent être utilisés, les autres supprimés : à décider un par un. Candidat évident : `i18nMissingMessageValues` pour un placeholder sans valeur, aujourd’hui silencieux. `i18nFallbackUsed` est bien émis et n’est pas concerné
+  * on en réintroduira si une évolution de l’i18n en a besoin ; piste déjà notée : un event pour un placeholder sans valeur, aujourd’hui silencieux. `i18nFallbackUsed` est bien émis et reste
 * **rétablir les mécanismes de développement** : traduction partielle d’un catalogue et détection des clés manquantes ou inconnues, sans perdre toute la langue. Le tout ou rien reste la règle en production
 * revoir la place de l’i18n avant le stage (note de kame, pas pour v0.1)

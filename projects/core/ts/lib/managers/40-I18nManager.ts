@@ -349,47 +349,6 @@ export class I18nManager<
 	// 	});
 	// }
 
-	/**
-	 * Translate a statically declared key into its resolved runtime string.
-	 *
-	 * Behavior:
-	 * - The translation dictionary must already be resolved
-	 * - The key is restricted to builtin and custom i18n declarations
-	 * - Placeholder values are injected through `_inject()`
-	 * - The resolved translation content is returned directly as a string
-	 *
-	 * Runtime guarantees:
-	 * - Every declared key was validated during `resolve()`
-	 * - No language fallback occurs at lookup time
-	 * - No translation source is loaded or reinterpreted at lookup time
-	 * - The active language and translation dictionary remain immutable
-	 *   for the whole execution
-	 *
-	 * Guard behavior:
-	 * - If called before resolution, `getResolved()` emits `i18nNotResolved`
-	 * - A missing dictionary entry represents an impossible runtime state
-	 *
-	 * @param key - Statically declared translation key
-	 * @param options - Optional runtime placeholder values
-	 * @returns Resolved and injected translation string
-	 */
-	public tr(
-		key: string,
-		options?: { values?: Record<string, string> }
-	): string {
-		const facts = this._resolved;
-		if (facts === undefined) {
-			this._ctx.events.throw("i18nMissingResolved");
-		}
-
-		const template = facts.translations.declarations[key];
-		if (!Object.hasOwn(facts.translations.declarations, key) || template === undefined) {
-			this._ctx.events.throw("i18nMissingTranslationKeys", { details: [key] });
-		}
-
-		return this._ctx.helpers.i18n.inject(template, options?.values);
-	}
-
 	public trEvent(
 		key: string,
 		options?: { values?: Record<string, string> }

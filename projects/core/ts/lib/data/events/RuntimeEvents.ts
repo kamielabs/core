@@ -63,14 +63,6 @@ export const BUILTIN_RUNTIME_EVENTS = {
 		scope: CoreEventScope.core,
 		trigger: true
 	},
-	runtimeErrorModuleHelp: {
-		name: 'core.runtime.error.module.help',
-		level: CoreLevel.error,
-		kind: CoreEventKind.message,
-		template: "Full Help: {helpCli} help/--help",
-		phase: CoreEventPhase.runtime,
-		scope: CoreEventScope.app,
-	},
 	runtimeReady: {
 		name: 'core.runtime.ready',
 		level: CoreLevel.trace,

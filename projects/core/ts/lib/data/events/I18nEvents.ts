@@ -54,45 +54,8 @@ export const BUILTIN_I18N_EVENTS = {
 		scope: CoreEventScope.app
 	},
 	// I18n Lang & Messages Resolution Fatal & Error
-	i18nMissingLang: {
-		name: 'core.i18n.missing.lang',
-		level: CoreLevel.fatal,
-		kind: CoreEventKind.signal,
-		phase: CoreEventPhase.i18n,
-		scope: CoreEventScope.app
-	},
-	i18nMissingBuiltinMessage: {
-		name: 'core.i18n.missing.builtin.message',
-		level: CoreLevel.fatal,
-		kind: CoreEventKind.signal,
-		phase: CoreEventPhase.i18n,
-		scope: CoreEventScope.app
-	},
-	i18nTranslationsLoadFailed: {
-		name: 'core.i18n.translations.load.failed',
-		kind: CoreEventKind.signal,
-		level: CoreLevel.fatal,
-		phase: CoreEventPhase.i18n,
-		scope: CoreEventScope.app
-	},
-
-	i18nInvalidTranslationEntries: {
-		name: 'core.i18n.invalid.translation.entries',
-		kind: CoreEventKind.signal,
-		level: CoreLevel.fatal,
-		phase: CoreEventPhase.i18n,
-		scope: CoreEventScope.app
-	},
-
 	i18nMissingTranslationKeys: {
 		name: 'core.i18n.missing.translation.keys',
-		kind: CoreEventKind.signal,
-		level: CoreLevel.fatal,
-		phase: CoreEventPhase.i18n,
-		scope: CoreEventScope.app
-	},
-	i18nUnknownTranslationKeys: {
-		name: 'core.i18n.unknown.translation.keys',
 		kind: CoreEventKind.signal,
 		level: CoreLevel.fatal,
 		phase: CoreEventPhase.i18n,
@@ -113,20 +76,6 @@ export const BUILTIN_I18N_EVENTS = {
 	// 	phase: CoreEventPhase.i18n,
 	// 	scope: CoreEventScope.app
 	// },
-	i18nMissingResolvedTranslation: {
-		name: 'core.i18n.missing.resolved.translation',
-		level: CoreLevel.fatal,
-		kind: CoreEventKind.signal,
-		phase: CoreEventPhase.i18n,
-		scope: CoreEventScope.app
-	},
-	i18nMissingMessageValues: {
-		name: 'core.i18n.missing.message.values',
-		level: CoreLevel.warning,
-		kind: CoreEventKind.signal,
-		phase: CoreEventPhase.i18n,
-		scope: CoreEventScope.app
-	},
 	i18nFallbackUsed: {
 		name: 'core.i18n.fallback.used',
 		level: CoreLevel.warning,

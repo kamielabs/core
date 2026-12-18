@@ -71,7 +71,7 @@ export const BUILTIN_STAGES_EVENTS = {
 	},
 	stageMissing: {
 		name: 'core.stage.missing',
-		level: CoreLevel.fatal,
+		level: CoreLevel.error,
 		kind: CoreEventKind.signal,
 		phase: CoreEventPhase.stage,
 		scope: CoreEventScope.app
@@ -83,22 +83,8 @@ export const BUILTIN_STAGES_EVENTS = {
 		phase: CoreEventPhase.stage,
 		scope: CoreEventScope.app
 	},
-	stageMissingLocalesDir: {
-		name: 'core.stage.missing.locales.dir',
-		level: CoreLevel.fatal,
-		kind: CoreEventKind.signal,
-		phase: CoreEventPhase.stage,
-		scope: CoreEventScope.app
-	},
 	stageMissingLang: {
 		name: 'core.stage.missing.lang',
-		level: CoreLevel.fatal,
-		kind: CoreEventKind.signal,
-		phase: CoreEventPhase.stage,
-		scope: CoreEventScope.app
-	},
-	stageMissingWorkingDir: {
-		name: 'core.stage.missing.working.dir',
 		level: CoreLevel.fatal,
 		kind: CoreEventKind.signal,
 		phase: CoreEventPhase.stage,

@@ -56,7 +56,7 @@ Le stage actif est lu dans `process.env._NODE_CLI_STAGE`, directement par `Stage
 C’est un **choix de sécurité** (gardien) : un CLI transpilé fige cette lecture sur un stage précis (par exemple `release`), et l’environnement de l’utilisateur ne peut plus en injecter un autre.
 
 * absente, vide, ou égale au setting `defaultStageName` : stage `default`
-* sinon : le stage de ce nom (`default` compris) ; s’il n’existe pas, event fatal `stageMissing`
+* sinon : le stage de ce nom (`default` compris) ; s’il n’existe pas, event error `stageMissing` (erreur d’utilisation)
 
 `defaultStageName` ne renomme pas le stage builtin : il change le nom qui sélectionne `default` et le nom affiché (`getDisplayStageName`, `lib/helpers/CoreHelpers.ts`).
 
@@ -135,6 +135,6 @@ Le contexte complet est décrit dans [HOOKING](../HOOKING.md).
 C’est un reliquat : elle doit lever une `CoreError` ou une `CoreEventError` selon le régime d’erreur du moment (voir [DESIGN_PRINCIPLES](../../design/DESIGN_PRINCIPLES.md))
 * **contrôler à l’initialisation** qu’aucun stage custom ne porte le nom donné au stage par défaut (`defaultStageName`, par exemple `dev`) :
 aujourd’hui un tel stage n’est jamais sélectionnable et rien ne le signale (warning en tête de `30-StagesManager.ts`)
-* **supprimer complètement la notion de répertoire de travail** (`workingDir`, event `stageMissingWorkingDir`, constante `WORKING_DIR_ENV`, code commenté dans `_coreStageHook`) :
+* **supprimer complètement la notion de répertoire de travail** (`workingDir`, constante `WORKING_DIR_ENV`, code commenté dans `_coreStageHook` ; l’event `stageMissingWorkingDir` est déjà supprimé) :
 elle vient de l’ancien modèle et n’existe plus
 * **ajouter des traces de debug** sur la résolution des options (source retenue pour chaque valeur), TODO déjà présent dans le code
