@@ -14,9 +14,7 @@ import {
 	FlagIndex,
 	IndexedFlag,
 	ModuleFlagIndexEntries,
-	ModuleIndex,
-	RuntimeCoreEvent,
-	UsageRoute
+	ModuleIndex
 } from "@types";
 
 /**
@@ -60,40 +58,7 @@ export class ModulesHelpers {
 	public hasDefaultAction(obj: unknown): obj is { defaultAction: Record<string, any> } {
 		return typeof obj === 'object' && obj !== null && "defaultAction" in obj;
 	}
-	public resolveUsageRoute(
-		events: RuntimeCoreEvent<string>[],
-	): UsageRoute {
-		if (events.length !== 1) {
-			return "fullUsage";
-		}
 
-		const event = events[0]!;
-		switch (event.name) {
-			case 'CORE_PARSER_UNKNOWN_MODULE':
-				return "fullUsage";
-			case 'CORE_PARSER_MISSING_MODULE':
-				return "fullUsage";
-			case 'CORE_PARSER_UNKNOWN_ACTION':
-				return "moduleUsage";
-			case 'CORE_PARSER_MISSING_ACTION':
-				return "moduleUsage";
-			case 'CORE_PARSER_UNKNOWN_GLOBAL_FLAG':
-				return "fullUsage";
-			case 'CORE_PARSER_UNKNOWN_MODULE_FLAG':
-				return "moduleUsage";
-			case 'CORE_PARSER_UNKNOWN_ACTION_FLAG':
-				return "actionUsage";
-			case 'CORE_PARSER_DUPLICATE_FLAG':
-				return "flagUsage";
-			case 'CORE_PARSER_MISSING_FLAG_VALUE':
-				return "flagUsage";
-			case 'CORE_PARSER_UNEXPECTED_FLAG_VALUE':
-				return "flagUsage";
-			case 'CORE_PARSER_INVALID_SHORT_GROUP':
-				return "flagUsage";
-			default: return "fullUsage";
-		}
-	}
 	/**
 	 * buildModuleFlagIndex
 	 *
