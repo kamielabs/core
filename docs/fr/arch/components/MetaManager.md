@@ -104,7 +104,7 @@ Le manager est créé avec un dictionnaire statique (`lib/managers/10-MetaManage
 
 ```ts
 CLI.init({
-  meta: { name: "wsc", version: "0.1.0", author: "kame" }
+  meta: { name: "mycli", version: "1.2.0", author: "acme" }
 });
 ```
 

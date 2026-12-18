@@ -115,13 +115,13 @@ Un **container** regroupe des sous-modules (changelog `20261210.7.v0.1-rc.5-sub-
 * les sous-modules sont des modules feuilles (actions nommées ou action par défaut) ou, au deuxième niveau, des containers
 * un sous-module ne peut pas avoir d’entrée globale ni d’action unique
 
-Exemple : `wsc workspaces exclusions list`.
+Exemple : `mycli db backup run`.
 
 Règles :
 
-* le **chemin pointé** est le nom du module au runtime : `workspaces.exclusions`
-* les hooks s’enregistrent sur ce chemin : `onModule("workspaces.exclusions", …)`, `onModuleAction("workspaces.exclusions", "list", …)` ; un container n’a pas de hook
-* les alias sont rattachés au parent : l’alias `ex` de `workspaces.exclusions` n’existe que sous `workspaces`
+* le **chemin pointé** est le nom du module au runtime : `db.backup`
+* les hooks s’enregistrent sur ce chemin : `onModule("db.backup", …)`, `onModuleAction("db.backup", "run", …)` ; un container n’a pas de hook
+* les alias sont rattachés au parent : l’alias `bk` de `db.backup` n’existe que sous `db`
 * sur la ligne de commande, chaque niveau est un mot ; un mot contenant `.` n’est jamais un module
 * un container doit être suivi directement d’un sous-module : un flag entre deux niveaux est une erreur
 

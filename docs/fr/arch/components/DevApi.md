@@ -182,7 +182,7 @@ Permet de définir l’exécution réelle d’une action.
 
 C’est le point d’entrée principal du code métier.
 
-Pour un sous-module, `module` est son chemin pointé (`"workspaces.exclusions"`).
+Pour un sous-module, `module` est son chemin pointé (`"db.backup"`).
 
 #### Hooks autour de l’action
 

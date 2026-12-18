@@ -93,7 +93,7 @@ Interdit :
 * Un container qui déclare des flags, des actions ou une entrée globale
 * Un hook enregistré sur un container
 
-Un container ne fait que router vers ses sous-modules. Seuls les modules terminaux (feuilles) portent des actions et des hooks, adressés par leur chemin pointé (ex : `workspaces.exclusions`).
+Un container ne fait que router vers ses sous-modules. Seuls les modules terminaux (feuilles) portent des actions et des hooks, adressés par leur chemin pointé (ex : `db.backup`).
 
 ---
 

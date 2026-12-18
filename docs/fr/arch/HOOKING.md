@@ -143,7 +143,7 @@ Il ne peut pas modifier :
 * **Builtin avant custom** : pour un même stage ou un même module, le hook builtin est choisi en priorité (`lib/managers/30-StagesManager.ts`, `lib/managers/70-ModulesManager.ts`).
 * **Actions builtin** : les actions de `help` et `version` sont enregistrées par le core lui-même à l’initialisation de `ModulesManager`.
 * **Hook d’action obligatoire** : si l’action résolue n’a pas de hook, le runner émet l’event fatal `modulesMissingActionHook`.
-* **Sous-modules** : les hooks de module et d’action s’adressent aux modules feuilles, par leur chemin pointé (`onModule("workspaces.exclusions", …)`). Un container n’a pas de hook.
+* **Sous-modules** : les hooks de module et d’action s’adressent aux modules feuilles, par leur chemin pointé (`onModule("db.backup", …)`). Un container n’a pas de hook.
 * **Erreurs de parsing** : si le parser a relevé des avertissements, le runner arrête le runtime avec un event d’usage avant `onBeforeAction` : aucun hook d’action n’est exécuté.
 * **Terminer depuis un hook** : `tools.signal.throw` ou `tools.message.throw` lève un event terminal (voir [LIFECYCLE](./LIFECYCLE.md#terminaison)).
 

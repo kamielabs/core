@@ -37,9 +37,9 @@ Exemples:
 
 * `globals.custom.profile.description`
 * `globals.custom.profile.cli.profile.description`
-* `modules.workspaces.actions.init.description`.
+* `modules.config.actions.show.description`.
 
-Un sous-module est rangé sous la branche `modules` de son container : `modules.workspaces.modules.exclusions.description`.
+Un sous-module est rangé sous la branche `modules` de son container : `modules.db.modules.backup.description`.
 
 Un event message sans `template` est une erreur (event fatal `i18nInvalidCatalog`).
 
