@@ -595,10 +595,10 @@ export class EventsManager<
 		return await this._emit(key, options as EmitOptionsForKey<FinalEvents<TEvents>, K> | undefined);
 	}
 	/**
-	 * Emit builtin terminal event and terminate execution.
+	 * Throw a builtin terminal event.
 	 *
-	 * The trailing `throw` is only a TypeScript `never` guard. Runtime
-	 * termination is driven by the terminal event pipeline itself.
+	 * Throws a CoreEventError synchronously: the event is dispatched
+	 * later by CLI error handling, then the process exits.
 	 */
 	public throw<
 		K extends TerminalEventKeys<BuiltinEvents>
