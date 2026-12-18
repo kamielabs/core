@@ -124,7 +124,7 @@ createRuntimeTests({
 	},
 	tests: [{
 		name: "error rejects a global whose default is undefined",
-		args: [], expectedExitCode: 1, expectOutput: ["F00502", "CORE_GLOBALS_INVALID_DEFAULT"],
+		args: [], expectedExitCode: 1, expectOutput: ["F00602", "CORE_GLOBALS_INVALID_DEFAULT"],
 		assert({ setup }) { expect(setup).toBeUndefined(); }
 	}],
 	setup() { return "initialization unexpectedly completed"; }

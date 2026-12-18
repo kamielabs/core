@@ -419,26 +419,47 @@ Elles constituent un **alias ergonomique** du nom d’event complet.
 
 ## CoreError — Référentiel
 
-| key | name | code | source | desc | status |
-|-----|------|------|--------|------|--------|
-| cliInstanceDuplicate | core.cli.duplicate.instance | F00001 | CLI.init | CLI is already init! | LOCKED |
-| eventReservedNamespace | core.event.reserved.namespace | F00100 | Builders.buildEvents | `Event "${key}" cannot use reserved namespace 'CORE.'` | LOCKED |
-| eventDuplicateKey | core.event.duplicate.key | F00101 | Builders.buildEvents | `Event key "${key}" already exists` | LOCKED |
-| eventDuplicateName | core.event.duplicate.name | F00102 | Builders.buildEvents | `Event name "${name}" already exists` | LOCKED |
-| stageDuplicateFile | core.stage.duplicate.file | F00300 | Builders.buildStages | Stage "${stageName}" cannot override builtin "file" | OK |
-| stageDuplicateProp | core.stage.duplicate.prop | F00301 | Builders.buildStages | Stage "${stageName}" prop "${propName}" already exists in builtin props | OK |
-| stageMissingFile | core.stage.missing.file | F00302 | Builders.buildStages | Custom stage "${stageName}" must declare a "file" | OK |
-| stageMissingLang | core.stage.missing.lang | F00303 | Builders.buildStages | Custom stage "${stageName}" must declare a "lang" | OK |
-| i18nNameSpace | core.i18n.reserved.namespace | F00400 | Builders.buildTranslations | `Custom translation "${key}" cannot use reserved namespace 'CORE.'` | OK |
-| i18nDuplicateMessage | core.i18n.duplicate.message | F00401 | Builders.buildTranslations | Translation key "${key}" already exists in builtin lang "${lang}" | OK |
-| i18nInvalidKey | core.i18n.invalid.key | F00402 | Builders.buildTranslations | `Builtin translation "${key}" does not match runtime name "${msg.name}"` | OK |
-|                |                       |        |                            |  `Custom translation "${key}" does not match runtime name "${msg.name}"`|    |
-| globalsNamespace | core.globals.reserved.namespace | F00600 | Builders.buildGlobals | "core" namespace is reserved and cannot be defined in custom globals | OK |
-| modulesNamespace | core.modules.reserved.namespace | F00700 | Builders.buildModules | Module "${key}" is reserved and cannot be overridden | OK |
-| unknownError | core.unknown.error | F99999 | unknown | Fallback unknown core error | LOCKED |
+Source de vérité : le registre `_coreErrors` de `lib/helpers/CoreError.ts` (26 entrées). Ce tableau en est la copie exacte : clé, nom, code et source déclarée sont repris tels quels.
 
-* *CoreError (non-locked)*
-→ will become Events in a future architecture (no-merge model)
+* **source déclarée** : le champ `source` du registre, affiché par `CoreError.panic`
+* **levée par** : l’endroit réel du code qui lève l’erreur (fichier:ligne, sous `projects/core/ts/`)
+* **régime** : le cas de la règle des deux régimes qui justifie la CoreError (voir « Deux régimes d’erreur ») :
+  * `construction` (`CLI.init()` et builders, avant `EventsManager`), `dispatch terminal`, `exception` (exception en vigueur pendant l’exécution), `repli`
+
+| key | name | code | source déclarée | levée par | régime | quand |
+|-----|------|------|-----------------|-----------|--------|-------|
+| instanceDuplicated | CORE_CLI_DUPLICATE_INSTANCE | F00001 | CLI.init | `CLI.ts:401` | construction | une seconde instance est créée dans le même module chargé |
+| eventNamespace | CORE_EVENTS_RESERVED_NAMESPACE | F00100 | Builders.buildEvents | `lib/builders/EventsBuilder.ts:157` | construction | un event custom utilise le namespace réservé `core.` |
+| eventInvalidKey | CORE_EVENTS_INVALID_KEY | F00101 | Builders.buildEvents | `lib/builders/EventsBuilder.ts:104`,`:133` | construction | la clé d’un event (builtin ou custom) ne correspond pas à son nom |
+| eventDuplicatedKey | CORE_EVENTS_DUPLICATE_KEY | F00102 | Builders.buildEvents | `lib/builders/EventsBuilder.ts:141` | construction | une clé d’event custom existe déjà |
+| eventDuplicatedName | CORE_EVENTS_DUPLICATE_NAME | F00103 | Builders.buildEvents | `lib/builders/EventsBuilder.ts:149` | construction | un nom d’event custom existe déjà |
+| channelDuplicateName | CORE_CHANNELS_DUPLICATE_NAME | F00104 | Builders.buildChannels | `lib/builders/ChannelsBuilder.ts:65` | construction | un nom de channel custom existe déjà |
+| terminalEventDispatchFailed | CORE_EVENTS_TERMINAL_DISPATCH_FAILED | F00105 | CLI.handleRuntimeError | `CLI.ts:363` (dans `handleRuntimeError`) | dispatch terminal | l’émission d’un event terminal échoue elle-même |
+| channelInvalidListenerLevel | CORE_CHANNELS_INVALID_LISTENER_LEVEL | F00106 | ChannelsManager._registerOutputListener | `lib/managers/00-ChannelsManager.ts:184` | exception | un listener de sortie est enregistré avec un niveau supérieur à `info` |
+| stageFileDuplicated | CORE_STAGE_FILE_DUPLICATE | F00300 | Builders.buildStages | `lib/builders/StagesBuilder.ts:136` | construction | un stage redéclare l’option builtin `file` |
+| stagePropDuplicated | CORE_STAGE_PROP_DUPLICATE | F00301 | Builders.buildStages | `lib/builders/StagesBuilder.ts:148` | construction | une option de stage existe déjà dans les options builtin |
+| stageFileMissing | CORE_STAGE_FILE_MISSING | F00302 | Builders.buildStages | `lib/builders/StagesBuilder.ts:179` | construction | un stage custom ne déclare pas `file` |
+| stageLangMissing | CORE_STAGE_LANG_MISSING | F00303 | Builders.buildStages | `lib/builders/StagesBuilder.ts:192` | construction | un stage custom ne déclare pas l’option `lang` |
+| stageInvalidDefault | CORE_STAGE_INVALID_DEFAULT | F00304 | Builders.buildStages | `lib/builders/StagesBuilder.ts:114` | construction | le `default` d’une option de stage n’est ni chaîne, ni nombre, ni booléen |
+| i18nMessageDuplicated | CORE_I18N_DUPLICATE_MESSAGE | F00401 | Builders.buildTexts | `lib/builders/TextsBuilder.ts:10` | construction | un texte custom existe déjà comme texte builtin |
+| globalsNamespace | CORE_GLOBALS_RESERVED_NAMESPACE | F00600 | Builders.buildGlobals | `lib/builders/GlobalsBuilder.ts:110` | construction | un groupe de globals custom utilise un nom réservé |
+| globalsMissingEnv | CORE_GLOBALS_MISSING_ENV | F00601 | Builders.buildGlobals | `lib/builders/GlobalsBuilder.ts:124` | construction | un global custom ne déclare pas de variable d’environnement |
+| globalsInvalidDefault | CORE_GLOBALS_INVALID_DEFAULT | F00602 | Builders.buildGlobals | `lib/builders/GlobalsBuilder.ts:133` | construction | le `default` d’un global n’est ni chaîne, ni nombre, ni booléen |
+| modulesNamespace | CORE_MODULES_RESERVED_NAMESPACE | F00700 | Builders.buildModules | `lib/builders/ModulesBuilder.ts:73` | construction | un module custom porte le nom d’un module builtin |
+| moduleGlobalEnvForbidden | CORE_MODULES_GLOBAL_ENV_FORBIDDEN | F00701 | Builders.buildGlobals | `lib/builders/GlobalsBuilder.ts:55` | construction | l’entrée globale d’un module déclare une variable d’environnement |
+| moduleGlobalMissingCli | CORE_MODULES_GLOBAL_MISSING_CLI | F00702 | Builders.buildGlobals | `lib/builders/GlobalsBuilder.ts:62` | construction | l’entrée globale d’un module ne déclare pas de flag CLI |
+| modulesInvalidName | CORE_MODULES_INVALID_NAME | F00703 | Builders.buildModules | `lib/builders/ModulesBuilder.ts:158` | construction | un nom ou un alias de module (ou de sous-module) est vide ou contient `.` |
+| modulesInvalidContainer | CORE_MODULES_INVALID_CONTAINER | F00704 | Builders.buildModules | `lib/builders/ModulesBuilder.ts:209`,`:217` | construction | un module conteneur déclare autre chose que des sous-modules, ou n’en déclare aucun |
+| modulesMaxDepth | CORE_MODULES_MAX_DEPTH | F00705 | Builders.buildModules | `lib/builders/ModulesBuilder.ts:224` | construction | des sous-modules sont déclarés au-delà de la profondeur maximale |
+| modulesInvalidSubModule | CORE_MODULES_INVALID_SUBMODULE | F00706 | Builders.buildModules | `lib/builders/ModulesBuilder.ts:196` | construction | un sous-module déclare une entrée globale ou une action unique |
+| modulesDuplicateName | CORE_MODULES_DUPLICATE_NAME | F00707 | Builders.buildModules | `lib/builders/ModulesBuilder.ts:165` | construction | un nom ou un alias de module est déjà pris par un module du même niveau |
+| unknownError | CORE_UNKNOWN_ERROR | F99999 | unknown | aucun appel direct | repli | utilisé par le constructeur de `CoreError` quand la clé reçue est inconnue |
+
+### Constats sur le registre (à traiter)
+
+* **noms** : le champ `name` d’une CoreError joue le même rôle que le `name` d’un event (identifiant affiché par `CoreError.panic`, vérifié par les tests)
+  * mais il utilise le format `CORE_<CONTEXTE>_<…>` (majuscules) et non le format `core.<context>.<state>[.detail]` que « Events Names — Règles » impose aussi aux CoreError
+* **clés** : plusieurs clés ne suivent pas l’ordre `<context><State><Detail>` des clés d’events (ex. `instanceDuplicated`, `stageFileDuplicated`, `i18nMessageDuplicated`)
 
 ---
 

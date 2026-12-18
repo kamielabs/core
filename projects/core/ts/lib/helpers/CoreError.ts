@@ -55,12 +55,12 @@ export class CoreError extends Error {
 		channelInvalidListenerLevel: {
 			name: 'CORE_CHANNELS_INVALID_LISTENER_LEVEL',
 			code: 'F00106',
-			source: 'ChannelsManager.registerOutputListener'
+			source: 'ChannelsManager._registerOutputListener'
 		},
 		terminalEventDispatchFailed: {
 			name: 'CORE_EVENTS_TERMINAL_DISPATCH_FAILED',
 			code: 'F00105',
-			source: 'CLI.handleCoreError'
+			source: 'CLI.handleRuntimeError'
 		},
 		stageFileDuplicated: {
 			name: 'CORE_STAGE_FILE_DUPLICATE',
@@ -87,40 +87,30 @@ export class CoreError extends Error {
 			code: 'F00304',
 			source: 'Builders.buildStages'
 		},
-		i18nNameSpace: {
-			name: 'CORE_I18N_RESERVED_NAMESPACE',
-			code: 'F00400',
-			source: 'Builders.buildTranslations'
-		},
 		i18nMessageDuplicated: {
 			name: 'CORE_I18N_DUPLICATE_MESSAGE',
 			code: 'F00401',
-			source: 'Builders.buildTranslations'
-		},
-		i18nInvalidKey: {
-			name: 'CORE_I18N_INVALID_KEY',
-			code: 'F00402',
-			source: 'Builders.buildTranslations'
+			source: 'Builders.buildTexts'
 		},
 		globalsNamespace: {
 			name: 'CORE_GLOBALS_RESERVED_NAMESPACE',
-			code: 'F00500',
-			source: 'Builders.buildEvents'
+			code: 'F00600',
+			source: 'Builders.buildGlobals'
 		},
 		globalsMissingEnv: {
 			name: 'CORE_GLOBALS_MISSING_ENV',
-			code: 'F00501',
+			code: 'F00601',
 			source: 'Builders.buildGlobals'
 		},
 		globalsInvalidDefault: {
 			name: 'CORE_GLOBALS_INVALID_DEFAULT',
-			code: 'F00502',
+			code: 'F00602',
 			source: 'Builders.buildGlobals'
 		},
 		modulesNamespace: {
 			name: 'CORE_MODULES_RESERVED_NAMESPACE',
 			code: 'F00700',
-			source: 'Builders.buildEvents'
+			source: 'Builders.buildModules'
 		},
 		moduleGlobalEnvForbidden: {
 			name: 'CORE_MODULES_GLOBAL_ENV_FORBIDDEN',

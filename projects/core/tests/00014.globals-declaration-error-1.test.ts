@@ -47,7 +47,7 @@ createRuntimeTests({
 	},
 	tests: [{
 		name: "error rejects a developer global without environment variable",
-		args: [], expectedExitCode: 1, expectOutput: ["F00501", "CORE_GLOBALS_MISSING_ENV"],
+		args: [], expectedExitCode: 1, expectOutput: ["F00601", "CORE_GLOBALS_MISSING_ENV"],
 		assert({ setup }) { expect(setup).toBeUndefined(); }
 	}],
 	setup() { return "initialization unexpectedly completed"; }
