@@ -227,7 +227,7 @@ export class ModulesHelpers {
 	 * moduleCommand
 	 *
 	 * Command line form of a canonical module path: one keyword
-	 * per level ("workspaces.exclusions" → "workspaces exclusions").
+	 * per level ("db.backup" → "db backup").
 	 */
 	public moduleCommand(modulePath: string): string {
 		return modulePath.split(".").join(" ");

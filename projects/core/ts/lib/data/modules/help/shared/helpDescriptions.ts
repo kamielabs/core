@@ -13,7 +13,7 @@ export type HelpDescription = (
 /**
  * Description path of a module from its canonical dotted path:
  * sub-modules live under their container's `modules` branch
- * ("workspaces.exclusions" → "modules.workspaces.modules.exclusions").
+ * ("db.backup" → "modules.db.modules.backup").
  */
 export function moduleDescriptionPath(modulePath: string): `modules.${string}` {
 	return `modules.${modulePath.split(".").join(".modules.")}`;
@@ -22,7 +22,7 @@ export function moduleDescriptionPath(modulePath: string): `modules.${string}` {
 /**
  * Command line form of a canonical module path: one keyword per
  * level, as typed after the script or after `help`
- * ("workspaces.exclusions" → "workspaces exclusions").
+ * ("db.backup" → "db backup").
  */
 export function moduleCommand(modulePath: string): string {
 	return modulePath.split(".").join(" ");

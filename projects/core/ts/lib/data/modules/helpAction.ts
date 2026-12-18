@@ -151,7 +151,7 @@ export const helpAction = <
 			}
 
 			// Module path: one keyword per level, like the command line
-			// (`help workspaces exclusions add`). A keyword is looked up
+			// (`help db backup run`). A keyword is looked up
 			// among the sub-modules of the previous one; dotted keywords
 			// are never modules.
 			const moduleIndex = snapshot.modules.moduleIndex;

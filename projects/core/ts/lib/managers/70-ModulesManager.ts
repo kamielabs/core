@@ -381,8 +381,8 @@ export class ModulesManager<
 	 * Index a module and, for a container, its sub-modules.
 	 *
 	 * Every index is keyed by the canonical dotted path of the
-	 * module ("workspaces.exclusions"). Aliases are keyed by the
-	 * parent path followed by the alias ("workspaces.ex").
+	 * module ("db.backup"). Aliases are keyed by the
+	 * parent path followed by the alias ("db.bk").
 	 *
 	 * Containers are only indexed by name and alias: they have
 	 * no flags and no actions. Leaves get their flag and action
