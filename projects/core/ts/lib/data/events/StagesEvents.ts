@@ -92,16 +92,16 @@ export const BUILTIN_STAGES_EVENTS = {
 	},
 	// Value errors: user input from stage file or environment.
 	// Signal, not message: i18n is resolved after the stage phase.
-	stageOptionInvalidType: {
-		name: 'core.stage.option.invalid.type',
+	stageInvalidType: {
+		name: 'core.stage.invalid.type',
 		level: CoreLevel.error,
 		kind: CoreEventKind.signal,
 		phase: CoreEventPhase.stage,
 		scope: CoreEventScope.app
 	},
 	// Invalid stage file value: ignored with a warning (persisted state must stay repairable)
-	stageOptionInvalidFileType: {
-		name: 'core.stage.option.invalid.file.type',
+	stageInvalidFileType: {
+		name: 'core.stage.invalid.file.type',
 		level: CoreLevel.warning,
 		kind: CoreEventKind.signal,
 		phase: CoreEventPhase.stage,

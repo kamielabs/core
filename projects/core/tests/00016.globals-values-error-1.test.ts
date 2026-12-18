@@ -70,7 +70,7 @@ createRuntimeTests({
 		envs: { _NODE_CLI_STAGE: "lab", RC5_STAGE_WORKERS: "two" },
 		envFile: { path: "rc5-lab.env", content: "" },
 		expectedExitCode: 1,
-		expectOutput: ["core.stage.option.invalid.type", "option: workers", 'value: "two"', "expected: number", "source: env RC5_STAGE_WORKERS"]
+		expectOutput: ["core.stage.invalid.type", "option: workers", 'value: "two"', "expected: number", "source: env RC5_STAGE_WORKERS"]
 	}]
 });
 

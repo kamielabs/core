@@ -228,7 +228,7 @@ Il reste deux commentaires périmés qui citent encore les ParserIssue (`ParserH
     Ex:
     * duplicate.key
     * missing.file
-    * not.found.module
+    * unknown.module
 
 ---
 
@@ -246,10 +246,10 @@ core.<context>.<state>[.detail]
   (bootstrap, stage, i18n, parser, globals, modules, runtime…)
 
 * **state** : état ou action décrivant ce qui se produit
-  (init, ready, missing, not_found, invalid, duplicate…)
+  (init, ready, missing, unknown, invalid, duplicate…)
 
 * **detail** : précision optionnelle permettant de qualifier plus finement l’événement
-  (file, message, keys…)
+  (file, keys, flag…)
 
 ---
 
@@ -257,9 +257,9 @@ core.<context>.<state>[.detail]
 
 * `core.bootstrap.init`
 * `core.bootstrap.ready`
-* `core.stage.not.found`
-* `core.stage.file.not.found`
-* `core.i18n.missing.message`
+* `core.stage.missing`
+* `core.stage.missing.file`
+* `core.i18n.missing.translation.keys`
 
 ---
 
@@ -275,8 +275,8 @@ core.<context>.<state>[.detail]
 * **globals** : résolution des variables globales
 * **modules/module/action** : gestion des modules et actions
 * **plugins** : intégration des plugins
-* **engine** . orchestration via les engines
-* **runtime** : gestion globale du lifecycle via `RuntimeService`
+* **engine** : orchestration via les engines
+* **runtime** : gestion globale du lifecycle via `RuntimeManager`
 * **unknown** : Cas non reconnu ou non géré par le système
 
 ---
@@ -316,22 +316,20 @@ core.<context>.<state>[.detail]
 * **instance** Utilisé pour les informations autour de l'instance CLI
 * **phase** Utilisé pour les erreurs de phase de parsing
 * **env** Utilisé pour les ENV VAR dans 'stages' ou 'globals'
-* **file** Utilisé pour les ressources fichiers (NOT_FOUND_FILE, MISSING_FILE)
+* **file** Utilisé pour les ressources fichiers (ex. `stage.missing.file`)
 * **prop** Utilisé pour les properties
-* **key / keys** Utilisé pour les clés de dictionnaire (DUPLICATE_KEY, MISSING_KEYS)
-* **builtin.message** Utilisé pour signaler qu'un message builtin est absent (cela ne doit jamais arriver en v stable)
-* **namespace** Utilisé pour les conflits d’espace de nom (RESERVED_NAMESPACE)
+* **key / keys** Utilisé pour les clés de dictionnaire (ex. `events.duplicate.key`)
+* **namespace** Utilisé pour les conflits d’espace de nom (ex. `globals.reserved.namespace`)
 * **draft / resolved** Utilisé pour les états internes de résolution des données
 * **runner** Utilisé pour la résolution du runner dans le core
-* **flag / flag.value / flag.in.scope** Utilisé pour le parsing CLI:
-  * flag : flag inconnu ou invalide
-  * flag.value : valeur manquante ou incorrecte
-  * flag.in.scope : conflit dans un scope donné
+* **flag / flag.value** Utilisé pour le parsing CLI :
+  * flag : flag en double (ex. `parser.duplicate.flag`)
+  * flag.value : valeur manquante ou inattendue (ex. `parser.missing.flag.value`)
+* **global.flag / module.flag / action.flag** Utilisé pour un flag selon son scope (ex. `parser.unknown.module.flag`, `parser.usage.action.flag`)
 * **short.group** Utilisé pour les erreurs liées aux groupes de flags courts
 * **module / action** Utilisé pour les states liées aux modules et actions
 * **action.hook** Utilisé pour les état liés à l'action
-* **transition** Utilisé par le runtime service pour indiquer des erreurs de transition de phase du runtime
-* **module.help** Utilisé pour les erreurs liées aux arguments du module builtin help
+* **transition** Utilisé par `RuntimeManager` pour indiquer des erreurs de transition de phase du runtime
 * **name** Utilisé pour les noms déclarés (event, channel, module)
 * **lang** Utilisé pour l’option de langue d’un stage
 * **default** Utilisé pour la valeur `default` d’une option (stage, global)
@@ -342,6 +340,13 @@ core.<context>.<state>[.detail]
 * **container** Utilisé pour les modules conteneurs (qui ne déclarent que des sous-modules)
 * **depth** Utilisé pour la profondeur de l’arbre des modules
 * **sub.module** Utilisé pour les sous-modules
+* **event** Utilisé pour une clé d’event inconnue à l’émission (`runtime.missing.event`)
+* **single / modular / all.modules** Utilisé pour la cible d’une aide d’usage : CLI à action unique, CLI modulaire, liste de tous les modules
+* **choices / preset** Utilisé pour les déclarations de valeurs d’un global (`choices` d’un flag à saisie, `value` d’un flag preset)
+* **type / value** Utilisé pour une valeur saisie invalide : type non convertible, ou valeur hors de l’ensemble autorisé
+* **file.type / file.value** Utilisé pour les mêmes cas quand la valeur vient du fichier du stage
+* **catalog** Utilisé pour un catalogue de traductions invalide
+* **translation.keys** Utilisé pour des clés absentes du dictionnaire de traductions
 
 ---
 
@@ -392,9 +397,9 @@ Chaque clé doit être une **projection directe** du nom d’event associé.
 | ------------------ | ------------------------- |
 | bootstrapInit      | core.bootstrap.init       |
 | bootstrapReady     | core.bootstrap.ready      |
-| stageNotFound      | core.stage.not.found      |
-| stageFileNotFound  | core.stage.file.not.found |
-| i18nMissingMessage | core.i18n.missing.message |
+| stageMissing       | core.stage.missing        |
+| stageMissingFile   | core.stage.missing.file   |
+| i18nMissingTranslationKeys | core.i18n.missing.translation.keys |
 
 ---
 
@@ -507,8 +512,8 @@ Source de vérité : les déclarations builtin de `lib/data/events/*Events.ts` (
 | stageMissing | core.stage.missing | E????? | error | signal | stage | app | — | `lib/managers/30-StagesManager.ts:502`,`:512` | details |
 | stageMissingFile | core.stage.missing.file | F????? | fatal | signal | stage | app | — | `lib/managers/30-StagesManager.ts:523` | details |
 | stageMissingLang | core.stage.missing.lang | F????? | fatal | signal | stage | app | — | `lib/managers/30-StagesManager.ts:463` | details |
-| stageOptionInvalidType | core.stage.option.invalid.type | E????? | error | signal | stage | app | — | `lib/managers/30-StagesManager.ts:324` | details |
-| stageOptionInvalidFileType | core.stage.option.invalid.file.type | W????? | warning | signal | stage | app | — | `lib/managers/30-StagesManager.ts:312` | details |
+| stageInvalidType | core.stage.invalid.type | E????? | error | signal | stage | app | — | `lib/managers/30-StagesManager.ts:324` | details |
+| stageInvalidFileType | core.stage.invalid.file.type | W????? | warning | signal | stage | app | — | `lib/managers/30-StagesManager.ts:312` | details |
 
 ### I18n (`lib/data/events/I18nEvents.ts`)
 
@@ -607,3 +612,12 @@ Source de vérité : les déclarations builtin de `lib/data/events/*Events.ts` (
 |-----|------|------|-------|------|-------|-------|---------|----------|---------|
 | engineUnknown | core.engine.unknown | F????? | fatal | signal | runtime | app | — | `lib/managers/99-EnginesManager.ts:136` | — |
 | engineUnknownRunner | core.engine.unknown.runner | F????? | fatal | signal | runtime | app | — | `lib/managers/99-EnginesManager.ts:122` | — |
+
+---
+
+## À faire
+
+* **E4 : `paths.resolve` lève une `Error` brute** :
+  * en mode strict, une variable d’environnement introuvable dans un chemin lève `new Error(…)` (`resolvePathEnvVars`, `lib/helpers/CoreHelpers.ts:455`)
+  * `loadEnvFile` (fichier du stage) ne l’attrape pas (`lib/helpers/CoreHelpers.ts:190`) ; `loadJsonFile` (catalogue i18n) l’attrape (`lib/helpers/CoreHelpers.ts:258-266`) ; les hooks y accèdent par `tools.paths.resolve` (`lib/services/ToolsService.ts`)
+  * l’erreur tombe donc dans les « erreurs non gérées » (trace node, code 1), alors que c’est un cas connu du core : elle doit devenir un event terminal

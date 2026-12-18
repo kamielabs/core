@@ -69,8 +69,8 @@ Pour chaque option du stage actif (`_resolveOptionValue`) :
 > `default` < fichier du stage < variable d’environnement
 
 * `default` : la valeur déclarée, éventuellement remplacée par `setBuiltinStageDefaults()` pour le stage `default`
-* **fichier du stage** : une valeur qui ne se convertit pas au type du défaut est **ignorée** avec un warning (`stageOptionInvalidFileType`). Le fichier est un état persistant : l’application doit pouvoir démarrer pour le réparer
-* **variable d’environnement** (`process.env`) : une valeur invalide est fatale (`stageOptionInvalidType`), car elle vient de l’invocation courante
+* **fichier du stage** : une valeur qui ne se convertit pas au type du défaut est **ignorée** avec un warning (`stageInvalidFileType`). Le fichier est un état persistant : l’application doit pouvoir démarrer pour le réparer
+* **variable d’environnement** (`process.env`) : une valeur invalide est fatale (`stageInvalidType`), car elle vient de l’invocation courante
 
 La conversion suit le type du défaut (`castEnvValue`, `lib/helpers/CoreHelpers.ts`) : les chaînes sont gardées telles quelles, les booléens et les nombres sont convertis.
 

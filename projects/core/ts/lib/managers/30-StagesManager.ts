@@ -277,10 +277,10 @@ export class StagesManager<
 	 *
 	 * A stage file value that cannot be cast to the type of the option
 	 * default is persisted state: it is reported with
-	 * `stageOptionInvalidFileType` (warning) and ignored, so the
+	 * `stageInvalidFileType` (warning) and ignored, so the
 	 * application can still run a repair command. An invalid environment
 	 * value comes from the current invocation and stops resolution with
-	 * `stageOptionInvalidType`.
+	 * `stageInvalidType`.
 	 *
 	 * @param optionName - Stage option name, used in error reports
 	 * @param opt - Stage option definition
@@ -309,7 +309,7 @@ export class StagesManager<
 			if (cast.ok) {
 				value = cast.value;
 			} else {
-				await this._ctx.events.warn('stageOptionInvalidFileType', {
+				await this._ctx.events.warn('stageInvalidFileType', {
 					details: [`option: ${optionName}`, `value: "${fileRaw}"`, `expected: ${cast.expected}`, `source: stage file ${file}`]
 				});
 			}
@@ -321,7 +321,7 @@ export class StagesManager<
 			const cast = this._ctx.helpers.core.castEnvValue(envRaw, defaultValue);
 
 			if (!cast.ok) {
-				return this._ctx.events.throw('stageOptionInvalidType', {
+				return this._ctx.events.throw('stageInvalidType', {
 					details: [`option: ${optionName}`, `value: "${envRaw}"`, `expected: ${cast.expected}`, `source: env ${envKey}`]
 				});
 			}
