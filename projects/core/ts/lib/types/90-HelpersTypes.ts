@@ -35,32 +35,32 @@ export type DeepReadonly<T> =
  * error handling and lifecycle consolidation.
  */
 export type CoreErrorName =
-	| 'CORE_CLI_DUPLICATE_INSTANCE'
-	| 'CORE_EVENTS_RESERVED_NAMESPACE'
-	| 'CORE_EVENTS_TERMINAL_DISPATCH_FAILED'
-	| 'CORE_EVENTS_INVALID_KEY'
-	| 'CORE_EVENTS_DUPLICATE_KEY'
-	| 'CORE_EVENTS_DUPLICATE_NAME'
-	| 'CORE_CHANNELS_DUPLICATE_NAME'
-	| 'CORE_CHANNELS_INVALID_LISTENER_LEVEL'
-	| 'CORE_STAGE_FILE_DUPLICATE'
-	| 'CORE_STAGE_PROP_DUPLICATE'
-	| 'CORE_STAGE_FILE_MISSING'
-	| 'CORE_STAGE_LANG_MISSING'
-	| 'CORE_STAGE_INVALID_DEFAULT'
-	| 'CORE_I18N_DUPLICATE_MESSAGE'
-	| 'CORE_GLOBALS_RESERVED_NAMESPACE'
-	| 'CORE_GLOBALS_MISSING_ENV'
-	| 'CORE_GLOBALS_INVALID_DEFAULT'
-	| 'CORE_MODULES_RESERVED_NAMESPACE'
-	| 'CORE_MODULES_GLOBAL_ENV_FORBIDDEN'
-	| 'CORE_MODULES_GLOBAL_MISSING_CLI'
-	| 'CORE_MODULES_INVALID_NAME'
-	| 'CORE_MODULES_INVALID_CONTAINER'
-	| 'CORE_MODULES_MAX_DEPTH'
-	| 'CORE_MODULES_INVALID_SUBMODULE'
-	| 'CORE_MODULES_DUPLICATE_NAME'
-	| 'CORE_UNKNOWN_ERROR';
+	| 'core.cli.duplicate.instance'
+	| 'core.events.reserved.namespace'
+	| 'core.events.fatal.terminal.dispatch'
+	| 'core.events.invalid.key'
+	| 'core.events.duplicate.key'
+	| 'core.events.duplicate.name'
+	| 'core.channels.duplicate.name'
+	| 'core.channels.invalid.listener.level'
+	| 'core.stages.duplicate.file'
+	| 'core.stages.duplicate.prop'
+	| 'core.stages.missing.file'
+	| 'core.stages.missing.lang'
+	| 'core.stages.invalid.default'
+	| 'core.i18n.duplicate.text'
+	| 'core.globals.reserved.namespace'
+	| 'core.globals.missing.env'
+	| 'core.globals.invalid.default'
+	| 'core.modules.reserved.namespace'
+	| 'core.modules.unexpected.global.env'
+	| 'core.modules.missing.global.cli'
+	| 'core.modules.invalid.name'
+	| 'core.modules.invalid.container'
+	| 'core.modules.invalid.depth'
+	| 'core.modules.invalid.sub.module'
+	| 'core.modules.duplicate.name'
+	| 'core.unknown.error';
 
 /**
  * Error codes registered by the current CoreError registry.
@@ -69,32 +69,32 @@ export type CoreErrorName =
  * of their rendered descriptions.
  */
 export type CoreErrorCode =
-	| 'F00001' // CLI_INSTANCE_DUPLICATE
-	| 'F00100' // EVENT_RESERVED_NAMESPACE
-	| 'F00101' // EVENT_INVALID_KEY
-	| 'F00102' // EVENT_DUPLICATE_KEY
-	| 'F00103' // EVENT_DUPLICATE_NAME
-	| 'F00104' // CHANNEL_DUPLICATE_NAME
-	| 'F00105' // TERMINAL_DISPATCH_FAILED
-	| 'F00106' // CHANNELS_INVALID_LISTENER_LEVEL
-	| 'F00300' // STAGE_FILE_DUPLICATE
-	| 'F00301' // STAGE_PROP_DUPLICATE
-	| 'F00302' // STAGE_FILE_MISSING
-	| 'F00303' // STAGE_LANG_MISSING
-	| 'F00304' // STAGE_INVALID_DEFAULT
-	| 'F00401' // I18N_MESSAGE_DUPLICATE
-	| 'F00600' // GLOBALS_RESERVED_NAMESPACE
-	| 'F00601' // GLOBALS_MISSING_ENV
-	| 'F00602' // GLOBALS_INVALID_DEFAULT
-	| 'F00700' // MODULES_RESERVED_NAMESPACE
-	| 'F00701' // MODULES_GLOBAL_ENV_FORBIDDEN
-	| 'F00702' // MODULES_GLOBAL_MISSING_CLI
-	| 'F00703' // MODULES_INVALID_NAME
-	| 'F00704' // MODULES_INVALID_CONTAINER
-	| 'F00705' // MODULES_MAX_DEPTH
-	| 'F00706' // MODULES_INVALID_SUBMODULE
-	| 'F00707' // MODULES_DUPLICATE_NAME
-	| 'F99999'; // UNKNOWN_ERROR
+	| 'F00001' // core.cli.duplicate.instance
+	| 'F00100' // core.events.reserved.namespace
+	| 'F00101' // core.events.invalid.key
+	| 'F00102' // core.events.duplicate.key
+	| 'F00103' // core.events.duplicate.name
+	| 'F00104' // core.channels.duplicate.name
+	| 'F00105' // core.events.fatal.terminal.dispatch
+	| 'F00106' // core.channels.invalid.listener.level
+	| 'F00300' // core.stages.duplicate.file
+	| 'F00301' // core.stages.duplicate.prop
+	| 'F00302' // core.stages.missing.file
+	| 'F00303' // core.stages.missing.lang
+	| 'F00304' // core.stages.invalid.default
+	| 'F00401' // core.i18n.duplicate.text
+	| 'F00600' // core.globals.reserved.namespace
+	| 'F00601' // core.globals.missing.env
+	| 'F00602' // core.globals.invalid.default
+	| 'F00700' // core.modules.reserved.namespace
+	| 'F00701' // core.modules.unexpected.global.env
+	| 'F00702' // core.modules.missing.global.cli
+	| 'F00703' // core.modules.invalid.name
+	| 'F00704' // core.modules.invalid.container
+	| 'F00705' // core.modules.invalid.depth
+	| 'F00706' // core.modules.invalid.sub.module
+	| 'F00707' // core.modules.duplicate.name
+	| 'F99999'; // core.unknown.error
 
 /**
  * Structural dictionary shape used by the CoreError registry.

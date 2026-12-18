@@ -102,7 +102,7 @@ export function buildEvents<TCustom extends CoreEventsShape = {}>(custom?: TCust
 
 		if (expected !== evt.name) {
 			throw new CoreError(
-				'eventInvalidKey',
+				'eventsInvalidKey',
 				`Builtin event "${String(key)}" does not match runtime name "${evt.name}"\n Expected: ${expected}`
 			);
 		}
@@ -131,7 +131,7 @@ export function buildEvents<TCustom extends CoreEventsShape = {}>(custom?: TCust
 
 			if (expected !== name) {
 				throw new CoreError(
-					'eventInvalidKey',
+					'eventsInvalidKey',
 					`Custom event "${key}" does not match runtime name "${name}"\n Expected: ${expected}`
 				);
 			}
@@ -139,7 +139,7 @@ export function buildEvents<TCustom extends CoreEventsShape = {}>(custom?: TCust
 			// 🔒 Builtin Key collision
 			if (keyIndex.has(key)) {
 				throw new CoreError(
-					'eventDuplicatedKey',
+					'eventsDuplicateKey',
 					`Event key "${key}" already exists`
 				);
 			}
@@ -147,7 +147,7 @@ export function buildEvents<TCustom extends CoreEventsShape = {}>(custom?: TCust
 			// 🔒 Builtin Name collision
 			if (indexes.byName[name]) {
 				throw new CoreError(
-					'eventDuplicatedName',
+					'eventsDuplicateName',
 					`Event name "${name}" already exists`
 				);
 			}
@@ -155,7 +155,7 @@ export function buildEvents<TCustom extends CoreEventsShape = {}>(custom?: TCust
 			// 🔒 Reserved namespace
 			if (name.startsWith('core.')) {
 				throw new CoreError(
-					'eventNamespace',
+					'eventsReservedNamespace',
 					`Event "${key}" cannot use reserved namespace 'core.'`
 				);
 			}

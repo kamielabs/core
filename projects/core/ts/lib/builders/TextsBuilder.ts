@@ -8,7 +8,7 @@ export function buildTexts<TCustom extends CoreTextsShape = {}>(
 	for (const key of Object.keys(custom ?? {})) {
 		if (Object.hasOwn(BUILTIN_TEXTS, key)) {
 			throw new CoreError(
-				"i18nMessageDuplicated",
+				"i18nDuplicateText",
 				`Text "${key}" already exists as a builtin`
 			);
 		}

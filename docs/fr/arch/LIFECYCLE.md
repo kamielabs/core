@@ -27,7 +27,7 @@ L’utilisation du core suit toujours trois temps, dans cet ordre :
 
 Les hooks sont enregistrés au deuxième temps, mais exécutés pendant le troisième, chacun dans sa phase.
 
-Une seule instance est autorisée par module CLI chargé : un second appel à `CLI.init()` lève la CoreError `instanceDuplicated` (`CLI.ts`).
+Une seule instance est autorisée par module CLI chargé : un second appel à `CLI.init()` lève la CoreError `cliDuplicateInstance` (`CLI.ts`).
 
 ---
 
@@ -198,7 +198,7 @@ Un event terminal (niveau `error` ou `fatal`) suit toujours le même chemin (`li
 3. `cli.run()` émet l’event (dispatch vers les channels)
 4. le process se termine avec le code de sortie 1
 
-Si l’émission de l’event terminal échoue elle-même, le core lève la CoreError `terminalEventDispatchFailed`.
+Si l’émission de l’event terminal échoue elle-même, le core lève la CoreError `eventsFatalTerminalDispatch`.
 
 Les events de niveau `error` ou `fatal` ne peuvent être émis que par ces méthodes : `emit()` et `warn()` sont limités aux niveaux trace à warning.
 

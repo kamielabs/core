@@ -53,14 +53,14 @@ function extractModuleGlobals(
 
 		if ("env" in global) {
 			throw new CoreError(
-				"moduleGlobalEnvForbidden",
+				"modulesUnexpectedGlobalEnv",
 				`Module "${moduleName}" global must not declare an environment variable`
 			);
 		}
 
 		if (!global.cli) {
 			throw new CoreError(
-				"moduleGlobalMissingCli",
+				"modulesMissingGlobalCli",
 				`Module "${moduleName}" global must declare a CLI flag`
 			);
 		}
@@ -108,7 +108,7 @@ export function buildGlobals<
 
 		if (custom && groupName in custom) {
 			throw new CoreError(
-				"globalsNamespace",
+				"globalsReservedNamespace",
 				`"${groupName}" namespace is reserved and cannot be defined in custom globals`
 			);
 		}

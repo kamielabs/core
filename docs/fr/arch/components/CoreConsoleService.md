@@ -28,7 +28,7 @@ ctx.channels.registerSystemListener(this.print, {
 });
 ```
 
-Le niveau configuré ne peut pas dépasser `info` : sinon, la CoreError `channelInvalidListenerLevel` est levée pendant `CLI.init()`.
+Le niveau configuré ne peut pas dépasser `info` : sinon, la CoreError `channelsInvalidListenerLevel` est levée pendant `CLI.init()`.
 
 Un listener runtime enregistré sur `default` le remplace entièrement (voir [ChannelsManager](./ChannelsManager.md#exclusivité-du-listener-runtime)).
 

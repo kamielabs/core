@@ -86,7 +86,7 @@ Les actions nommées acceptent des alias et des flags ; l’action par défaut a
 Un module à entrée globale (`DefaultGlobalActionModule`) expose un **flag global** qui sélectionne son module (`global` sur son action par défaut, `lib/types/70-ModulesTypes.ts`) :
 
 * ce flag est collecté par le builder des globals (groupe `actions` pour les modules custom, `core` pour les builtin)
-* il doit déclarer un flag CLI (CoreError `moduleGlobalMissingCli`) et ne peut pas déclarer de variable d’environnement (CoreError `moduleGlobalEnvForbidden`)
+* il doit déclarer un flag CLI (CoreError `modulesMissingGlobalCli`) et ne peut pas déclarer de variable d’environnement (CoreError `modulesUnexpectedGlobalEnv`)
 * c’est ce mécanisme qui sélectionne `help` par `--help` / `-h` et `version` par `--version` / `-v`
 
 Contraintes :
@@ -154,14 +154,19 @@ flowchart LR
 
 À la construction (builders, CoreError) :
 
-* nom de module builtin réservé : `modulesNamespace`
+* nom de module builtin réservé : `modulesReservedNamespace`
 * nom ou alias vide ou contenant `.` : `modulesInvalidName`
 * container invalide (flags, actions, entrée globale, ou aucun sous-module) : `modulesInvalidContainer`
-* plus de trois niveaux : `modulesMaxDepth`
+* plus de trois niveaux : `modulesInvalidDepth`
 * sous-module avec entrée globale ou action unique : `modulesInvalidSubModule`
 * nom ou alias en doublon entre frères (builtin inclus au premier niveau) : `modulesDuplicateName`
 
-À l’initialisation de `ModulesManager` (`init`, events fatals) : construction des index par chemin pointé (modules, alias, actions, flags de module, flags d’action), détection des flags en doublon et des conflits ; puis enregistrement des actions builtin `help` et `version` ; puis gel du dictionnaire.
+À l’initialisation de `ModulesManager` (`init`, events fatals) :
+
+* construction des index par chemin pointé (modules, alias, actions, flags de module, flags d’action)
+* détection des flags en doublon et des conflits
+* puis enregistrement des actions builtin `help` et `version`
+* puis gel du dictionnaire.
 
 ---
 
@@ -192,7 +197,13 @@ Facts produits :
 
 Le runner est appelé par l’engine après `setReady()` (voir [ENGINES](../ENGINES.md)) :
 
-1. **erreurs de parsing** : s’il existe des avertissements du parser, le runtime s’arrête avec un event terminal d’usage (`parserUsageModule`, `parserUsageAction`, `parserUsage…Flag`, `parserUsageSingle/Modular`, `parserUsageAllModules`) qui indique la commande d’aide adaptée (`<script> help …` ou `<script> --help`)
+1. **erreurs de parsing** : s’il existe des avertissements du parser, le runtime s’arrête avec un event terminal d’usage:
+  a) `parserUsageModule`
+  b) `parserUsageAction`
+  c) `parserUsage…Flag`
+  d) `parserUsageSingle/Modular`
+  e) `parserUsageAllModules`
+  il indique la commande d’aide adaptée (`<script> help …` ou `<script> --help`)
 2. récupération du hook d’action ; s’il n’existe pas, event fatal `modulesMissingActionHook`
 3. `onBeforeAction`, s’il existe
 4. hook d’action, avec les flags de l’action et les arguments

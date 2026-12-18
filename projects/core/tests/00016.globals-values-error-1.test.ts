@@ -124,7 +124,7 @@ createRuntimeTests({
 	},
 	tests: [{
 		name: "error rejects a global whose default is undefined",
-		args: [], expectedExitCode: 1, expectOutput: ["F00602", "CORE_GLOBALS_INVALID_DEFAULT"],
+		args: [], expectedExitCode: 1, expectOutput: ["F00602", "core.globals.invalid.default"],
 		assert({ setup }) { expect(setup).toBeUndefined(); }
 	}],
 	setup() { return "initialization unexpectedly completed"; }
@@ -140,7 +140,7 @@ createRuntimeTests({
 	},
 	tests: [{
 		name: "error rejects a stage option whose default is undefined",
-		args: [], expectedExitCode: 1, expectOutput: ["F00304", "CORE_STAGE_INVALID_DEFAULT"],
+		args: [], expectedExitCode: 1, expectOutput: ["F00304", "core.stages.invalid.default"],
 		assert({ setup }) { expect(setup).toBeUndefined(); }
 	}],
 	setup() { return "initialization unexpectedly completed"; }

@@ -105,7 +105,7 @@ Les events de niveau `error` et `fatal` sont des **TerminalEventsLevel**.
 * ⚠️ Limite du langage : une `CoreEventError` est une exception JavaScript ordinaire.
   * Un `try/catch` placé dans un hook, autour de `tools.signal.throw()`, de `tools.message.throw()` ou d’un outil qui lève un terminal, l’attrape :
   l’event n’est alors jamais émis, le process ne sort pas en code 1 et le runtime continue. Core ne détecte pas ce cas aujourd’hui
-* Si cette émission échoue elle-même, le core bascule sur la CoreError `terminalEventDispatchFailed` (`CLI.ts`)
+* Si cette émission échoue elle-même, le core bascule sur la CoreError `eventsFatalTerminalDispatch` (`CLI.ts`)
 
 ### Règle de contrat pour les hooks
 
@@ -135,11 +135,11 @@ Arrêt immédiat et synchrone (`CoreError.panic`, `lib/helpers/CoreError.ts`), u
 
 * avant la création de `EventsManager`
 * pendant la construction synchrone (`CLI.init()` et les builders, `lib/builders/*`)
-* lorsque l’émission d’un event terminal échoue elle-même (`terminalEventDispatchFailed`)
+* lorsque l’émission d’un event terminal échoue elle-même (`eventsFatalTerminalDispatch`)
 
 Une CoreError est la seule erreur que le core reformate (code, nom, source, message, sans stack trace). Toute autre erreur suit la règle des erreurs non gérées, plus bas.
 
-Exception en vigueur : `channelInvalidListenerLevel` est levée pendant l’exécution, quand un hook enregistre un listener de sortie avec un niveau supérieur à `info` (`_registerOutputListener`, `lib/managers/00-ChannelsManager.ts`).
+Exception en vigueur : `channelsInvalidListenerLevel` est levée pendant l’exécution, quand un hook enregistre un listener de sortie avec un niveau supérieur à `info` (`_registerOutputListener`, `lib/managers/00-ChannelsManager.ts`).
 
 ---
 
@@ -267,6 +267,7 @@ core.<context>.<state>[.detail]
 
 * **cli** : cœur de la CLI (initialisation globale, instance, etc.)
 * **events** : événements internes au `EventsManager` (validation, merge, etc.)
+* **channels** : déclaration des channels et enregistrement des listeners de sortie (`ChannelsManager`)
 * **bootstrap** : phase d’initialisation du core
 * **stages**/**stage** : gestion des stages et gestion de la résolution d'un stage
 * **i18n** : gestion des traductions internes
@@ -298,6 +299,11 @@ core.<context>.<state>[.detail]
 * **`reserved.<details>`** Utilisation d’un espace réservé du core
 * **`error.<details>`** Erreur non classifiée entraînant une interruption du flow (`_<DETAILS>` est optionnel)
 * **`fatal.<details>`** Erreur critique non classifiée entraînant une interruption du flow (`_<DETAILS>` est optionnel)
+
+> **error ou fatal** (même distinction que les niveaux `error` et `fatal`) :
+
+* **fatal** : erreur qui ne peut pas être corrigée sans toucher au code, celui de l’application comme celui du core
+* **error** : erreur d’utilisation du core, ou de l’application basée sur le core
 * **`usage.<details>`** Erreur pendant le parsing qui affiche une aide d'utilisation contextuelle (`_<DETAILS>` est optionnel)
 
 ---
@@ -326,6 +332,16 @@ core.<context>.<state>[.detail]
 * **action.hook** Utilisé pour les état liés à l'action
 * **transition** Utilisé par le runtime service pour indiquer des erreurs de transition de phase du runtime
 * **module.help** Utilisé pour les erreurs liées aux arguments du module builtin help
+* **name** Utilisé pour les noms déclarés (event, channel, module)
+* **lang** Utilisé pour l’option de langue d’un stage
+* **default** Utilisé pour la valeur `default` d’une option (stage, global)
+* **text** Utilisé pour les textes i18n
+* **listener.level** Utilisé pour le niveau d’un listener de sortie
+* **terminal.dispatch** Utilisé pour l’émission d’un event terminal
+* **global.env / global.cli** Utilisé pour la variable d’environnement / le flag CLI de l’entrée globale d’un module
+* **container** Utilisé pour les modules conteneurs (qui ne déclarent que des sous-modules)
+* **depth** Utilisé pour la profondeur de l’arbre des modules
+* **sub.module** Utilisé pour les sous-modules
 
 ---
 
@@ -428,38 +444,32 @@ Source de vérité : le registre `_coreErrors` de `lib/helpers/CoreError.ts` (26
 
 | key | name | code | source déclarée | levée par | régime | quand |
 |-----|------|------|-----------------|-----------|--------|-------|
-| instanceDuplicated | CORE_CLI_DUPLICATE_INSTANCE | F00001 | CLI.init | `CLI.ts:401` | construction | une seconde instance est créée dans le même module chargé |
-| eventNamespace | CORE_EVENTS_RESERVED_NAMESPACE | F00100 | Builders.buildEvents | `lib/builders/EventsBuilder.ts:157` | construction | un event custom utilise le namespace réservé `core.` |
-| eventInvalidKey | CORE_EVENTS_INVALID_KEY | F00101 | Builders.buildEvents | `lib/builders/EventsBuilder.ts:104`,`:133` | construction | la clé d’un event (builtin ou custom) ne correspond pas à son nom |
-| eventDuplicatedKey | CORE_EVENTS_DUPLICATE_KEY | F00102 | Builders.buildEvents | `lib/builders/EventsBuilder.ts:141` | construction | une clé d’event custom existe déjà |
-| eventDuplicatedName | CORE_EVENTS_DUPLICATE_NAME | F00103 | Builders.buildEvents | `lib/builders/EventsBuilder.ts:149` | construction | un nom d’event custom existe déjà |
-| channelDuplicateName | CORE_CHANNELS_DUPLICATE_NAME | F00104 | Builders.buildChannels | `lib/builders/ChannelsBuilder.ts:65` | construction | un nom de channel custom existe déjà |
-| terminalEventDispatchFailed | CORE_EVENTS_TERMINAL_DISPATCH_FAILED | F00105 | CLI.handleRuntimeError | `CLI.ts:363` (dans `handleRuntimeError`) | dispatch terminal | l’émission d’un event terminal échoue elle-même |
-| channelInvalidListenerLevel | CORE_CHANNELS_INVALID_LISTENER_LEVEL | F00106 | ChannelsManager._registerOutputListener | `lib/managers/00-ChannelsManager.ts:184` | exception | un listener de sortie est enregistré avec un niveau supérieur à `info` |
-| stageFileDuplicated | CORE_STAGE_FILE_DUPLICATE | F00300 | Builders.buildStages | `lib/builders/StagesBuilder.ts:136` | construction | un stage redéclare l’option builtin `file` |
-| stagePropDuplicated | CORE_STAGE_PROP_DUPLICATE | F00301 | Builders.buildStages | `lib/builders/StagesBuilder.ts:148` | construction | une option de stage existe déjà dans les options builtin |
-| stageFileMissing | CORE_STAGE_FILE_MISSING | F00302 | Builders.buildStages | `lib/builders/StagesBuilder.ts:179` | construction | un stage custom ne déclare pas `file` |
-| stageLangMissing | CORE_STAGE_LANG_MISSING | F00303 | Builders.buildStages | `lib/builders/StagesBuilder.ts:192` | construction | un stage custom ne déclare pas l’option `lang` |
-| stageInvalidDefault | CORE_STAGE_INVALID_DEFAULT | F00304 | Builders.buildStages | `lib/builders/StagesBuilder.ts:114` | construction | le `default` d’une option de stage n’est ni chaîne, ni nombre, ni booléen |
-| i18nMessageDuplicated | CORE_I18N_DUPLICATE_MESSAGE | F00401 | Builders.buildTexts | `lib/builders/TextsBuilder.ts:10` | construction | un texte custom existe déjà comme texte builtin |
-| globalsNamespace | CORE_GLOBALS_RESERVED_NAMESPACE | F00600 | Builders.buildGlobals | `lib/builders/GlobalsBuilder.ts:110` | construction | un groupe de globals custom utilise un nom réservé |
-| globalsMissingEnv | CORE_GLOBALS_MISSING_ENV | F00601 | Builders.buildGlobals | `lib/builders/GlobalsBuilder.ts:124` | construction | un global custom ne déclare pas de variable d’environnement |
-| globalsInvalidDefault | CORE_GLOBALS_INVALID_DEFAULT | F00602 | Builders.buildGlobals | `lib/builders/GlobalsBuilder.ts:133` | construction | le `default` d’un global n’est ni chaîne, ni nombre, ni booléen |
-| modulesNamespace | CORE_MODULES_RESERVED_NAMESPACE | F00700 | Builders.buildModules | `lib/builders/ModulesBuilder.ts:73` | construction | un module custom porte le nom d’un module builtin |
-| moduleGlobalEnvForbidden | CORE_MODULES_GLOBAL_ENV_FORBIDDEN | F00701 | Builders.buildGlobals | `lib/builders/GlobalsBuilder.ts:55` | construction | l’entrée globale d’un module déclare une variable d’environnement |
-| moduleGlobalMissingCli | CORE_MODULES_GLOBAL_MISSING_CLI | F00702 | Builders.buildGlobals | `lib/builders/GlobalsBuilder.ts:62` | construction | l’entrée globale d’un module ne déclare pas de flag CLI |
-| modulesInvalidName | CORE_MODULES_INVALID_NAME | F00703 | Builders.buildModules | `lib/builders/ModulesBuilder.ts:158` | construction | un nom ou un alias de module (ou de sous-module) est vide ou contient `.` |
-| modulesInvalidContainer | CORE_MODULES_INVALID_CONTAINER | F00704 | Builders.buildModules | `lib/builders/ModulesBuilder.ts:209`,`:217` | construction | un module conteneur déclare autre chose que des sous-modules, ou n’en déclare aucun |
-| modulesMaxDepth | CORE_MODULES_MAX_DEPTH | F00705 | Builders.buildModules | `lib/builders/ModulesBuilder.ts:224` | construction | des sous-modules sont déclarés au-delà de la profondeur maximale |
-| modulesInvalidSubModule | CORE_MODULES_INVALID_SUBMODULE | F00706 | Builders.buildModules | `lib/builders/ModulesBuilder.ts:196` | construction | un sous-module déclare une entrée globale ou une action unique |
-| modulesDuplicateName | CORE_MODULES_DUPLICATE_NAME | F00707 | Builders.buildModules | `lib/builders/ModulesBuilder.ts:165` | construction | un nom ou un alias de module est déjà pris par un module du même niveau |
-| unknownError | CORE_UNKNOWN_ERROR | F99999 | unknown | aucun appel direct | repli | utilisé par le constructeur de `CoreError` quand la clé reçue est inconnue |
-
-### Constats sur le registre (à traiter)
-
-* **noms** : le champ `name` d’une CoreError joue le même rôle que le `name` d’un event (identifiant affiché par `CoreError.panic`, vérifié par les tests)
-  * mais il utilise le format `CORE_<CONTEXTE>_<…>` (majuscules) et non le format `core.<context>.<state>[.detail]` que « Events Names — Règles » impose aussi aux CoreError
-* **clés** : plusieurs clés ne suivent pas l’ordre `<context><State><Detail>` des clés d’events (ex. `instanceDuplicated`, `stageFileDuplicated`, `i18nMessageDuplicated`)
+| cliDuplicateInstance | core.cli.duplicate.instance | F00001 | CLI.init | `CLI.ts:401` | construction | une seconde instance est créée dans le même module chargé |
+| eventsReservedNamespace | core.events.reserved.namespace | F00100 | Builders.buildEvents | `lib/builders/EventsBuilder.ts:157` | construction | un event custom utilise le namespace réservé `core.` |
+| eventsInvalidKey | core.events.invalid.key | F00101 | Builders.buildEvents | `lib/builders/EventsBuilder.ts:104`,`:133` | construction | la clé d’un event (builtin ou custom) ne correspond pas à son nom |
+| eventsDuplicateKey | core.events.duplicate.key | F00102 | Builders.buildEvents | `lib/builders/EventsBuilder.ts:141` | construction | une clé d’event custom existe déjà |
+| eventsDuplicateName | core.events.duplicate.name | F00103 | Builders.buildEvents | `lib/builders/EventsBuilder.ts:149` | construction | un nom d’event custom existe déjà |
+| channelsDuplicateName | core.channels.duplicate.name | F00104 | Builders.buildChannels | `lib/builders/ChannelsBuilder.ts:65` | construction | un nom de channel custom existe déjà |
+| eventsFatalTerminalDispatch | core.events.fatal.terminal.dispatch | F00105 | CLI.handleRuntimeError | `CLI.ts:363` (dans `handleRuntimeError`) | dispatch terminal | l’émission d’un event terminal échoue elle-même |
+| channelsInvalidListenerLevel | core.channels.invalid.listener.level | F00106 | ChannelsManager._registerOutputListener | `lib/managers/00-ChannelsManager.ts:184` | exception | un listener de sortie est enregistré avec un niveau supérieur à `info` |
+| stagesDuplicateFile | core.stages.duplicate.file | F00300 | Builders.buildStages | `lib/builders/StagesBuilder.ts:136` | construction | un stage redéclare l’option builtin `file` |
+| stagesDuplicateProp | core.stages.duplicate.prop | F00301 | Builders.buildStages | `lib/builders/StagesBuilder.ts:148` | construction | une option de stage existe déjà dans les options builtin |
+| stagesMissingFile | core.stages.missing.file | F00302 | Builders.buildStages | `lib/builders/StagesBuilder.ts:179` | construction | un stage custom ne déclare pas `file` |
+| stagesMissingLang | core.stages.missing.lang | F00303 | Builders.buildStages | `lib/builders/StagesBuilder.ts:192` | construction | un stage custom ne déclare pas l’option `lang` |
+| stagesInvalidDefault | core.stages.invalid.default | F00304 | Builders.buildStages | `lib/builders/StagesBuilder.ts:114` | construction | le `default` d’une option de stage n’est ni chaîne, ni nombre, ni booléen |
+| i18nDuplicateText | core.i18n.duplicate.text | F00401 | Builders.buildTexts | `lib/builders/TextsBuilder.ts:10` | construction | un texte custom existe déjà comme texte builtin |
+| globalsReservedNamespace | core.globals.reserved.namespace | F00600 | Builders.buildGlobals | `lib/builders/GlobalsBuilder.ts:110` | construction | un groupe de globals custom utilise un nom réservé |
+| globalsMissingEnv | core.globals.missing.env | F00601 | Builders.buildGlobals | `lib/builders/GlobalsBuilder.ts:124` | construction | un global custom ne déclare pas de variable d’environnement |
+| globalsInvalidDefault | core.globals.invalid.default | F00602 | Builders.buildGlobals | `lib/builders/GlobalsBuilder.ts:133` | construction | le `default` d’un global n’est ni chaîne, ni nombre, ni booléen |
+| modulesReservedNamespace | core.modules.reserved.namespace | F00700 | Builders.buildModules | `lib/builders/ModulesBuilder.ts:73` | construction | un module custom porte le nom d’un module builtin |
+| modulesUnexpectedGlobalEnv | core.modules.unexpected.global.env | F00701 | Builders.buildGlobals | `lib/builders/GlobalsBuilder.ts:55` | construction | l’entrée globale d’un module déclare une variable d’environnement |
+| modulesMissingGlobalCli | core.modules.missing.global.cli | F00702 | Builders.buildGlobals | `lib/builders/GlobalsBuilder.ts:62` | construction | l’entrée globale d’un module ne déclare pas de flag CLI |
+| modulesInvalidName | core.modules.invalid.name | F00703 | Builders.buildModules | `lib/builders/ModulesBuilder.ts:158` | construction | un nom ou un alias de module (ou de sous-module) est vide ou contient `.` |
+| modulesInvalidContainer | core.modules.invalid.container | F00704 | Builders.buildModules | `lib/builders/ModulesBuilder.ts:209`,`:217` | construction | un module conteneur déclare autre chose que des sous-modules, ou n’en déclare aucun |
+| modulesInvalidDepth | core.modules.invalid.depth | F00705 | Builders.buildModules | `lib/builders/ModulesBuilder.ts:224` | construction | des sous-modules sont déclarés au-delà de la profondeur maximale |
+| modulesInvalidSubModule | core.modules.invalid.sub.module | F00706 | Builders.buildModules | `lib/builders/ModulesBuilder.ts:196` | construction | un sous-module déclare une entrée globale ou une action unique |
+| modulesDuplicateName | core.modules.duplicate.name | F00707 | Builders.buildModules | `lib/builders/ModulesBuilder.ts:165` | construction | un nom ou un alias de module est déjà pris par un module du même niveau |
+| unknownError | core.unknown.error | F99999 | unknown | aucun appel direct | repli | utilisé par le constructeur de `CoreError` quand la clé reçue est inconnue |
 
 ---
 

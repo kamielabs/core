@@ -48,7 +48,7 @@ CLI.init({
 });
 ```
 
-* un channel custom ne peut pas reprendre le nom d’un channel builtin : CoreError `channelDuplicateName` (`lib/builders/ChannelsBuilder.ts`)
+* un channel custom ne peut pas reprendre le nom d’un channel builtin : CoreError `channelsDuplicateName` (`lib/builders/ChannelsBuilder.ts`)
 * les channels sont fermés : aucun channel ne peut être ajouté pendant le runtime
 
 ---
@@ -88,7 +88,7 @@ Quand un listener runtime est enregistré sur un channel, il est **le seul actif
 Règles de filtrage (`_acceptsOutput`) :
 
 * **niveau** : une sortie sous le niveau du listener est refusée. Le niveau d’un listener ne peut pas dépasser `info` :
-  * les sorties `info`, `warning`, `error` et `fatal` atteignent toujours le listener. Un niveau supérieur lève la CoreError `channelInvalidListenerLevel`.
+  * les sorties `info`, `warning`, `error` et `fatal` atteignent toujours le listener. Un niveau supérieur lève la CoreError `channelsInvalidListenerLevel`.
 * **scope** : appliqué seulement aux niveaux `trace`, `debug` et `info`. À partir de `warning`, le scope est ignoré.
 * **events** : appliqué seulement aux events ; les sorties console ne sont pas filtrées par nom.
 

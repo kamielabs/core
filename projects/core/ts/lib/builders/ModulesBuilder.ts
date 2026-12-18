@@ -71,7 +71,7 @@ export function buildModules<
 		for (const key in custom) {
 			if (Object.hasOwn(validatedBuiltins, key)) {
 				throw new CoreError(
-					"modulesNamespace",
+					"modulesReservedNamespace",
 					`Module "${key}" is reserved and cannot be overridden`
 				);
 			}
@@ -222,7 +222,7 @@ function validateModuleTree(
 
 		if (depth >= MODULES_MAX_DEPTH) {
 			throw new CoreError(
-				"modulesMaxDepth",
+				"modulesInvalidDepth",
 				`Module "${path}" cannot declare sub-modules: modules nest up to ${MODULES_MAX_DEPTH} levels`
 			);
 		}

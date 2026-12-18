@@ -26,7 +26,7 @@ createRuntimeTests({
 	cli: { stages: { lab: { options: { lang: { env: "NODE_CLI_LANG", default: "en" } } } } },
 	tests: [{
 		name: "error rejects a custom stage without its env file during init",
-		args: [], expectedExitCode: 1, expectOutput: ["F00302", "CORE_STAGE_FILE_MISSING"],
+		args: [], expectedExitCode: 1, expectOutput: ["F00302", "core.stages.missing.file"],
 		assert({ setup }) { expect(setup).toBeUndefined(); }
 	}],
 	setup() { return "initialization unexpectedly completed"; }

@@ -51,9 +51,9 @@ Cette doc dit toujours « preset » et « à saisie ».
 
 Règles de déclaration (CoreError, à la construction) :
 
-* un groupe custom ne peut pas s’appeler `core` ou `actions` (`globalsNamespace`)
+* un groupe custom ne peut pas s’appeler `core` ou `actions` (`globalsReservedNamespace`)
 * un global custom doit déclarer `env` (`globalsMissingEnv`) et un `default` chaîne, nombre ou booléen (`globalsInvalidDefault`)
-* une entrée globale de module doit déclarer un flag (`moduleGlobalMissingCli`) et aucune variable d’environnement (`moduleGlobalEnvForbidden`)
+* une entrée globale de module doit déclarer un flag (`modulesMissingGlobalCli`) et aucune variable d’environnement (`modulesUnexpectedGlobalEnv`)
 
 ---
 

@@ -41,9 +41,9 @@ Chaque option de stage déclare une variable d’environnement (`env`, obligatoi
 
 Règles de déclaration (CoreError, à la construction) :
 
-* étendre le stage `default` : on peut seulement **ajouter** des options. Redéclarer `file` donne `stageFileDuplicated`, redéclarer une option builtin donne `stagePropDuplicated`
-* un stage custom doit déclarer un `file` (`stageFileMissing`) et une option `lang` dont `env` vaut `NODE_CLI_LANG` (`stageLangMissing`)
-* la valeur par défaut d’une option doit être une chaîne, un nombre ou un booléen (`stageInvalidDefault`)
+* étendre le stage `default` : on peut seulement **ajouter** des options. Redéclarer `file` donne `stagesDuplicateFile`, redéclarer une option builtin donne `stagesDuplicateProp`
+* un stage custom doit déclarer un `file` (`stagesMissingFile`) et une option `lang` dont `env` vaut `NODE_CLI_LANG` (`stagesMissingLang`)
+* la valeur par défaut d’une option doit être une chaîne, un nombre ou un booléen (`stagesInvalidDefault`)
 
 À l’initialisation du manager (`init`, event fatal) : deux options d’un même stage ne peuvent pas partager une variable d’environnement (`stageDuplicateEnv`). Le dictionnaire est ensuite figé.
 

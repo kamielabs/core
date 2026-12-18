@@ -53,7 +53,7 @@ createRuntimeTests({
 	tests: [{
 		name: "error rejects a runtime listener level above info",
 		args: ["logger", "strict"], expectedExitCode: 1,
-		expectOutput: ["F00106", "CORE_CHANNELS_INVALID_LISTENER_LEVEL"],
+		expectOutput: ["F00106", "core.channels.invalid.listener.level"],
 		assert({ setup }) { expect(setup).toEqual([]); }
 	}]
 });
@@ -67,7 +67,7 @@ createRuntimeTests({
 	tests: [{
 		name: "error rejects a CoreConsole level above info at initialization",
 		args: [], expectedExitCode: 1,
-		expectOutput: ["F00106", "CORE_CHANNELS_INVALID_LISTENER_LEVEL"],
+		expectOutput: ["F00106", "core.channels.invalid.listener.level"],
 		assert({ setup }) { expect(setup).toBeUndefined(); }
 	}],
 	setup() { return "initialization unexpectedly completed"; }

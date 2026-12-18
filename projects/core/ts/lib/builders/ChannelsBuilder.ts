@@ -63,7 +63,7 @@ export function buildChannels<TCustom extends CoreChannelsShape = {}>(custom?: T
 
 			if (key in BUILTIN_CHANNELS) {
 				throw new CoreError(
-					'channelDuplicateName',
+					'channelsDuplicateName',
 					`Channel name "${key}" already exists`
 				);
 			}

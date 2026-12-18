@@ -182,7 +182,7 @@ export class ChannelsManager<
 		// Info and higher outputs always reach a listener.
 		if (options.level !== undefined && options.level > CoreLevel.info) {
 			throw new CoreError(
-				"channelInvalidListenerLevel",
+				"channelsInvalidListenerLevel",
 				`Listener level on channel "${channel}" must be trace, debug or info (got ${CoreLevel[options.level]})`
 			);
 		}

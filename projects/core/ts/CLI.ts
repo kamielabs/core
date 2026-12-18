@@ -361,7 +361,7 @@ export class CLI<
 			}
 			catch (dispatchError) {
 				CoreError.panic(
-					'terminalEventDispatchFailed',
+					'eventsFatalTerminalDispatch',
 					`Event: ${err.message}\nCause: ${String(dispatchError)}`
 				);
 			}
@@ -399,7 +399,7 @@ export class CLI<
 		try {
 			if (CLI._instanceClaimed) {
 				throw new CoreError(
-					"instanceDuplicated",
+					"cliDuplicateInstance",
 					"Only one Core instance is allowed per loaded CLI module."
 				);
 			}
