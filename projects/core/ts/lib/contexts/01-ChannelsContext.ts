@@ -62,8 +62,10 @@ export type ChannelsManagerContext<
  * Supports listener filtering and optional historical
  * event replay.
  *
- * An eligible runtime listener takes precedence over
- * the system listener registered on the same channel.
+ * A registered runtime listener takes exclusive precedence
+ * over the system listener of the same channel. Output it
+ * rejects is discarded, without falling back to the system
+ * listener.
  *
  * WARNING:
  * - This impacts global output behavior for the selected channel.
@@ -98,7 +100,7 @@ export type SetOutputListenerMethod<
  *
  * NOTE:
  * - Preserves the underlying system listener registration.
- * - Restores system listener eligibility for subsequent outputs.
+ * - The system listener of the same channel becomes active again.
  */
 export type UnsetOutputListenerMethod<
 	TEvents extends CoreEventsShape,

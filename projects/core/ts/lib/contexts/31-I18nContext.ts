@@ -59,6 +59,8 @@ export type I18nManagerContext<
 	 * - Intentionally retained for future internationalization
 	 *   configuration and warning controls.
 	 * - skipI18nWarnings is currently reserved and inactive.
+	 * - Not read by I18nManager in this release: the field only
+	 *   reserves the dependency for these future controls.
 	 */
 	settings: CLISettings;
 

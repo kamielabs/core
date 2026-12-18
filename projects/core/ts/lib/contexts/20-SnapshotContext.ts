@@ -69,6 +69,10 @@ export type SnapshotFullContext<
 	 *
 	 * NOTE:
 	 * - Currently exposed as an empty dictionary.
+	 * - Nothing populates it in this release: the field only
+	 *   reserves its place in the public snapshot shape.
+	 * - Hooks that need translations use tools.i18n.text and
+	 *   tools.i18n.description, available from globals hooks.
 	 */
 	i18n: CoreTextsShape;
 
