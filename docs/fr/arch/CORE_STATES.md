@@ -101,8 +101,17 @@ Les events de niveau `error` et `fatal` sont des **TerminalEventsLevel**.
 
 ### Règle d’exécution
 
-* Aucune étape du runtime ne s’exécute après la levée : seule l’émission de l’event terminal a lieu
+* Tant que l’exception remonte jusqu’à `cli.run()`, aucune étape du runtime ne s’exécute après la levée : seule l’émission de l’event terminal a lieu
+* ⚠️ Limite du langage : une `CoreEventError` est une exception JavaScript ordinaire.
+  * Un `try/catch` placé dans un hook, autour de `tools.signal.throw()`, de `tools.message.throw()` ou d’un outil qui lève un terminal, l’attrape :
+  l’event n’est alors jamais émis, le process ne sort pas en code 1 et le runtime continue. Core ne détecte pas ce cas aujourd’hui
 * Si cette émission échoue elle-même, le core bascule sur la CoreError `terminalEventDispatchFailed` (`CLI.ts`)
+
+### Règle de contrat pour les hooks
+
+* Un hook ne doit **pas** avaler une `CoreEventError`
+* Si un `catch` générique est nécessaire, il doit relancer l’erreur quand `err.name === 'CoreEventError'` (le nom est fixé par le constructeur, `lib/helpers/CoreEventError.ts`)
+* La classe `CoreEventError` n’est pas exportée par le point d’entrée public (`ts/index.ts` n’exporte que `CLI` et `publicTypes`) : un test `instanceof` n’est donc pas possible côté application
 
 ---
 
@@ -128,6 +137,8 @@ Arrêt immédiat et synchrone (`CoreError.panic`, `lib/helpers/CoreError.ts`), u
 * pendant la construction synchrone (`CLI.init()` et les builders, `lib/builders/*`)
 * lorsque l’émission d’un event terminal échoue elle-même (`terminalEventDispatchFailed`)
 
+Une CoreError est la seule erreur que le core reformate (code, nom, source, message, sans stack trace). Toute autre erreur suit la règle des erreurs non gérées, plus bas.
+
 Exception en vigueur : `channelInvalidListenerLevel` est levée pendant l’exécution, quand un hook enregistre un listener de sortie avec un niveau supérieur à `info` (`_registerOutputListener`, `lib/managers/00-ChannelsManager.ts`).
 
 ---
@@ -138,6 +149,18 @@ Partout ailleurs, une anomalie fatale passe par le **système d’events** :
 
 * elle lève un event `error` ou `fatal`
 * le flux d’exécution s’interrompt (voir Terminal Events)
+
+---
+
+### Erreurs non gérées par le core
+
+Une erreur qui n’est ni une CoreError ni une `CoreEventError` (bug, erreur levée par du code applicatif dans un hook, erreur brute d’une dépendance) n’est **ni filtrée ni reformatée** :
+
+* `handleCoreError` (`CLI.ts`) la relance telle quelle, après avoir affiché une description contextuelle si l’appelant en fournit une
+* en construction (`CLI.init()`), elle sort de façon synchrone ; en exécution (`cli.run()`), elle rejette la promesse de `run()` (`handleRuntimeError`, `CLI.ts`)
+* sans `catch` côté application, Node affiche l’erreur complète avec sa stack trace et termine le process avec le code 1
+
+But : ne jamais masquer une erreur que le core ne sait pas qualifier ; le développeur garde toute l’information de diagnostic.
 
 ---
 
