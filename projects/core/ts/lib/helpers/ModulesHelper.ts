@@ -1,5 +1,5 @@
 // NOTE:
-// - ModuleHelpers contains low-level utilities for module/action resolution
+// - ModulesHelpers contains low-level utilities for module/action resolution
 // - It is heavily used during parsing and index construction
 // - Most logic here is deterministic and relies on pre-built indexes
 
@@ -7,8 +7,6 @@
 // - These helpers assume that indexes (ModuleIndex, ActionIndex, FlagIndexEntries) are already valid
 // - No validation is performed here (delegated to Managers)
 // - Incorrect indexes WILL lead to inconsistent parsing behavior
-
-// TODO: ARCHITECTURE — Integrate into ctx.helpers.* (context-bound helpers)
 
 import {
 	ActionFlagIndexEntries,

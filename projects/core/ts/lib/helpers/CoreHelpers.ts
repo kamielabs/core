@@ -1,14 +1,11 @@
 // NOTE:
 // - CoreHelpers is the central helper utility bound to the Core Context
-// - Unlike other helpers, it requires access to providers and runtime state
+// - Unlike other helpers, it holds a context: it needs the providers (file system)
 // - Exposed via ctx.helpers for internal usage across the core
 
-// WARNING:
-// - Some methods depend on lifecycle readiness (e.g. events)
-// - Must not be used blindly without considering context.ready state
-
-// TODO: ARCHITECTURE — Integrate all helpers into Context (ctx.helpers.*)
-// Currently only CoreHelpers is context-bound due to providers dependency
+// FIX: (E4, after v0.1) resolvePath in strict mode throws a raw Error on an unknown environment variable (resolvePathEnvVars)
+// - Known bug in the Core error contract: it must raise a CoreError or a CoreEventError instead
+// - loadEnvFile (stage file) does not catch it; loadJsonFile (i18n) does
 
 import path from "node:path";
 

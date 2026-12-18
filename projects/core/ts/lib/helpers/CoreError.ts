@@ -171,7 +171,7 @@ export class CoreError extends Error {
 		public readonly key: keyof typeof CoreError._coreErrors,
 		public readonly desc?: string
 	) {
-		// fallback sécurisé vers unknownError
+		// safe fallback to unknownError
 		const error = CoreError._coreErrors[key] ?? CoreError._coreErrors.unknownError;
 
 		const message = desc ?? error.name;
@@ -187,9 +187,9 @@ export class CoreError extends Error {
 	/**
 	 * panic
 	 *
-	 * Fatal error handler used by the root `try/catch` normalization path when
-	 * the system cannot recover or when raw thrown errors must be rendered
-	 * cleanly instead of exposing noisy Node.js stack traces.
+	 * Renders a CoreError, or a failed terminal event dispatch, as a short
+	 * message on stderr and exits with code 1. Raw errors are not rendered
+	 * here: CLI rethrows them.
 	 *
 	 * @param key - CoreError key
 	 * @param desc - Optional override message
@@ -204,7 +204,6 @@ export class CoreError extends Error {
 		if (!error) {
 			console.error(`[CORE: UNKNOWN] Unknown CoreError key: ${String(key)}`);
 			process.stderr.write("");
-			// return process.stderr.write("") as never;
 		} else {
 
 			const message = desc ?? error.name;
@@ -214,10 +213,7 @@ export class CoreError extends Error {
 				`Source: ${error.source}\n`,
 				`Error: ${message}`,
 			);
-
-			// return process.stderr.write("") as never;
 			process.stderr.write("");
-
 		}
 		process.exit(1);
 	}
