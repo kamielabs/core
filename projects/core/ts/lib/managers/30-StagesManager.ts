@@ -28,23 +28,9 @@ import {
 } from "@types";
 
 /**
- * WARNING: Prevent stage name collision with reserved names ("default" + defaultStageName) → enforced at init/build time
+ * WARNING: A custom stage named like settings.defaultStageName is unreachable: resolve() maps that name to "default". No check at init yet.
  *
- * FIX: Add validation helper for paths (exists, permissions, normalization) → Replace direct `fs.existsSync`
- *
- * FIX: Replace direct `fs` usage with CoreHelpers (cross-platform FS abstraction) → Required for Windows / multi-shell compatibility
- *
- * FIX: Normalize path handling (support "~", relative paths, env expansion) → Should be centralized in CoreHelpers
- *
- * TODO: Replace Object.hasOwn(...) for builtin detection (type-safe or data-driven) → Avoid coupling logic to hook registration state
- *
- * TODO: Ensure _coreStageHook is platform-safe (depends on FS helpers)
- *
- * TODO: Consider splitting resolve() if complexity grows
- *
- * TODO: Add debug trace for option resolution (DX improvement)
- *
- * NOTE: Make default stage name configurable (not hardcoded "default")
+ * TODO: Add debug trace for option resolution (DX improvement). Today only stageHooking is emitted during resolve().
  */
 
 /**
@@ -457,19 +443,12 @@ export class StagesManager<
 		options: Record<string, ParsedOptionValue>
 	) {
 		const lang = options.lang;
-		// const workingDir = options.workingDir;
 
 		if (lang !== undefined && typeof lang !== 'string') {
 			this._ctx.events.throw('stageMissingLang', {
 				details: [`Lang: ${lang}`]
 			});
 		}
-
-		// if (workingDir) {
-		// 	if (typeof workingDir !== 'string' || !fs.existsSync(workingDir)) {
-		// 		this._ctx.events.throw('stageMissingWorkingDir', { details: [`Path: ${workingDir}`] });
-		// 	}
-		// }
 	}
 
 	/**

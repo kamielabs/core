@@ -1,5 +1,5 @@
 // NOTE:
-// - CoreEngine is a selector, not an execution engine itself
+// - EnginesManager is a selector, not an execution engine itself
 // - It resolves and instantiates the correct engine implementation
 // - Actual execution logic is delegated to the selected Engine
 
@@ -8,7 +8,7 @@
 // - Unknown engines result in a fatal error
 // - Runner is resolved from ModulesManager and injected into the engine
 
-// TODO: V2.0 — Make engines fully generic with global core shape
+// TODO: after v0.2.0 — Make engines fully generic with global core shape
 
 import {
 	CoreChannelsShape,
@@ -24,7 +24,7 @@ import { BUILTIN_ENGINES } from "@data";
 import { StandardEngine, FedEngine } from "@engines";
 
 /**
- * CoreEngine
+ * EnginesManager
  *
  * Engine selector responsible for:
  * - Resolving the engine implementation from settings
@@ -50,7 +50,6 @@ import { StandardEngine, FedEngine } from "@engines";
  *
  * Architectural note:
  * - This class is currently a selector/factory
- * - It is expected to evolve later into an `EngineManager`
  * - Engine instances currently receive the full context, even though the
  *   long-term target is a tighter surface exposing only phase setters and runner
  *

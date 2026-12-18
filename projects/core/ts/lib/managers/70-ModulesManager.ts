@@ -44,16 +44,6 @@ import { FinalModules } from "@data";
 import { helpAction, versionAction } from "@data/modules";
 
 /**
- * NOTE: V0.1: Setup runner() real behavior with ignoring parserIssues and sending to help: OK
- *
- * NOTE: V0.1: write a real usable help module which should show at least a good usage, and details for module/action: OK
- *
- * TODO: V0.1: Polish the entire class
- *
- * TODO: V0.1: Review the full class and deps for validating v0.1
- */
-
-/**
  * ModulesManager
  *
  * Central runtime resolver for modules and actions.
@@ -572,7 +562,6 @@ export class ModulesManager<
 
 			for (const [optionName, option] of Object.entries(module.options)) {
 
-				// const option = module.options[optionName];
 				if (!option) continue;
 
 				const longFlag = `--${option.long}`;
@@ -647,7 +636,6 @@ export class ModulesManager<
 				action: actionName,
 				optionName
 			}
-			// const option = module.options[optionName];
 			if (!option) continue;
 
 			const longFlag = `--${option.long}`;
@@ -909,7 +897,7 @@ export class ModulesManager<
 			: `${script} help`;
 
 		// Usage hints print the module path as typed on the command line
-		// ("workspaces exclusions"), so they can be copied after `help`.
+		// ("db backup"), so they can be copied after `help`.
 		const module = this._ctx.helpers.modules.moduleCommand(this._ctx.modules.getResolved().moduleName);
 		const action = this._ctx.modules.getResolved().actionName;
 

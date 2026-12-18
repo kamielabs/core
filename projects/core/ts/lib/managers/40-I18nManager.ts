@@ -254,7 +254,7 @@ export class I18nManager<
 
 		// Description keys follow the declaration tree: a sub-module
 		// lives under its container's `modules` branch
-		// ("modules.workspaces.modules.exclusions.description").
+		// ("modules.db.modules.backup.description").
 		const addModule = (path: string, module: ModuleInfos) => {
 			addDescription(path, module.description);
 			addOptions(`${path}.options`, module.options);
@@ -310,44 +310,6 @@ export class I18nManager<
 
 		this._resolved = this._ctx.helpers.core.deepFreeze(this._ctx.helpers.core.deepClone(facts));
 	}
-
-
-	/**
-		 * Inject dynamic placeholder values into a translated string.
-		 *
-		 * Placeholder format:
-		 * - `{key}`
-		 *
-		 * Behavior:
-		 * - If `values` is not provided, text is returned unchanged
-		 * - If a placeholder key exists in `values`, it is replaced
-		 * - If a placeholder key is missing, i18nMissingMessageValues is emitted
-		 *   and the original placeholder is preserved
-		 *
-		 * This method is intentionally tolerant:
-		 * - it never fails
-		 * - it preserves unresolved placeholders for visibility/debugging
-		 *
-		 * @param text - Raw translated text
-		 * @param values - Optional placeholder values
-		 * @returns Injected text
-		 */
-	// private _inject(
-	// 	text: string,
-	// 	values?: Record<string, string>
-	// ): string {
-	//
-	// 	if (!values) return text;
-	//
-	// 	return text.replace(I18N_PLACEHOLDER_PATTERN, (_match, key) => {
-	//
-	// 		if (key in values) {
-	// 			return values[key]!;
-	// 		}
-	//
-	// 		return `{${key}}`;
-	// 	});
-	// }
 
 	public trEvent(
 		key: string,

@@ -21,16 +21,6 @@ import {
 } from "@types";
 
 /**
- * TODO: V0.1: Lot of things to do still to make this class perfect, but we keep it as it , only bugs if exists rn
- *
- * TODO: V2.0: Externalize ParserIssues to a new event kind (today we have signal, message), named parser
- *
- * TODO: V2.0: this event kind will be only internal, not customizable and only can be viewed in runtime events already done
- *
- * TODO: V2.0: it will allows to juste extend our system , keep a specific dict format for eventing parsingIssues, and even get a specific behavior for this kind in the eventsManager,
- */
-
-/**
  * ParserManager
  *
  * Centralized CLI parsing engine.
