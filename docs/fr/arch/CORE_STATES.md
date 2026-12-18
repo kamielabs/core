@@ -2,47 +2,46 @@
 
 ## ⚠️ Statut du référentiel
 
-Ce document définit le système de nommage et de structuration des events du core.
+Ce document définit le système de nommage et de structuration des états du core : les events et les CoreError.
 
 ⚠️ IMPORTANT :
 
 * Les codes (`X00000`) ne sont **pas encore définitivement assignés**
 * Les ranges définis sont **provisoires**
 * Les associations event ↔ code sont **susceptibles de changer**
+* Les events n’ont pas encore de code dans le code source : la colonne `code` de leur référentiel reste à `?????`
 
 👉 La stabilisation complète sera effectuée dans :
 
-* RFC-0001 (normalisation des codes et CoreError)
+* RFC-0001 (normalisation des codes et CoreError, statut : proposée, cible ≥ v0.2.0)
 
-Les CoreError non marqués comme `LOCKED` sont considérés comme transitoires.
-
-Ils seront :
-
-* soit supprimés
-* soit convertis en events `fatal`
-
-👉 Cette migration sera traitée dans :
-
-* RFC-0001 (normalisation des codes et CoreError)
+Les CoreError suivent la règle des deux régimes d’erreur décrite plus bas.
 
 Ce document doit être considéré comme :
 → une **base de travail structurante**
 → et non un contrat final figé
 
+Le fonctionnement interne des events (déclaration, émission, listeners) est décrit dans [EventsManager](./components/EventsManager.md) ; ce document n’en garde que les règles.
+
+---
+
 ## Types d'events (kind)
+
+Le `kind` ne dépend pas de l’origine de l’event : un event builtin comme un event custom peut être un `signal` ou un `message` (`lib/types/10-EventsTypes.ts`).
 
 ### signal
 
-* Event interne au core
-* Ne supporte pas l’i18n
+* Information technique
+* Ne supporte pas l’i18n : pas de `template`
+* Peut porter des `details` (liste de chaînes)
 
 ---
 
 ### message
 
-* Event interne au core
-* Supporte l’i18n
-* Peut contenir des valeurs dynamiques pour interpolation
+* Texte traduisible : le `template` est **obligatoire**
+* Peut porter des `values` (dictionnaire de chaînes), injectées dans la traduction
+* Le texte traduit est calculé à l’émission (`_emit`, `lib/managers/01-EventsManager.ts`)
 
 ---
 
@@ -51,34 +50,35 @@ Ce document doit être considéré comme :
 Chaque event peut définir un flag `trigger`.
 
 * `trigger: true` → l’event peut être utilisé par un engine en mode FED (Full Event Driven) pour piloter le flux d’exécution du runtime
-* `trigger: false` → l’event n’est pas utilisé pour le contrôle de flow
+* `trigger: false` ou absent → l’event n’est pas utilisé pour le contrôle de flow
 
 ---
 
 ### Règle fondamentale
 
-Le contrôle du flow NE dépend PAS de :
+Le contrôle du flow NE dépend PAS du `kind` (signal/message).
 
-* `kind` (signal/message)
-* `level` (trace → fatal)
+Un flow listener n’est appelé que si les trois conditions sont réunies (`_emit`, `lib/managers/01-EventsManager.ts`) :
 
-Le contrôle du flow dépend UNIQUEMENT de :
-
-* `trigger`
+* l’engine actif est `fed`
+* l’event a `trigger: true`
+* l’event n’est **pas terminal** (`error` ou `fatal`) : un event terminal ne pilote jamais le flow, même avec `trigger: true`
 
 ---
 
 ### Règle d’exécution
 
-Un event avec `trigger: true` doit être explicitement géré par l’engine.
+Un event avec `trigger: true` n’a d’effet que si un flow listener lui est attaché.
 
-Sinon, il n’a aucun effet sur le flow d’exécution.
+Aujourd’hui, seul `FedEngine` en enregistre, sur six events builtin : `runtimeInit`, `bootstrapReady`, `stageReady`, `globalsReady`, `modulesReady`, `runtimeReady` (`lib/engines/FedEngine.ts`).
+
+Les hooks n’ont pas accès à `registerFlowListener` (`lib/services/ToolsService.ts`) : un `trigger: true` posé sur un event custom n’a donc aucun effet.
 
 ---
 
 ### ⚠️ IMPORTANT
 
-Un event de type `message` peut également piloter le flow si `trigger: true`.
+Un event de type `message` peut également piloter le flow si `trigger: true` : `stageReady`, `globalsReady`, `modulesReady` et `runtimeReady` sont des messages.
 
 Il ne doit pas être considéré uniquement comme un event d’affichage.
 
@@ -90,20 +90,19 @@ Les events de niveau `error` et `fatal` sont des **TerminalEventsLevel**.
 
 ### Comportement
 
-* Ils terminent **immédiatement** l’exécution complète du script
-* Ce comportement est **indépendant** de :
+* Un event terminal n’est pas émis à l’endroit où il est levé : `throw()`, `signalThrow()` et `messageThrow()` lèvent une `CoreEventError` qui contient l’émission à faire (`lib/managers/01-EventsManager.ts`, `lib/helpers/CoreEventError.ts`)
+* L’exception interrompt le flux en cours et remonte jusqu’à `cli.run()`, qui émet l’event puis termine le process avec le code de sortie 1 (`handleRuntimeError`, `CLI.ts`)
+* Ce comportement est **indépendant** :
 
-  * `trigger`
+  * de `trigger`
   * du mode d’engine (std ou fed)
-  * du contexte d’exécution (sync ou async)
 
 ---
 
 ### Règle d’exécution
 
-* Un TerminalEvent est **toujours exécuté en fin de flux** si le process est encore actif
-* Il interrompt le runtime dès son émission
-* Aucun event suivant ne doit être traité
+* Aucune étape du runtime ne s’exécute après la levée : seule l’émission de l’event terminal a lieu
+* Si cette émission échoue elle-même, le core bascule sur la CoreError `terminalEventDispatchFailed` (`CLI.ts`)
 
 ---
 
@@ -117,48 +116,52 @@ Garantir :
 
 ---
 
-## 🔒 Politique des CoreError
+## 🔒 Deux régimes d’erreur
 
-* Les **CoreError** sont strictement limités à la phase **pré-events** (bootstrap / builders)
-* Cette liste est considérée comme **fermée** après l’initialisation de `EventsManager`
+Le core a deux façons de signaler une erreur (voir [DESIGN_PRINCIPLES §9](../design/DESIGN_PRINCIPLES.md)).
 
----
+### CoreError
 
-## Politique des ParserIssue
+Arrêt immédiat et synchrone (`CoreError.panic`, `lib/helpers/CoreError.ts`), utilisé **uniquement** lorsque le système d’events n’est pas utilisable :
 
-Les ParserIssue ne sont pas bloquants au moment du parsing.
+* avant la création de `EventsManager`
+* pendant la construction synchrone (`CLI.init()` et les builders, `lib/builders/*`)
+* lorsque l’émission d’un event terminal échoue elle-même (`terminalEventDispatchFailed`)
 
-Ils sont accumulés puis interprétés par le runner.
-
-À terme, les ParserIssue seront supprimées en tant que système interne.
-
-Elles seront remplacées par des events de type `message`
-dans une architecture unifiée.
-
-👉 Cette transformation est prévue dans :
-
-* RFC-0004 (Parser → Events refactor)
+Exception en vigueur : `channelInvalidListenerLevel` est levée pendant l’exécution, quand un hook enregistre un listener de sortie avec un niveau supérieur à `info` (`_registerOutputListener`, `lib/managers/00-ChannelsManager.ts`).
 
 ---
 
-## ⚙️ Après initialisation de EventsManager
+### Event terminal
 
-* Toutes les anomalies DOIVENT passer par le **système d’events**
-* Les conditions fatales DOIVENT :
+Partout ailleurs, une anomalie fatale passe par le **système d’events** :
 
-  * émettre un **event fatal**
-  * interrompre le flux d’exécution
-* Aucun nouveau **CoreError** ne doit être introduit
+* elle lève un event `error` ou `fatal`
+* le flux d’exécution s’interrompt (voir Terminal Events)
 
 ---
 
 ## 🚨 Règle d’évolution
 
-Si l’introduction d’un nouveau CoreError semble nécessaire :
+Un nouveau CoreError n’est légitime que dans l’un des cas du régime CoreError.
+
+En dehors de ces cas :
 
 → il s’agit d’un **problème de design**
 
 → la résolution DOIT passer par une **RFC**
+
+---
+
+## Historique : ParserIssue
+
+Les ParserIssue (anomalies de parsing accumulées puis interprétées) n’existent plus : RFC-0004 est implémentée.
+
+Le parser émet directement des events `warning` (`lib/helpers/ParserHelpers.ts`).
+
+Les erreurs d’usage sont des events `error` (`parserUsage*`), émis par le runner (`lib/managers/70-ModulesManager.ts`).
+
+Il reste deux commentaires périmés qui citent encore les ParserIssue (`ParserHelpers.ts:10`, `50-ParserManager.ts:26`), à corriger lors de la passe JSDoc.
 
 ---
 
