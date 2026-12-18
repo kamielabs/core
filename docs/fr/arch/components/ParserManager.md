@@ -38,7 +38,7 @@ Facts produits (`RuntimeParserFacts`) : `context` (`globals`, `module`, `moduleO
 
 ## Règles de position
 
-```
+```shell
 <script> [flags globaux] module [sous-module…] [flags de module] [action] [flags d’action] [args…]
 ```
 
@@ -102,5 +102,5 @@ Le **runner** relit ces warnings avant l’action et arrête alors le runtime av
 * pas de flag sur deux tokens (`--flag valeur`) : choix assumé, pour un parsing en un passage sans ambiguïté
 * les arguments positionnels restent bruts (`string[]`) : aucune validation (voir [NON_GOALS](../NON_GOALS.md))
 * les erreurs de parsing sont des warnings relus par le runner : le hook de module s’exécute donc **avant** l’arrêt d’usage
-* globals rangés par nom d’option sans le groupe : voir la limitation décrite dans [GlobalsManager](./GlobalsManager.md)
+* les globals sont lus à plat, par nom d’option : le groupe est organisationnel, pas un espace de noms (voir [GlobalsManager](./GlobalsManager.md))
 * `ignored` est réservé et n’est jamais rempli

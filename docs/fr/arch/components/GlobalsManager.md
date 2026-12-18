@@ -46,7 +46,8 @@ Deux formes de flag, à ne pas confondre :
 | **flag preset** | `value` : la valeur fixe que le flag pose | `--verbose` | toujours `value` (ici `true`) | interdit |
 | **flag à saisie** | `valueHint` : un texte d’aide (`"FORMAT"`), jamais une valeur | `--format=json` | ce que l’utilisateur saisit | optionnel, ferme la liste des saisies acceptées |
 
-Piège de vocabulaire : dans le code, `value` est la valeur **fixe** d’un flag preset, alors que le type `CLIFlagWithValue` et les commentaires « value flags » désignent les flags **à saisie** (`valueHint`) (`lib/types/00-CLIBase.ts`). Cette doc dit toujours « preset » et « à saisie ».
+Piège de vocabulaire : dans le code, `value` est la valeur **fixe** d’un flag preset, alors que le type `CLIFlagWithValue` et les commentaires « value flags » désignent les flags **à saisie** (`valueHint`) (`lib/types/00-CLIBase.ts`).
+Cette doc dit toujours « preset » et « à saisie ».
 
 Règles de déclaration (CoreError, à la construction) :
 
@@ -116,7 +117,8 @@ Une valeur CLI saisie par l’utilisateur n’est convertie que pour une option 
 
 Facts produits : les valeurs groupées par groupe, `{ groupe: { option: valeur } }`. Une entrée globale de module vaut `true` quand son flag est passé.
 
-Sur la ligne de commande, les flags globaux se placent **avant** le module : `<script> [globals] module …`. Le parsing des globals s’arrête au premier token qui n’est pas un flag, à `--`, ou juste après le flag d’une entrée globale de module (voir [ParserManager](./ParserManager.md)).
+Sur la ligne de commande, les flags globaux se placent **avant** le module : `<script> [globals] module …`.
+Le parsing des globals s’arrête au premier token qui n’est pas un flag, à `--`, ou juste après le flag d’une entrée globale de module (voir [ParserManager](./ParserManager.md)).
 
 ---
 
@@ -142,8 +144,21 @@ Le contexte complet est décrit dans [HOOKING](../HOOKING.md).
 
 ## Limitations actuelles
 
-* le parser range les flags globaux par **nom d’option**, sans le groupe (`applyFlag`, `lib/helpers/ParserHelpers.ts`).
-Deux options de même nom dans deux groupes différents partagent donc une seule clé pendant le parsing :
-  * les passer toutes les deux dans la même commande est signalé comme un doublon (`parserDuplicateFlag`), et le runtime s’arrête.
-  * Une seule des deux passe correctement
 * les flags de module et d’action n’ont pas d’ensemble de valeurs ni de conversion de type : seuls les globals en ont (voir [ModulesManager](./ModulesManager.md))
+
+---
+
+## Groupes et noms d’option
+
+Un groupe est **purement organisationnel** :
+
+* il range les options dans la déclaration et dans les facts (`{ groupe: { option: valeur } }`), mais ce n’est pas un espace de noms.
+* Sur la ligne de commande, les globals n’ont qu’un seul scope : le parser les lit à plat, par nom d’option (`applyFlag`, `lib/helpers/ParserHelpers.ts`).
+* Un nom d’option est donc unique parmi **tous** les globals, quel que soit le groupe.
+
+---
+
+## À faire
+
+* **contrôler à l’initialisation** qu’un même nom d’option n’existe pas dans deux groupes : aujourd’hui rien ne l’interdit, et le conflit n’apparaît qu’à l’exécution, quand les deux flags sont passés (`parserDuplicateFlag`)
+* idée non tranchée, rien à faire : une forme de flag global **sans persistance** (préférence d’exécution à la demande). `env` reste obligatoire sur les globals custom, car c’est lui qui rend un global persistant

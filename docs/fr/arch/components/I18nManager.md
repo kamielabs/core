@@ -12,7 +12,7 @@ Il :
 
 * construit le dictionnaire source (anglais) à partir des déclarations
 * résout la langue et charge son catalogue, dans la phase stage, appelé par `RuntimeManager`
-* traduit à la demande, une fois résolu
+* fige tout le dictionnaire traduit à sa résolution : l’i18n est **statique**, comme le reste du core
 
 ---
 
@@ -92,7 +92,16 @@ Chaque application fournit donc un catalogue complet par langue, dans le `locale
 
 ## Traduction
 
-Une fois résolu, le manager traduit par clé :
+L’i18n est **statique** : à sa résolution, le manager construit et fige **tout** le dictionnaire dans la langue choisie (`en` source, ou `<lang>.json`) : messages des events, descriptions, textes (`_setResolved`).
+Rien n’est traduit ensuite : les méthodes ci-dessous ne font que **lire** ce dictionnaire figé.
+
+Seule l’injection des valeurs dans les `{placeholders}` se fait au moment de l’appel :
+
+* pour un event message, à son **émission** : `EventsManager` lit le message déjà traduit et y injecte les valeurs de l’event
+* pour un texte du développeur, à l’appel de `tools.i18n.text(key, { values })`
+* une description n’a pas de valeurs
+
+Méthodes de lecture :
 
 | Méthode | Utilisée par | Valeurs |
 |---|---|---|
@@ -111,7 +120,7 @@ Une fois résolu, le manager traduit par clé :
 
 * **StagesManager** : fournit `lang` et `localesDir`
 * **RuntimeManager** : appelle `resolve()` et range les facts i18n
-* **EventsManager** : traduit les messages à l’émission
+* **EventsManager** : à l’émission d’un event message, lit son message déjà traduit et y injecte les valeurs
 * **ToolsService** : expose `i18n.text` et `i18n.description` aux hooks, à partir de la phase globals
 
 ---
@@ -119,7 +128,23 @@ Une fois résolu, le manager traduit par clé :
 ## Limitations actuelles
 
 * l’i18n dépend du stage : aucune traduction n’existe avant la fin de la phase stage
-* le catalogue est tout ou rien : une seule clé manquante fait perdre toute la langue (repli anglais)
-* `tr()` existe mais n’est appelé nulle part (`lib/managers/40-I18nManager.ts`)
-* `lib/data/locales/events.ts` (`BUILTIN_EN_EVENT_TRANSLATIONS`, repris dans `BUILTIN_TRANSLATIONS`) n’est utilisé nulle part : les textes source sont les `template` des events
-* 7 events i18n sont déclarés mais jamais émis : `i18nMissingLang`, `i18nMissingBuiltinMessage`, `i18nTranslationsLoadFailed`, `i18nInvalidTranslationEntries`, `i18nUnknownTranslationKeys`, `i18nMissingResolvedTranslation`, `i18nMissingMessageValues` (`lib/data/events/I18nEvents.ts`), à traiter avec [CORE_STATES](../CORE_STATES.md)
+* le catalogue est tout ou rien : une seule clé manquante fait perdre toute la langue (repli anglais). Parfait en production, pénible en développement
+
+---
+
+## À faire
+
+* **supprimer les reliques de l’ancien i18n**, inutiles quelles que soient les évolutions futures (on refera proprement le nécessaire et les shapes) :
+  * `tr()` (`lib/managers/40-I18nManager.ts`), appelé nulle part
+  * `lib/data/locales/events.ts` (`BUILTIN_EN_EVENT_TRANSLATIONS`) et `BUILTIN_TRANSLATIONS` (`lib/data/10-LocalesBuiltins.ts`), utilisés nulle part : les textes source sont les `template` des events
+* **revoir les events i18n jamais émis** (`lib/data/events/I18nEvents.ts`) :
+  * `i18nMissingLang`
+  * `i18nMissingBuiltinMessage`
+  * `i18nTranslationsLoadFailed`
+  * `i18nInvalidTranslationEntries`
+  * `i18nUnknownTranslationKeys`
+  * `i18nMissingResolvedTranslation`
+  * `i18nMissingMessageValues`
+Certains doivent être utilisés, les autres supprimés : à décider un par un. Candidat évident : `i18nMissingMessageValues` pour un placeholder sans valeur, aujourd’hui silencieux. `i18nFallbackUsed` est bien émis et n’est pas concerné
+* **rétablir les mécanismes de développement** : traduction partielle d’un catalogue et détection des clés manquantes ou inconnues, sans perdre toute la langue. Le tout ou rien reste la règle en production
+* revoir la place de l’i18n avant le stage (note de kame, pas pour v0.1)
