@@ -115,6 +115,91 @@ Hello from single action
 
 ---
 
+## 4. Découper la déclaration dans plusieurs fichiers
+
+Quand la déclaration grossit, chaque partie de `CLI.init()` peut être déclarée à part, dans son propre fichier.
+Core exporte pour cela les types de déclaration (`ts/publicTypes.ts`) :
+
+* `CoreEventsShape`
+* `CoreChannelsShape`
+* `CoreStagesShape`
+* `CoreGlobalsShape`
+* `CoreModulesShape`
+* `CoreTextsShape`
+* `CLISettings`
+
+Chaque partie s’écrit `as const satisfies <type>` :
+
+* `as const` garde les valeurs littérales (noms d’events, de modules, d’options) dont les hooks et les tools ont besoin pour le typage
+* `satisfies` vérifie la déclaration dans son propre fichier, avec une erreur localisée (propriété inconnue, `template` sur un signal…)
+
+```ts
+// events.ts
+import { CoreEventKind, CoreEventPhase, CoreEventScope, CoreLevel } from "@kamie-oss/core";
+import type { CoreEventsShape } from "@kamie-oss/core";
+
+export const appEvents = {
+  backupFailed: {
+    name: "db.backup.failed",
+    phase: CoreEventPhase.runtime,
+    level: CoreLevel.error,
+    kind: CoreEventKind.message,
+    scope: CoreEventScope.app,
+    template: "Backup of {db} failed"
+  }
+} as const satisfies CoreEventsShape;
+```
+
+```ts
+// modules.ts
+import type { CoreModulesShape } from "@kamie-oss/core";
+
+export const dbModule = {
+  db: {
+    description: "Manage databases",
+    actions: {
+      backup: { description: "Back up a database" }
+    }
+  }
+} as const satisfies CoreModulesShape;
+
+export const userModule = {
+  user: {
+    actions: {
+      create: {}
+    }
+  }
+} as const satisfies CoreModulesShape;
+
+// Un fichier par module : on les réunit avec un spread, suivi de `as const`
+export const appModules = { ...dbModule, ...userModule } as const;
+```
+
+```ts
+// cli.ts
+import { CLI } from "@kamie-oss/core";
+import { appEvents } from "./events";
+import { appModules } from "./modules";
+
+export const cli = CLI.init({
+  events: appEvents,
+  modules: appModules
+});
+```
+
+Le résultat est typé exactement comme une déclaration écrite en ligne dans `CLI.init()`.
+
+`⚠️ Avertissement` :
+> Un spread de plusieurs constantes (`{ ...a, ...b }`) doit finir par `as const`.
+> Sans lui, le spread perd le `readonly` des propriétés et le type obtenu n’est plus identique à la déclaration en ligne.
+
+`📝 Note` :
+> Les globals ont un niveau de plus que les autres domaines : Core leur ajoute le groupe réservé `actions`, collecté depuis les actions par défaut globales des modules.
+> Le type à utiliser pour déclarer des globals est `CoreGlobalsShape`, comme pour les autres domaines.
+> Les types internes `EffectiveGlobalsShape` (globals + groupe `actions`) et `FinalGlobals` (avec le groupe builtin `core`) ne sont pas exportés : ils acceptent des options de module, que `globals` refuse.
+
+---
+
 ## Règles
 
 * `modules` et `__defaultModule__` ne peuvent pas être utilisés ensemble

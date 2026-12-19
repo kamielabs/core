@@ -46,12 +46,12 @@ import {
 	CoreEventsShape,
 	CoreChannelsShape,
 	CoreStagesShape,
-	CoreGlobalsShape,
+	EffectiveGlobalsShape,
 	CoreModulesShape,
 	RuntimeAppShape,
 	CoreTextsShape,
-	CustomGlobalsWithModuleActions,
-	CustomGlobalsShape,
+	EffectiveGlobals,
+	CoreGlobalsShape,
 } from "@types";
 
 /**
@@ -140,7 +140,7 @@ export class CLI<
 	const TEvents extends CoreEventsShape,
 	const TChannels extends CoreChannelsShape,
 	const TStages extends CoreStagesShape,
-	const TGlobals extends CoreGlobalsShape,
+	const TGlobals extends EffectiveGlobalsShape,
 	const TModules extends CoreModulesShape,
 	const TTexts extends CoreTextsShape,
 	const TApp extends RuntimeAppShape
@@ -390,13 +390,13 @@ export class CLI<
 		const TEvents extends CoreEventsShape,
 		const TChannels extends CoreChannelsShape,
 		const TStages extends CoreStagesShape,
-		const TGlobals extends CustomGlobalsShape,
+		const TGlobals extends CoreGlobalsShape,
 		const TModules extends CoreModulesShape,
 		const TTexts extends CoreTextsShape,
 		TApp extends RuntimeAppShape
 	>(
 		options?: CLIInitOptions<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>,
-	): CLI<TEvents, TChannels, TStages, CustomGlobalsWithModuleActions<TGlobals, TModules>, TModules, TTexts, TApp> {
+	): CLI<TEvents, TChannels, TStages, EffectiveGlobals<TGlobals, TModules>, TModules, TTexts, TApp> {
 
 		try {
 			if (CLI._instanceClaimed) {
@@ -408,13 +408,11 @@ export class CLI<
 
 			CLI._instanceClaimed = true;
 
-			type EffectiveGlobals = CustomGlobalsWithModuleActions<TGlobals, TModules>;
-
 			const instance = new CLI<
 				TEvents,
 				TChannels,
 				TStages,
-				EffectiveGlobals,
+				EffectiveGlobals<TGlobals, TModules>,
 				TModules,
 				TTexts,
 				TApp

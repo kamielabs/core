@@ -16,7 +16,7 @@ import {
 	CoreDeclarativeI18nKey,
 	CoreEventKind,
 	CoreEventsShape,
-	CoreGlobalsShape,
+	EffectiveGlobalsShape,
 	CoreI18nDeclarations,
 	CoreModulesShape,
 	CoreStagesShape,
@@ -39,7 +39,7 @@ export class I18nManager<
 	TEvents extends CoreEventsShape,
 	TChannels extends CoreChannelsShape,
 	TStages extends CoreStagesShape,
-	TGlobals extends CoreGlobalsShape,
+	TGlobals extends EffectiveGlobalsShape,
 	TModules extends CoreModulesShape,
 	TTexts extends CoreTextsShape,
 	TApp extends RuntimeAppShape
@@ -88,7 +88,7 @@ export class I18nManager<
 		TEvents extends CoreEventsShape,
 		TChannels extends CoreChannelsShape,
 		TStages extends CoreStagesShape,
-		TGlobals extends CoreGlobalsShape,
+		TGlobals extends EffectiveGlobalsShape,
 		TModules extends CoreModulesShape,
 		TTexts extends CoreTextsShape,
 		TApp extends RuntimeAppShape
@@ -233,7 +233,7 @@ export class I18nManager<
 			addOptions(`stages.${name}.options`, stage.options);
 		}
 
-		const globals: CoreGlobalsShape = this._declarations.globals;
+		const globals: EffectiveGlobalsShape = this._declarations.globals;
 		for (const [groupName, group] of Object.entries(globals)) {
 			for (const [optionName, option] of Object.entries(group)) {
 				const path = `globals.${groupName}.${optionName}`;

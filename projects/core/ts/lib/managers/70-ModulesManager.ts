@@ -8,7 +8,7 @@ import {
 
 import {
 	CoreEventsShape,
-	CoreGlobalsShape,
+	EffectiveGlobalsShape,
 	CoreModulesShape,
 	CoreModulesShapeDecl,
 	CoreStagesShape,
@@ -97,7 +97,7 @@ export class ModulesManager<
 	TEvents extends CoreEventsShape,
 	TChannels extends CoreChannelsShape,
 	TStages extends CoreStagesShape,
-	TGlobals extends CoreGlobalsShape,
+	TGlobals extends EffectiveGlobalsShape,
 	TModules extends CoreModulesShape,
 	TTexts extends CoreTextsShape,
 	TApp extends RuntimeAppShape
@@ -209,7 +209,7 @@ export class ModulesManager<
 		TEvents extends CoreEventsShape,
 		TChannels extends CoreChannelsShape,
 		TStages extends CoreStagesShape,
-		TGlobals extends CoreGlobalsShape,
+		TGlobals extends EffectiveGlobalsShape,
 		TModules extends CoreModulesShape,
 		TTexts extends CoreTextsShape,
 		TApp extends RuntimeAppShape

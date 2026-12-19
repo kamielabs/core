@@ -28,6 +28,37 @@ as part of API stabilization and future Core development.
 A final public API review and consumer validation through
 WSC are planned before the v0.1.0 release.
 
+### Update — v0.1.0-rc.6: CLI.init() declaration shapes
+
+The declaration shapes of `CLI.init()` are now public (type-only),
+so that a consumer can declare each part apart
+(`const x = { ... } as const satisfies CoreEventsShape`) and keep
+exactly the same inferred types as an inline declaration:
+
+- `CoreEventsShape`
+- `CoreChannelsShape`
+- `CoreStagesShape`
+- `CoreGlobalsShape`
+- `CoreModulesShape`
+- `CoreTextsShape`
+- `CLISettings`
+
+Before the export, the globals types were renamed so that
+`CoreGlobalsShape` is the input level, like every other `Core*Shape`:
+
+- `CustomGlobalsShape` → `CoreGlobalsShape`
+- `CustomGlobalsGroupShape` → `CoreGlobalsGroupShape`
+- `CoreGlobalsShape` (globals + module `actions` group) → `EffectiveGlobalsShape`
+- `GlobalsShape` → `EffectiveGlobalsGroupShape`
+- `CustomGlobalsWithModuleActions` → `EffectiveGlobals`
+- `CoreGlobalsDecl` → `CoreGlobalsShapeDecl`
+
+The effective level stays internal: it accepts module globals,
+which `globals` refuses.
+
+Entry points per need (tests, plugins) are out of scope here:
+see RFC-0012.
+
 ## Context
 
 While integrating Core into WSC, several TypeScript errors revealed that some runtime types used by the public API are not exported through the package entrypoint.

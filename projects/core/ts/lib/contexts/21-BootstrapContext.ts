@@ -5,7 +5,7 @@ import type {
 	CoreEventsShape,
 	CoreChannelsShape,
 	CoreStagesShape,
-	CoreGlobalsShape,
+	EffectiveGlobalsShape,
 	CoreModulesShape,
 	CoreTextsShape,
 	RuntimeAppShape
@@ -39,7 +39,7 @@ export type BootstrapManagerContext<
 	TEvents extends CoreEventsShape,
 	TChannels extends CoreChannelsShape,
 	TStages extends CoreStagesShape,
-	TGlobals extends CoreGlobalsShape,
+	TGlobals extends EffectiveGlobalsShape,
 	TModules extends CoreModulesShape,
 	TTexts extends CoreTextsShape,
 	TApp extends RuntimeAppShape

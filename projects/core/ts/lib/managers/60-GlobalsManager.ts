@@ -3,8 +3,8 @@ import { FinalGlobals } from "@data";
 import {
 	CoreEventsShape,
 	CoreStagesShape,
-	CoreGlobalsDecl,
-	CoreGlobalsShape,
+	CoreGlobalsShapeDecl,
+	EffectiveGlobalsShape,
 	CoreModulesShape,
 	RuntimeGlobalsFacts,
 	ExtractGlobals,
@@ -14,7 +14,7 @@ import {
 	CoreTextsShape,
 	RuntimeGlobalsDraft,
 	CLIFlag,
-	GlobalsShape,
+	EffectiveGlobalsGroupShape,
 	GlobalValueCheck,
 	OptionDefault,
 	ParsedOptionValue
@@ -76,14 +76,14 @@ export class GlobalsManager<
 	TEvents extends CoreEventsShape,
 	TChannels extends CoreChannelsShape,
 	TStages extends CoreStagesShape,
-	TGlobals extends CoreGlobalsShape,
+	TGlobals extends EffectiveGlobalsShape,
 	TModules extends CoreModulesShape,
 	TTexts extends CoreTextsShape,
 	TApp extends RuntimeAppShape
 > {
 
 	private _ctx: Context<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>;
-	private _dict: CoreGlobalsDecl<TGlobals>;
+	private _dict: CoreGlobalsShapeDecl<TGlobals>;
 	private _draft?: RuntimeGlobalsDraft | undefined;
 	private _resolved?: RuntimeGlobalsFacts;
 
@@ -125,14 +125,14 @@ export class GlobalsManager<
 			options: globals,
 			flagIndex: { byKey: {} },
 			envIndex: { byEnv: {} }
-		} satisfies CoreGlobalsDecl<TGlobals>
+		} satisfies CoreGlobalsShapeDecl<TGlobals>
 	}
 
 	public static create<
 		TEvents extends CoreEventsShape,
 		TChannels extends CoreChannelsShape,
 		TStages extends CoreStagesShape,
-		TGlobals extends CoreGlobalsShape,
+		TGlobals extends EffectiveGlobalsShape,
 		TModules extends CoreModulesShape,
 		TTexts extends CoreTextsShape,
 		TApp extends RuntimeAppShape
@@ -181,7 +181,7 @@ export class GlobalsManager<
 		this._resolved = this._ctx.helpers.core.deepFreeze(this._resolved);
 	}
 
-	public getDict(): Readonly<CoreGlobalsDecl<TGlobals>> {
+	public getDict(): Readonly<CoreGlobalsShapeDecl<TGlobals>> {
 		const dict = this._ctx.helpers.core.deepClone(this._dict);
 		this._ctx.helpers.core.deepFreeze(dict)
 		return dict;
@@ -360,7 +360,7 @@ export class GlobalsManager<
 	private _resolveAllowedValues(
 		groupName: string,
 		optionName: string,
-		opt: GlobalsShape[string]
+		opt: EffectiveGlobalsGroupShape[string]
 	): void | never {
 
 		const key = `${groupName}.${optionName}`;

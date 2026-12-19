@@ -11,7 +11,7 @@ import {
 	CoreEventKind,
 	CoreEventsShape,
 	CoreStagesShape,
-	CoreGlobalsShape,
+	EffectiveGlobalsShape,
 	CoreModulesShape,
 	CoreChannelsShape,
 } from "@types";
@@ -235,7 +235,7 @@ type GlobalGroupI18nKeys<
  * CLI flag description within each global group.
  */
 export type CoreGlobalI18nKey<
-	TGlobals extends CoreGlobalsShape,
+	TGlobals extends EffectiveGlobalsShape,
 > = {
 	[G in StringKeyOf<FinalGlobals<TGlobals>>]:
 	GlobalGroupI18nKeys<
@@ -390,7 +390,7 @@ export type CoreModuleI18nKey<
 export type CoreDeclarativeI18nKey<
 	TChannels extends CoreChannelsShape,
 	TStages extends CoreStagesShape,
-	TGlobals extends CoreGlobalsShape,
+	TGlobals extends EffectiveGlobalsShape,
 	TModules extends CoreModulesShape,
 > =
 	| CoreChannelI18nKey<TChannels>
@@ -411,7 +411,7 @@ export type CoreDeclarativeI18nKey<
 export type CoreI18nDeclarations<
 	TChannels extends CoreChannelsShape,
 	TStages extends CoreStagesShape,
-	TGlobals extends CoreGlobalsShape,
+	TGlobals extends EffectiveGlobalsShape,
 	TModules extends CoreModulesShape,
 > = {
 	channels: FinalChannels<TChannels>;

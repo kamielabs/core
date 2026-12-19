@@ -6,11 +6,11 @@ import type {
 	CoreEventsShape,
 	CoreChannelsShape,
 	CoreStagesShape,
-	CoreGlobalsShape,
+	EffectiveGlobalsShape,
 	CoreModulesShape,
 	CoreEventsShapeDecl,
 	CoreStagesShapeDecl,
-	CoreGlobalsDecl,
+	CoreGlobalsShapeDecl,
 	CoreModulesShapeDecl,
 	CoreTextsShape,
 	DeepReadonly
@@ -43,7 +43,7 @@ export type SnapshotFullContext<
 	TEvents extends CoreEventsShape,
 	TChannels extends CoreChannelsShape,
 	TStages extends CoreStagesShape,
-	TGlobals extends CoreGlobalsShape,
+	TGlobals extends EffectiveGlobalsShape,
 	TModules extends CoreModulesShape
 > = DeepReadonly<{
 
@@ -77,7 +77,7 @@ export type SnapshotFullContext<
 	i18n: CoreTextsShape;
 
 	/** Final merged global declarations and indexes. */
-	globals: CoreGlobalsDecl<TGlobals>;
+	globals: CoreGlobalsShapeDecl<TGlobals>;
 
 	/** Final merged module declarations and indexes. */
 	modules: CoreModulesShapeDecl<TModules>;

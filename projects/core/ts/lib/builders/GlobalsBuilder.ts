@@ -16,9 +16,9 @@ import type {
 
 import type {
 	CoreModulesShape,
-	CustomGlobalsShape,
-	CustomGlobalsWithModuleActions,
-	GlobalsShape,
+	CoreGlobalsShape,
+	EffectiveGlobals,
+	EffectiveGlobalsGroupShape,
 	ModuleInfos
 } from "@types";
 
@@ -39,9 +39,9 @@ import { CoreError } from "@helpers";
  */
 function extractModuleGlobals(
 	modules: CoreModulesShape
-): GlobalsShape {
+): EffectiveGlobalsGroupShape {
 
-	const globals: GlobalsShape = {};
+	const globals: EffectiveGlobalsGroupShape = {};
 
 	const entries = Object.entries(modules) as
 		Array<[string, ModuleInfos]>;
@@ -93,13 +93,13 @@ function extractModuleGlobals(
  * the responsibility of GlobalsManager.
  */
 export function buildGlobals<
-	TCustomGlobals extends CustomGlobalsShape = {},
+	TCustomGlobals extends CoreGlobalsShape = {},
 	TCustomModules extends CoreModulesShape = {}
 >(
 	custom?: TCustomGlobals,
 	modules?: TCustomModules
 ): FinalGlobals<
-	CustomGlobalsWithModuleActions<
+	EffectiveGlobals<
 		TCustomGlobals,
 		TCustomModules
 	>
@@ -156,7 +156,7 @@ export function buildGlobals<
 		core,
 		actions
 	} as FinalGlobals<
-		CustomGlobalsWithModuleActions<
+		EffectiveGlobals<
 			TCustomGlobals,
 			TCustomModules
 		>

@@ -14,44 +14,57 @@ import {
 // -----------------------------------------------------
 
 /**
- * Declarative group of developer global options.
+ * Declarative group of developer global options (input level).
  *
  * Each option is associated with a mandatory environment
  * variable and may expose one or more CLI flags.
  */
-export type CustomGlobalsGroupShape = Record<
+export type CoreGlobalsGroupShape = Record<
 	string,
 	GlobalOption<string, OptionDefault>
 >;
 
 /**
  * Dictionary of developer global option groups accepted
- * by CLI.init().
+ * by CLI.init() (input level).
  *
  * Every developer global keeps a mandatory environment variable.
+ * Same level as the other `Core*Shape` declaration types
+ * (CoreEventsShape, CoreModulesShape...): this is the type to use
+ * with `satisfies` when the globals are declared apart.
+ *
+ * Globals have one more level than the other domains, because they
+ * have two sources: see EffectiveGlobalsShape.
  */
-export type CustomGlobalsShape = Record<string, CustomGlobalsGroupShape>;
+export type CoreGlobalsShape = Record<string, CoreGlobalsGroupShape>;
 
 /**
- * Declarative group of final global options.
+ * Declarative group of effective global options.
  *
  * Contains developer globals (environment variable required)
  * and module globals collected from module default actions
  * (environment variable forbidden, CLI flag required).
  */
-export type GlobalsShape = Record<
+export type EffectiveGlobalsGroupShape = Record<
 	string,
 	GlobalOption<string, OptionDefault> | ModuleGlobalOption
 >;
 
 /**
- * Dictionary of final declarative global option groups.
+ * Dictionary of effective declarative global option groups.
+ *
+ * Effective level: the developer globals (CoreGlobalsShape) plus the
+ * reserved "actions" group collected from module default actions
+ * (EffectiveGlobals). Also constrains the final level (FinalGlobals),
+ * which adds the builtin "core" group.
  *
  * Group names define the namespaces used by resolved
- * runtime global values. Includes the reserved "core"
- * and "actions" groups holding module globals.
+ * runtime global values.
+ *
+ * WARNING: not an input type. It accepts module globals (no environment
+ * variable), which CLI.init() refuses in `globals`.
  */
-export type CoreGlobalsShape = Record<string, GlobalsShape>;
+export type EffectiveGlobalsShape = Record<string, EffectiveGlobalsGroupShape>;
 
 // -----------------------------------------------------
 // ENVIRONMENT INDEX
@@ -97,8 +110,8 @@ export interface EnvIndex {
  * The registry is frozen after index construction
  * and declaration validation.
  */
-export interface CoreGlobalsDecl<
-	TGlobals extends CoreGlobalsShape
+export interface CoreGlobalsShapeDecl<
+	TGlobals extends EffectiveGlobalsShape
 > {
 	/** Final builtin and custom global declarations. */
 	options: FinalGlobals<TGlobals>;
@@ -213,7 +226,7 @@ type ExtractGlobalsGroupValues<TGroup> = {
  * Used to provide typed global options during hook execution.
  */
 export type ExtractGlobals<
-	TGlobals extends CoreGlobalsShape
+	TGlobals extends EffectiveGlobalsShape
 > = {
 		[G in keyof FinalGlobals<TGlobals>]:
 		ExtractGlobalsGroupValues<FinalGlobals<TGlobals>[G]>;
@@ -259,11 +272,12 @@ export type ExtractModuleGlobals<
 	};
 
 /**
- * Extend custom global declarations with the reserved group
- * containing global options declared by custom modules.
+ * Effective globals: developer global declarations extended with
+ * the reserved "actions" group containing global options declared
+ * by custom module default actions.
  */
-export type CustomGlobalsWithModuleActions<
-	TGlobals extends CoreGlobalsShape,
+export type EffectiveGlobals<
+	TGlobals extends EffectiveGlobalsShape,
 	TModules extends CoreModulesShape
 > = TGlobals & {
 	actions: ExtractModuleGlobals<TModules>;
