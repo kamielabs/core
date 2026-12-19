@@ -22,7 +22,6 @@ import { spawnSync } from "node:child_process";
  *
  * Design considerations:
  * - Kept for compatibility and potential future use
- * - Will likely evolve in V0.2 to include process.env and process.argv access
  *
  * @class NodeProcessProvider
  * @implements ProcessProvider

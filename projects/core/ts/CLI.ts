@@ -55,7 +55,8 @@ import {
 } from "@types";
 
 /**
- * TODO: Refine public API exposure (hooks accessor vs future higher-level CLI builder)
+ * TODO: after v0.2.0 — Higher-level CLI builder (cliCreator idea).
+ * Today the application registers its hooks through cli.hooks() (DevApi).
  */
 
 /**
@@ -90,7 +91,6 @@ import {
  *
  * Context structure:
  * - settings → global configuration
- * - ready → initialization flags for each component
  * - providers → external abstractions (fs, id, datetime, process)
  * - helpers → core helper utilities
  * - managers/services → runtime components
@@ -112,9 +112,10 @@ import {
  *   of action implementations and application-owned runtime state.
  *
  * Error handling:
- * - All errors routed through handleCoreError()
- * - CoreError triggers panic
- * - Unknown errors converted to UNHANDLED_ERROR
+ * - init() errors go through handleCoreError(): a CoreError triggers panic,
+ *   any other error is rethrown as is (Node trace, exit code 1)
+ * - run() errors go through handleRuntimeError(): a CoreEventError dispatches
+ *   its terminal event then exits, any other error goes to handleCoreError()
  *
  * Instance model:
  * - One initialization lifecycle per loaded CLI module.
@@ -260,7 +261,6 @@ export class CLI<
 	 *
 	 * This is the real pre-runtime readiness pass:
 	 * - each component validates and prepares its internal state
-	 * - readiness flags are updated as initialization succeeds
 	 * - the engine is initialized last because it depends on the rest of the graph
 	 */
 	private async _initContext() {
