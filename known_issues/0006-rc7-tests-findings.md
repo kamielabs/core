@@ -19,15 +19,24 @@ Seen on a repeated module flag and on a value given to a preset module flag.
 
 Pinned by `tests/00024.cli-paths.test.ts` ("a repeated module flag", "a value on a preset module flag").
 
+### 3. Help wording for actions without flags and default actions
+
+* Action help always prints the `Details: Flag: ... help <module> <action> <-f/--flag/--alias>` line, even when the action declares no flag (`help version`, any action without options).
+* An unknown flag on a default action module reports `(Module/Action:version)`: the context has the module but no action name.
+
+Pinned by `tests/00025.help-routes.test.ts` ("builtin version module help", "unknown flag on the builtin version module").
+
 ## Current Workaround
 
 * 1: none needed, the command still fails with exit code 1.
 * 2: none needed, the first line of the error is right.
+* 3: none needed, wording only.
 
 ## Planned Resolution
 
 * 1: report a missing action when the separator comes before it.
 * 2: module flag usage hint without the action (`Help: {helpCli} {module} {flag}`), or point to the module help.
+* 3: print the flag details line only when the action has flags; name the default action (or drop `/Action`) in the error context.
 
 ## Status
 
