@@ -45,6 +45,19 @@ Pinned by `tests/00027.hook-contract.test.ts` ("Hook registration", "Second run 
 `throw()`, `signalThrow()` and `messageThrow()` raise a `CoreEventError` synchronously; a hook that wraps them in a generic `try/catch` swallows the terminal event and the runtime goes on (E7).
 Documented as a v0.1 limit with its contract rule (rethrow when `err.name === 'CoreEventError'`): `docs/fr/arch/CORE_STATES.md:108-116`. Not tested on purpose (limit of the language, not a Core behaviour to pin).
 
+### 7. Unknown variable in the stage file path is a raw Error (E4)
+
+`loadEnvFile` resolves the stage file path in strict mode (`lib/helpers/CoreHelpers.ts:181`); an unknown variable makes `resolvePathEnvVars` throw `new Error(...)` (`lib/helpers/CoreHelpers.ts:430-454`), which is neither a CoreError nor a Core event: `cli.run()` rejects with it and no hook runs.
+Already documented as E4: `docs/fr/arch/CORE_STATES.md:624`.
+
+Pinned by `tests/00028.i18n-paths-engines.test.ts` ("raw Error on an unknown variable in the stage file path").
+
+### 8. Unknown variable in `localesDir` is reported as a missing catalog
+
+`loadJsonFile` catches the same strict resolution error and returns `FileNotFound` (`lib/helpers/CoreHelpers.ts:247-261`), so the i18n fallback says `catalog_not_found` instead of naming the unresolved variable.
+
+Pinned by `tests/00028.i18n-paths-engines.test.ts` ("catalog_not_found on an unknown variable in localesDir").
+
 ## Current Workaround
 
 * 1: none needed, the command still fails with exit code 1.
@@ -53,6 +66,7 @@ Documented as a v0.1 limit with its contract rule (rethrow when `err.name === 'C
 * 4: register each hook once.
 * 5: register hooks before `cli.run()`; one `cli.run()` per process (instance model, `CLI.ts` header).
 * 6: follow the rethrow rule of `CORE_STATES.md`.
+* 7, 8: make sure every variable used in stage paths is set.
 
 ## Planned Resolution
 
@@ -62,6 +76,8 @@ Documented as a v0.1 limit with its contract rule (rethrow when `err.name === 'C
 * 4: refuse a second registration (CoreError) or make it explicit.
 * 5: lock hook registration once the run starts; refuse a second `cli.run()` with a dedicated CoreError.
 * 6: see the post-v0.1 options noted with E7 (pending terminal flag checked after each hook call).
+* 7: raise a CoreError or a Core event naming the variable (E4).
+* 8: dedicated fallback code naming the unresolved variable.
 
 ## Status
 
