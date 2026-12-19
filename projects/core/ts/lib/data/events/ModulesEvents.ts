@@ -94,7 +94,7 @@ export const BUILTIN_MODULES_EVENTS = {
 		name: 'core.modules.missing.action.hook',
 		level: CoreLevel.fatal,
 		kind: CoreEventKind.message,
-		template: "hook for module/action {module}/{action} doesn't exit",
+		template: "hook for module/action {module}/{action} doesn't exist",
 		phase: CoreEventPhase.modules,
 		scope: CoreEventScope.core
 	},

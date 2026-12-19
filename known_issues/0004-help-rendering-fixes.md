@@ -31,4 +31,4 @@ Effect: a hint declared as `"<DIR>"` shows `--flag=<DIR>` in action help but `--
 
 ## Status
 
-* Open, decided, planned for v0.1.0-rc.7
+* Resolved in v0.1.0-rc.7: `renderFlagInline` prints `valueHint` verbatim, template fixed (tests `00022.help-value-hints`, `00002.integration-error-1`)
