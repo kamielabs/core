@@ -7,8 +7,6 @@ import {
 	CoreEventsShape
 } from "@types";
 
-// TODO: When builtins and customs will be managed separately, we'll have to create i18n CoreErrors into signal events
-
 /**
  * Builtin i18n event declarations.
  *
@@ -61,21 +59,6 @@ export const BUILTIN_I18N_EVENTS = {
 		phase: CoreEventPhase.i18n,
 		scope: CoreEventScope.app
 	},
-	// i18nUnknownKeys: {
-	// 	name: 'core.i18n.unknown.keys',
-	// 	level: CoreLevel.fatal,
-	// 	kind: CoreEventKind.signal,
-	// 	phase: CoreEventPhase.i18n,
-	// 	scope: CoreEventScope.app
-	// },
-	// // I18n warnings, issued but not blocking core to run
-	// i18nMissingKeys: {
-	// 	name: 'core.i18n.missing.keys',
-	// 	level: CoreLevel.warning,
-	// 	kind: CoreEventKind.signal,
-	// 	phase: CoreEventPhase.i18n,
-	// 	scope: CoreEventScope.app
-	// },
 	i18nFallbackUsed: {
 		name: 'core.i18n.fallback.used',
 		level: CoreLevel.warning,

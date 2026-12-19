@@ -6,8 +6,10 @@ import {
 	CoreEventsShape
 } from "@types";
 
-// NOTE: After bootstrap, stages and i18n ready, all events are messages
-// TODO: add warning events to match parserIssues to events
+// NOTE:
+// - Invariant: no manager uses message events during its init; dictionaries are built and checked before any runtime brick, so init only emits signals
+// - Message events need resolved i18n: they start after the i18n phase (RuntimeManager: _setI18n() then _setParser())
+// - Parser events are therefore messages, except the two state guards parserMissingDraft and parserMissingResolved, which are signals
 
 /**
  * Builtin parser event declarations.

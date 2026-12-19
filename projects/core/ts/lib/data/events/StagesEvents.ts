@@ -6,8 +6,6 @@ import {
 	CoreEventsShape
 } from "@types";
 
-// TODO: When builtins and customs will be managed separately, we'll have to create stages CoreErrors into signal events
-
 /**
  * Builtin stages event declarations.
  *

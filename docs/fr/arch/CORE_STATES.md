@@ -42,6 +42,9 @@ Le `kind` ne dépend pas de l’origine de l’event : un event builtin comme un
 * Texte traduisible : le `template` est **obligatoire**
 * Peut porter des `values` (dictionnaire de chaînes), injectées dans la traduction
 * Le texte traduit est calculé à l’émission (`_emit`, `lib/managers/01-EventsManager.ts`)
+* Invariant : aucun manager n’utilise de message pendant son init
+  * les dictionnaires sont construits et contrôlés avant toute brique runtime, donc l’init n’émet que des signals
+  * les messages commencent après la phase i18n (`lib/managers/80-RuntimeManager.ts` : `_setI18n()` puis `_setParser()`)
 
 ---
 
