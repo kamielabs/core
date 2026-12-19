@@ -19,21 +19,21 @@ export const BUILTIN_STAGES_EVENTS = {
 		level: CoreLevel.fatal,
 		kind: CoreEventKind.signal,
 		phase: CoreEventPhase.stage,
-		scope: CoreEventScope.app
+		scope: CoreEventScope.core
 	},
 	stagesAlreadyResolved: {
 		name: 'core.stages.already.resolved',
 		level: CoreLevel.fatal,
 		kind: CoreEventKind.signal,
 		phase: CoreEventPhase.stage,
-		scope: CoreEventScope.app
+		scope: CoreEventScope.core
 	},
 	stagesMissingResolved: {
 		name: 'core.stages.missing.resolved',
 		level: CoreLevel.fatal,
 		kind: CoreEventKind.signal,
 		phase: CoreEventPhase.stage,
-		scope: CoreEventScope.app
+		scope: CoreEventScope.core
 	},
 	// FLOW Signals
 	stageInit: {
@@ -65,28 +65,28 @@ export const BUILTIN_STAGES_EVENTS = {
 		level: CoreLevel.fatal,
 		kind: CoreEventKind.signal,
 		phase: CoreEventPhase.stage,
-		scope: CoreEventScope.app
+		scope: CoreEventScope.core
 	},
 	stageMissing: {
 		name: 'core.stage.missing',
 		level: CoreLevel.error,
 		kind: CoreEventKind.signal,
 		phase: CoreEventPhase.stage,
-		scope: CoreEventScope.app
+		scope: CoreEventScope.core
 	},
 	stageMissingFile: {
 		name: 'core.stage.missing.file',
 		level: CoreLevel.fatal,
 		kind: CoreEventKind.signal,
 		phase: CoreEventPhase.stage,
-		scope: CoreEventScope.app
+		scope: CoreEventScope.core
 	},
 	stageMissingLang: {
 		name: 'core.stage.missing.lang',
 		level: CoreLevel.fatal,
 		kind: CoreEventKind.signal,
 		phase: CoreEventPhase.stage,
-		scope: CoreEventScope.app
+		scope: CoreEventScope.core
 	},
 	// Value errors: user input from stage file or environment.
 	// Signal, not message: i18n is resolved after the stage phase.
@@ -95,7 +95,7 @@ export const BUILTIN_STAGES_EVENTS = {
 		level: CoreLevel.error,
 		kind: CoreEventKind.signal,
 		phase: CoreEventPhase.stage,
-		scope: CoreEventScope.app
+		scope: CoreEventScope.core
 	},
 	// Invalid stage file value: ignored with a warning (persisted state must stay repairable)
 	stageInvalidFileType: {
@@ -103,6 +103,6 @@ export const BUILTIN_STAGES_EVENTS = {
 		level: CoreLevel.warning,
 		kind: CoreEventKind.signal,
 		phase: CoreEventPhase.stage,
-		scope: CoreEventScope.app
+		scope: CoreEventScope.core
 	},
 } as const satisfies CoreEventsShape;

@@ -485,6 +485,7 @@ Source de vérité : le registre `_coreErrors` de `lib/helpers/CoreError.ts` (26
 
 Source de vérité : les déclarations builtin de `lib/data/events/*Events.ts` (84 events). Ces tableaux en sont la copie exacte : clé, nom, level, kind, phase, scope et trigger sont repris tels quels.
 
+* **scope** : tout event builtin est en scope `core` ; le scope `app` est réservé aux events déclarés par l’application
 * **code** : pas encore de code dans le code source ; la lettre suit le level (`T` trace, `D` debug, `I` info, `W` warning, `E` error, `F` fatal), le nombre attend RFC-0001
 * **trigger** : `oui` si la déclaration porte `trigger: true`, sinon `—`
 * **émis par** : les endroits réels du code qui émettent ou lèvent l’event (fichier:ligne, sous `projects/core/ts/`)
@@ -496,8 +497,8 @@ Source de vérité : les déclarations builtin de `lib/data/events/*Events.ts` (
 
 | key | name | code | level | kind | phase | scope | trigger | émis par | payload |
 |-----|------|------|-------|------|-------|-------|---------|----------|---------|
-| bootstrapAlreadyResolved | core.bootstrap.already.resolved | F????? | fatal | signal | bootstrap | app | — | `lib/managers/20-BootstrapManager.ts:83` | — |
-| bootstrapMissingResolved | core.bootstrap.missing.resolved | F????? | fatal | signal | bootstrap | app | — | `lib/managers/20-BootstrapManager.ts:91` | — |
+| bootstrapAlreadyResolved | core.bootstrap.already.resolved | F????? | fatal | signal | bootstrap | core | — | `lib/managers/20-BootstrapManager.ts:83` | — |
+| bootstrapMissingResolved | core.bootstrap.missing.resolved | F????? | fatal | signal | bootstrap | core | — | `lib/managers/20-BootstrapManager.ts:91` | — |
 | bootstrapInit | core.bootstrap.init | T????? | trace | signal | bootstrap | core | — | `lib/managers/80-RuntimeManager.ts:301` | — |
 | bootstrapReady | core.bootstrap.ready | T????? | trace | signal | bootstrap | core | oui | `lib/managers/80-RuntimeManager.ts:305` | — |
 
@@ -505,18 +506,18 @@ Source de vérité : les déclarations builtin de `lib/data/events/*Events.ts` (
 
 | key | name | code | level | kind | phase | scope | trigger | émis par | payload |
 |-----|------|------|-------|------|-------|-------|---------|----------|---------|
-| stagesMissingDraft | core.stages.missing.draft | F????? | fatal | signal | stage | app | — | `lib/managers/30-StagesManager.ts:205` | — |
-| stagesAlreadyResolved | core.stages.already.resolved | F????? | fatal | signal | stage | app | — | `lib/managers/30-StagesManager.ts:189` | — |
-| stagesMissingResolved | core.stages.missing.resolved | F????? | fatal | signal | stage | app | — | `lib/managers/30-StagesManager.ts:215` | — |
+| stagesMissingDraft | core.stages.missing.draft | F????? | fatal | signal | stage | core | — | `lib/managers/30-StagesManager.ts:205` | — |
+| stagesAlreadyResolved | core.stages.already.resolved | F????? | fatal | signal | stage | core | — | `lib/managers/30-StagesManager.ts:189` | — |
+| stagesMissingResolved | core.stages.missing.resolved | F????? | fatal | signal | stage | core | — | `lib/managers/30-StagesManager.ts:215` | — |
 | stageInit | core.stage.init | T????? | trace | signal | stage | core | — | `lib/managers/80-RuntimeManager.ts:320` | — |
 | stageHooking | core.stage.hooking | T????? | trace | signal | stage | core | — | `lib/managers/30-StagesManager.ts:558` | — |
 | stageReady | core.stage.ready | T????? | trace | message | stage | core | oui | `lib/managers/80-RuntimeManager.ts:337` | values: `stage` |
-| stageDuplicateEnv | core.stage.duplicate.env | F????? | fatal | signal | stage | app | — | `lib/managers/30-StagesManager.ts:249` | details |
-| stageMissing | core.stage.missing | E????? | error | signal | stage | app | — | `lib/managers/30-StagesManager.ts:502`,`:512` | details |
-| stageMissingFile | core.stage.missing.file | F????? | fatal | signal | stage | app | — | `lib/managers/30-StagesManager.ts:523` | details |
-| stageMissingLang | core.stage.missing.lang | F????? | fatal | signal | stage | app | — | `lib/managers/30-StagesManager.ts:463` | details |
-| stageInvalidType | core.stage.invalid.type | E????? | error | signal | stage | app | — | `lib/managers/30-StagesManager.ts:324` | details |
-| stageInvalidFileType | core.stage.invalid.file.type | W????? | warning | signal | stage | app | — | `lib/managers/30-StagesManager.ts:312` | details |
+| stageDuplicateEnv | core.stage.duplicate.env | F????? | fatal | signal | stage | core | — | `lib/managers/30-StagesManager.ts:249` | details |
+| stageMissing | core.stage.missing | E????? | error | signal | stage | core | — | `lib/managers/30-StagesManager.ts:502`,`:512` | details |
+| stageMissingFile | core.stage.missing.file | F????? | fatal | signal | stage | core | — | `lib/managers/30-StagesManager.ts:523` | details |
+| stageMissingLang | core.stage.missing.lang | F????? | fatal | signal | stage | core | — | `lib/managers/30-StagesManager.ts:463` | details |
+| stageInvalidType | core.stage.invalid.type | E????? | error | signal | stage | core | — | `lib/managers/30-StagesManager.ts:324` | details |
+| stageInvalidFileType | core.stage.invalid.file.type | W????? | warning | signal | stage | core | — | `lib/managers/30-StagesManager.ts:312` | details |
 
 ### I18n (`lib/data/events/I18nEvents.ts`)
 
@@ -526,57 +527,57 @@ Source de vérité : les déclarations builtin de `lib/data/events/*Events.ts` (
 | i18nMissingResolved | core.i18n.missing.resolved | F????? | fatal | signal | i18n | core | — | `lib/managers/40-I18nManager.ts:298`,`:382`,`:399`,`:432` | — |
 | i18nInit | core.i18n.init | T????? | trace | signal | i18n | core | — | `lib/managers/80-RuntimeManager.ts:362` | — |
 | i18nReady | core.i18n.ready | T????? | trace | signal | i18n | core | — | `lib/managers/80-RuntimeManager.ts:367` | — |
-| i18nInvalidCatalog | core.i18n.invalid.catalog | F????? | fatal | signal | i18n | app | — | `lib/managers/40-I18nManager.ts:200` | details |
-| i18nMissingTranslationKeys | core.i18n.missing.translation.keys | F????? | fatal | signal | i18n | app | — | `lib/managers/40-I18nManager.ts:387`,`:405`,`:439` | details |
-| i18nFallbackUsed | core.i18n.fallback.used | W????? | warning | signal | i18n | app | — | `lib/managers/40-I18nManager.ts:157` | details |
+| i18nInvalidCatalog | core.i18n.invalid.catalog | F????? | fatal | signal | i18n | core | — | `lib/managers/40-I18nManager.ts:200` | details |
+| i18nMissingTranslationKeys | core.i18n.missing.translation.keys | F????? | fatal | signal | i18n | core | — | `lib/managers/40-I18nManager.ts:387`,`:405`,`:439` | details |
+| i18nFallbackUsed | core.i18n.fallback.used | W????? | warning | signal | i18n | core | — | `lib/managers/40-I18nManager.ts:157` | details |
 
 ### Parser (`lib/data/events/ParserEvents.ts`)
 
 | key | name | code | level | kind | phase | scope | trigger | émis par | payload |
 |-----|------|------|-------|------|-------|-------|---------|----------|---------|
-| parserMissingDraft | core.parser.missing.draft | F????? | fatal | signal | parser | app | — | `lib/managers/50-ParserManager.ts:177` | — |
-| parserMissingResolved | core.parser.missing.resolved | F????? | fatal | signal | parser | app | — | `lib/managers/50-ParserManager.ts:211` | — |
+| parserMissingDraft | core.parser.missing.draft | F????? | fatal | signal | parser | core | — | `lib/managers/50-ParserManager.ts:177` | — |
+| parserMissingResolved | core.parser.missing.resolved | F????? | fatal | signal | parser | core | — | `lib/managers/50-ParserManager.ts:211` | — |
 | parserInit | core.parser.init | T????? | trace | message | parser | core | — | `lib/managers/80-RuntimeManager.ts:349` | — |
-| parserInvalidPhase | core.parser.invalid.phase | F????? | fatal | message | parser | app | — | `lib/managers/50-ParserManager.ts:284`,`:341`,`:397`,`:713` | values: `currentPhase`, `method`, `neededPhase` |
-| parserUnknownGlobalFlag | core.parser.unknown.global.flag | W????? | warning | message | parser | app | — | `lib/helpers/ParserHelpers.ts:129`,`:208`,`:234`,`:274`,`:319` | values: `flag` |
-| parserUnknownModuleFlag | core.parser.unknown.module.flag | W????? | warning | message | parser | app | — | `lib/helpers/ParserHelpers.ts:132`,`:211`,`:237`,`:277`,`:322` | values: `flag` |
-| parserUnknownActionFlag | core.parser.unknown.action.flag | W????? | warning | message | parser | app | — | `lib/helpers/ParserHelpers.ts:135`,`:214`,`:240`,`:280`,`:325` | values: `flag` |
-| parserDuplicateFlag | core.parser.duplicate.flag | W????? | warning | message | parser | app | — | `lib/helpers/ParserHelpers.ts:429` | values: `flag`, `opt`, `scope` |
-| parserMissingFlagValue | core.parser.missing.flag.value | W????? | warning | message | parser | app | — | `lib/helpers/ParserHelpers.ts:149`,`:294`,`:343` | values: `flag` |
-| parserUnexpectedFlagValue | core.parser.unexpected.flag.value | W????? | warning | message | parser | app | — | `lib/helpers/ParserHelpers.ts:153`,`:255`,`:354` | values: `flag` |
-| parserInvalidShortGroup | core.parser.invalid.short.group | W????? | warning | message | parser | app | — | `lib/helpers/ParserHelpers.ts:337` | values: `flag` |
-| parserMissingModule | core.parser.missing.module | W????? | warning | message | parser | app | — | `lib/helpers/ParserHelpers.ts:565` | — |
-| parserMissingAction | core.parser.missing.action | W????? | warning | message | parser | app | — | `lib/helpers/ParserHelpers.ts:567` | values: `module` |
-| parserUnknownModule | core.parser.unknown.module | W????? | warning | message | parser | app | — | `lib/helpers/ParserHelpers.ts:574` | values: `module` |
-| parserMissingSubModule | core.parser.missing.sub.module | W????? | warning | message | parser | app | — | `lib/helpers/ParserHelpers.ts:566` | values: `module` |
-| parserUnknownSubModule | core.parser.unknown.sub.module | W????? | warning | message | parser | app | — | `lib/helpers/ParserHelpers.ts:575` | values: `module`, `subModule` |
-| parserUnknownAction | core.parser.unknown.action | W????? | warning | message | parser | app | — | `lib/helpers/ParserHelpers.ts:576` | values: `action`, `module` |
-| parserUsageSingle | core.parser.usage.single | E????? | error | message | parser | app | — | `lib/managers/70-ModulesManager.ts:916` | values: `helpCli` |
-| parserUsageModular | core.parser.usage.modular | E????? | error | message | parser | app | — | `lib/managers/70-ModulesManager.ts:916` | — |
-| parserUsageAllModules | core.parser.usage.all.modules | E????? | error | message | parser | app | — | `lib/managers/70-ModulesManager.ts:920` | — |
-| parserUsageModule | core.parser.usage.module | E????? | error | message | parser | app | — | `lib/managers/70-ModulesManager.ts:921`,`:923` | values: `helpCli`, `module` |
-| parserUsageAction | core.parser.usage.action | E????? | error | message | parser | app | — | `lib/managers/70-ModulesManager.ts:924` | values: `action`, `helpCli`, `module` |
-| parserUsageGlobalFlag | core.parser.usage.global.flag | E????? | error | message | parser | app | — | `lib/managers/70-ModulesManager.ts:933` | — |
-| parserUsageModuleFlag | core.parser.usage.module.flag | E????? | error | message | parser | app | — | `lib/managers/70-ModulesManager.ts:934`,`:936` | values: `action`, `flag`, `helpCli`, `module` |
-| parserUsageActionFlag | core.parser.usage.action.flag | E????? | error | message | parser | app | — | `lib/managers/70-ModulesManager.ts:937` | — |
+| parserInvalidPhase | core.parser.invalid.phase | F????? | fatal | message | parser | core | — | `lib/managers/50-ParserManager.ts:284`,`:341`,`:397`,`:713` | values: `currentPhase`, `method`, `neededPhase` |
+| parserUnknownGlobalFlag | core.parser.unknown.global.flag | W????? | warning | message | parser | core | — | `lib/helpers/ParserHelpers.ts:129`,`:208`,`:234`,`:274`,`:319` | values: `flag` |
+| parserUnknownModuleFlag | core.parser.unknown.module.flag | W????? | warning | message | parser | core | — | `lib/helpers/ParserHelpers.ts:132`,`:211`,`:237`,`:277`,`:322` | values: `flag` |
+| parserUnknownActionFlag | core.parser.unknown.action.flag | W????? | warning | message | parser | core | — | `lib/helpers/ParserHelpers.ts:135`,`:214`,`:240`,`:280`,`:325` | values: `flag` |
+| parserDuplicateFlag | core.parser.duplicate.flag | W????? | warning | message | parser | core | — | `lib/helpers/ParserHelpers.ts:429` | values: `flag`, `opt`, `scope` |
+| parserMissingFlagValue | core.parser.missing.flag.value | W????? | warning | message | parser | core | — | `lib/helpers/ParserHelpers.ts:149`,`:294`,`:343` | values: `flag` |
+| parserUnexpectedFlagValue | core.parser.unexpected.flag.value | W????? | warning | message | parser | core | — | `lib/helpers/ParserHelpers.ts:153`,`:255`,`:354` | values: `flag` |
+| parserInvalidShortGroup | core.parser.invalid.short.group | W????? | warning | message | parser | core | — | `lib/helpers/ParserHelpers.ts:337` | values: `flag` |
+| parserMissingModule | core.parser.missing.module | W????? | warning | message | parser | core | — | `lib/helpers/ParserHelpers.ts:565` | — |
+| parserMissingAction | core.parser.missing.action | W????? | warning | message | parser | core | — | `lib/helpers/ParserHelpers.ts:567` | values: `module` |
+| parserUnknownModule | core.parser.unknown.module | W????? | warning | message | parser | core | — | `lib/helpers/ParserHelpers.ts:574` | values: `module` |
+| parserMissingSubModule | core.parser.missing.sub.module | W????? | warning | message | parser | core | — | `lib/helpers/ParserHelpers.ts:566` | values: `module` |
+| parserUnknownSubModule | core.parser.unknown.sub.module | W????? | warning | message | parser | core | — | `lib/helpers/ParserHelpers.ts:575` | values: `module`, `subModule` |
+| parserUnknownAction | core.parser.unknown.action | W????? | warning | message | parser | core | — | `lib/helpers/ParserHelpers.ts:576` | values: `action`, `module` |
+| parserUsageSingle | core.parser.usage.single | E????? | error | message | parser | core | — | `lib/managers/70-ModulesManager.ts:916` | values: `helpCli` |
+| parserUsageModular | core.parser.usage.modular | E????? | error | message | parser | core | — | `lib/managers/70-ModulesManager.ts:916` | — |
+| parserUsageAllModules | core.parser.usage.all.modules | E????? | error | message | parser | core | — | `lib/managers/70-ModulesManager.ts:920` | — |
+| parserUsageModule | core.parser.usage.module | E????? | error | message | parser | core | — | `lib/managers/70-ModulesManager.ts:921`,`:923` | values: `helpCli`, `module` |
+| parserUsageAction | core.parser.usage.action | E????? | error | message | parser | core | — | `lib/managers/70-ModulesManager.ts:924` | values: `action`, `helpCli`, `module` |
+| parserUsageGlobalFlag | core.parser.usage.global.flag | E????? | error | message | parser | core | — | `lib/managers/70-ModulesManager.ts:933` | — |
+| parserUsageModuleFlag | core.parser.usage.module.flag | E????? | error | message | parser | core | — | `lib/managers/70-ModulesManager.ts:934`,`:936` | values: `action`, `flag`, `helpCli`, `module` |
+| parserUsageActionFlag | core.parser.usage.action.flag | E????? | error | message | parser | core | — | `lib/managers/70-ModulesManager.ts:937` | — |
 | parserReady | core.parser.ready | T????? | trace | message | parser | core | — | `lib/managers/80-RuntimeManager.ts:423` | — |
 
 ### Globals (`lib/data/events/GlobalsEvents.ts`)
 
 | key | name | code | level | kind | phase | scope | trigger | émis par | payload |
 |-----|------|------|-------|------|-------|-------|---------|----------|---------|
-| globalsMissingDraft | core.globals.missing.draft | F????? | fatal | signal | globals | app | — | `lib/managers/60-GlobalsManager.ts:195` | — |
-| globalsAlreadyResolved | core.globals.already.resolved | F????? | fatal | signal | globals | app | — | `lib/managers/60-GlobalsManager.ts:177` | — |
-| globalsMissingResolved | core.globals.missing.resolved | F????? | fatal | signal | globals | app | — | `lib/managers/60-GlobalsManager.ts:206` | — |
-| globalsDuplicateEnv | core.globals.duplicate.env | F????? | fatal | signal | globals | app | — | `lib/managers/60-GlobalsManager.ts:310` | details |
-| globalsConflictEnv | core.globals.conflict.env | F????? | fatal | signal | globals | app | — | `lib/managers/60-GlobalsManager.ts:708` | details |
-| globalsDuplicateFlag | core.globals.duplicate.flag | F????? | fatal | signal | globals | app | — | `lib/managers/60-GlobalsManager.ts:541`,`:559`,`:580`,`:597` | details |
-| globalsInvalidChoices | core.globals.invalid.choices | F????? | fatal | signal | globals | app | — | `lib/managers/60-GlobalsManager.ts:391`,`:402` | details |
-| globalsInvalidPreset | core.globals.invalid.preset | F????? | fatal | signal | globals | app | — | `lib/managers/60-GlobalsManager.ts:408` | details |
-| globalsInvalidType | core.globals.invalid.type | E????? | error | message | globals | app | — | `lib/managers/60-GlobalsManager.ts:479` | values: `expected`, `option`, `source`, `value` |
-| globalsInvalidValue | core.globals.invalid.value | E????? | error | message | globals | app | — | `lib/managers/60-GlobalsManager.ts:482` | values: `allowed`, `option`, `source`, `value` |
-| globalsInvalidFileType | core.globals.invalid.file.type | W????? | warning | message | globals | app | — | `lib/managers/60-GlobalsManager.ts:501` | values: `expected`, `option`, `source`, `value` |
-| globalsInvalidFileValue | core.globals.invalid.file.value | W????? | warning | message | globals | app | — | `lib/managers/60-GlobalsManager.ts:503` | values: `allowed`, `option`, `source`, `value` |
+| globalsMissingDraft | core.globals.missing.draft | F????? | fatal | signal | globals | core | — | `lib/managers/60-GlobalsManager.ts:195` | — |
+| globalsAlreadyResolved | core.globals.already.resolved | F????? | fatal | signal | globals | core | — | `lib/managers/60-GlobalsManager.ts:177` | — |
+| globalsMissingResolved | core.globals.missing.resolved | F????? | fatal | signal | globals | core | — | `lib/managers/60-GlobalsManager.ts:206` | — |
+| globalsDuplicateEnv | core.globals.duplicate.env | F????? | fatal | signal | globals | core | — | `lib/managers/60-GlobalsManager.ts:310` | details |
+| globalsConflictEnv | core.globals.conflict.env | F????? | fatal | signal | globals | core | — | `lib/managers/60-GlobalsManager.ts:708` | details |
+| globalsDuplicateFlag | core.globals.duplicate.flag | F????? | fatal | signal | globals | core | — | `lib/managers/60-GlobalsManager.ts:541`,`:559`,`:580`,`:597` | details |
+| globalsInvalidChoices | core.globals.invalid.choices | F????? | fatal | signal | globals | core | — | `lib/managers/60-GlobalsManager.ts:391`,`:402` | details |
+| globalsInvalidPreset | core.globals.invalid.preset | F????? | fatal | signal | globals | core | — | `lib/managers/60-GlobalsManager.ts:408` | details |
+| globalsInvalidType | core.globals.invalid.type | E????? | error | message | globals | core | — | `lib/managers/60-GlobalsManager.ts:479` | values: `expected`, `option`, `source`, `value` |
+| globalsInvalidValue | core.globals.invalid.value | E????? | error | message | globals | core | — | `lib/managers/60-GlobalsManager.ts:482` | values: `allowed`, `option`, `source`, `value` |
+| globalsInvalidFileType | core.globals.invalid.file.type | W????? | warning | message | globals | core | — | `lib/managers/60-GlobalsManager.ts:501` | values: `expected`, `option`, `source`, `value` |
+| globalsInvalidFileValue | core.globals.invalid.file.value | W????? | warning | message | globals | core | — | `lib/managers/60-GlobalsManager.ts:503` | values: `allowed`, `option`, `source`, `value` |
 | globalsInit | core.globals.init | T????? | trace | message | globals | core | — | `lib/managers/80-RuntimeManager.ts:381` | — |
 | globalsHooking | core.globals.hooking | T????? | trace | message | globals | core | — | `lib/managers/60-GlobalsManager.ts:256` | — |
 | globalsReady | core.globals.ready | T????? | trace | message | globals | core | oui | `lib/managers/80-RuntimeManager.ts:385` | — |
@@ -585,13 +586,13 @@ Source de vérité : les déclarations builtin de `lib/data/events/*Events.ts` (
 
 | key | name | code | level | kind | phase | scope | trigger | émis par | payload |
 |-----|------|------|-------|------|-------|-------|---------|----------|---------|
-| modulesMissingDraft | core.modules.missing.draft | F????? | fatal | signal | modules | app | — | `lib/managers/70-ModulesManager.ts:283` | — |
-| modulesAlreadyResolved | core.modules.already.resolved | F????? | fatal | signal | modules | app | — | `lib/managers/70-ModulesManager.ts:301` | — |
-| modulesMissingResolved | core.modules.missing.resolved | F????? | fatal | signal | modules | app | — | `lib/managers/70-ModulesManager.ts:316` | — |
-| modulesConflictModule | core.modules.conflict.module | F????? | fatal | signal | modules | app | — | `lib/managers/70-ModulesManager.ts:375` | details |
-| modulesConflictAction | core.modules.conflict.action | F????? | fatal | signal | modules | app | — | `lib/managers/70-ModulesManager.ts:488` | details |
-| moduleDuplicateFlag | core.module.duplicate.flag | F????? | fatal | signal | modules | app | — | `lib/managers/70-ModulesManager.ts:579`,`:596`,`:608` | details |
-| actionDuplicateFlag | core.action.duplicate.flag | F????? | fatal | signal | modules | app | — | `lib/managers/70-ModulesManager.ts:654`,`:667`,`:680` | details |
+| modulesMissingDraft | core.modules.missing.draft | F????? | fatal | signal | modules | core | — | `lib/managers/70-ModulesManager.ts:283` | — |
+| modulesAlreadyResolved | core.modules.already.resolved | F????? | fatal | signal | modules | core | — | `lib/managers/70-ModulesManager.ts:301` | — |
+| modulesMissingResolved | core.modules.missing.resolved | F????? | fatal | signal | modules | core | — | `lib/managers/70-ModulesManager.ts:316` | — |
+| modulesConflictModule | core.modules.conflict.module | F????? | fatal | signal | modules | core | — | `lib/managers/70-ModulesManager.ts:375` | details |
+| modulesConflictAction | core.modules.conflict.action | F????? | fatal | signal | modules | core | — | `lib/managers/70-ModulesManager.ts:488` | details |
+| moduleDuplicateFlag | core.module.duplicate.flag | F????? | fatal | signal | modules | core | — | `lib/managers/70-ModulesManager.ts:579`,`:596`,`:608` | details |
+| actionDuplicateFlag | core.action.duplicate.flag | F????? | fatal | signal | modules | core | — | `lib/managers/70-ModulesManager.ts:654`,`:667`,`:680` | details |
 | modulesInit | core.modules.init | T????? | trace | message | modules | core | — | `lib/managers/80-RuntimeManager.ts:406` | — |
 | modulesHooking | core.modules.hooking | T????? | trace | message | modules | core | — | `lib/managers/70-ModulesManager.ts:1101` | — |
 | modulesReady | core.modules.ready | T????? | trace | message | modules | core | oui | `lib/managers/80-RuntimeManager.ts:410` | — |
@@ -601,11 +602,11 @@ Source de vérité : les déclarations builtin de `lib/data/events/*Events.ts` (
 
 | key | name | code | level | kind | phase | scope | trigger | émis par | payload |
 |-----|------|------|-------|------|-------|-------|---------|----------|---------|
-| runtimeMissingDraft | core.runtime.missing.draft | F????? | fatal | signal | runtime | app | — | `lib/managers/80-RuntimeManager.ts:256` | — |
-| runtimeAlreadyResolved | core.runtime.already.resolved | F????? | fatal | signal | runtime | app | — | `lib/managers/80-RuntimeManager.ts:245` | — |
-| runtimeMissingResolved | core.runtime.missing.resolved | F????? | fatal | signal | runtime | app | — | `lib/managers/80-RuntimeManager.ts:221`,`:267` | details |
-| runtimeInvalidTransition | core.runtime.invalid.transition | F????? | fatal | signal | runtime | app | — | `lib/managers/80-RuntimeManager.ts:180` | details |
-| runtimeMissingEvent | core.runtime.missing.event | F????? | fatal | signal | runtime | app | — | `lib/managers/01-EventsManager.ts:547` | details |
+| runtimeMissingDraft | core.runtime.missing.draft | F????? | fatal | signal | runtime | core | — | `lib/managers/80-RuntimeManager.ts:256` | — |
+| runtimeAlreadyResolved | core.runtime.already.resolved | F????? | fatal | signal | runtime | core | — | `lib/managers/80-RuntimeManager.ts:245` | — |
+| runtimeMissingResolved | core.runtime.missing.resolved | F????? | fatal | signal | runtime | core | — | `lib/managers/80-RuntimeManager.ts:221`,`:267` | details |
+| runtimeInvalidTransition | core.runtime.invalid.transition | F????? | fatal | signal | runtime | core | — | `lib/managers/80-RuntimeManager.ts:180` | details |
+| runtimeMissingEvent | core.runtime.missing.event | F????? | fatal | signal | runtime | core | — | `lib/managers/01-EventsManager.ts:547` | details |
 | runtimeInit | core.runtime.init | T????? | trace | signal | runtime | core | oui | `lib/managers/80-RuntimeManager.ts:287` | — |
 | runtimeReady | core.runtime.ready | T????? | trace | message | runtime | core | oui | `lib/managers/80-RuntimeManager.ts:434` | — |
 
@@ -613,8 +614,8 @@ Source de vérité : les déclarations builtin de `lib/data/events/*Events.ts` (
 
 | key | name | code | level | kind | phase | scope | trigger | émis par | payload |
 |-----|------|------|-------|------|-------|-------|---------|----------|---------|
-| engineUnknown | core.engine.unknown | F????? | fatal | signal | runtime | app | — | `lib/managers/99-EnginesManager.ts:136` | — |
-| engineUnknownRunner | core.engine.unknown.runner | F????? | fatal | signal | runtime | app | — | `lib/managers/99-EnginesManager.ts:122` | — |
+| engineUnknown | core.engine.unknown | F????? | fatal | signal | runtime | core | — | `lib/managers/99-EnginesManager.ts:136` | — |
+| engineUnknownRunner | core.engine.unknown.runner | F????? | fatal | signal | runtime | core | — | `lib/managers/99-EnginesManager.ts:122` | — |
 
 ---
 

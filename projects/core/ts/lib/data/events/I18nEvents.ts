@@ -49,7 +49,7 @@ export const BUILTIN_I18N_EVENTS = {
 		level: CoreLevel.fatal,
 		kind: CoreEventKind.signal,
 		phase: CoreEventPhase.i18n,
-		scope: CoreEventScope.app
+		scope: CoreEventScope.core
 	},
 	// I18n Lang & Messages Resolution Fatal & Error
 	i18nMissingTranslationKeys: {
@@ -57,14 +57,14 @@ export const BUILTIN_I18N_EVENTS = {
 		kind: CoreEventKind.signal,
 		level: CoreLevel.fatal,
 		phase: CoreEventPhase.i18n,
-		scope: CoreEventScope.app
+		scope: CoreEventScope.core
 	},
 	i18nFallbackUsed: {
 		name: 'core.i18n.fallback.used',
 		level: CoreLevel.warning,
 		kind: CoreEventKind.signal,
 		phase: CoreEventPhase.i18n,
-		scope: CoreEventScope.app
+		scope: CoreEventScope.core
 	},
 
 } as const satisfies CoreEventsShape;

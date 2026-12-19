@@ -19,21 +19,21 @@ export const BUILTIN_GLOBALS_EVENTS = {
 		level: CoreLevel.fatal,
 		kind: CoreEventKind.signal,
 		phase: CoreEventPhase.globals,
-		scope: CoreEventScope.app
+		scope: CoreEventScope.core
 	},
 	globalsAlreadyResolved: {
 		name: 'core.globals.already.resolved',
 		level: CoreLevel.fatal,
 		kind: CoreEventKind.signal,
 		phase: CoreEventPhase.globals,
-		scope: CoreEventScope.app
+		scope: CoreEventScope.core
 	},
 	globalsMissingResolved: {
 		name: 'core.globals.missing.resolved',
 		level: CoreLevel.fatal,
 		kind: CoreEventKind.signal,
 		phase: CoreEventPhase.globals,
-		scope: CoreEventScope.app
+		scope: CoreEventScope.core
 	},
 	// Globals Indexes Fatal & Error (have to be signals)
 	globalsDuplicateEnv: {
@@ -41,21 +41,21 @@ export const BUILTIN_GLOBALS_EVENTS = {
 		level: CoreLevel.fatal,
 		kind: CoreEventKind.signal,
 		phase: CoreEventPhase.globals,
-		scope: CoreEventScope.app
+		scope: CoreEventScope.core
 	},
 	globalsConflictEnv: {
 		name: 'core.globals.conflict.env',
 		level: CoreLevel.fatal,
 		kind: CoreEventKind.signal,
 		phase: CoreEventPhase.globals,
-		scope: CoreEventScope.app
+		scope: CoreEventScope.core
 	},
 	globalsDuplicateFlag: {
 		name: 'core.globals.duplicate.flag',
 		level: CoreLevel.fatal,
 		kind: CoreEventKind.signal,
 		phase: CoreEventPhase.globals,
-		scope: CoreEventScope.app
+		scope: CoreEventScope.core
 	},
 	// Declaration errors: closed value sets
 	globalsInvalidChoices: {
@@ -63,14 +63,14 @@ export const BUILTIN_GLOBALS_EVENTS = {
 		level: CoreLevel.fatal,
 		kind: CoreEventKind.signal,
 		phase: CoreEventPhase.globals,
-		scope: CoreEventScope.app
+		scope: CoreEventScope.core
 	},
 	globalsInvalidPreset: {
 		name: 'core.globals.invalid.preset',
 		level: CoreLevel.fatal,
 		kind: CoreEventKind.signal,
 		phase: CoreEventPhase.globals,
-		scope: CoreEventScope.app
+		scope: CoreEventScope.core
 	},
 	// Value errors: user input from stage file, environment or CLI
 	globalsInvalidType: {
@@ -79,7 +79,7 @@ export const BUILTIN_GLOBALS_EVENTS = {
 		kind: CoreEventKind.message,
 		template: 'Invalid {expected} value "{value}" for global option {option} (source: {source})',
 		phase: CoreEventPhase.globals,
-		scope: CoreEventScope.app
+		scope: CoreEventScope.core
 	},
 	globalsInvalidValue: {
 		name: 'core.globals.invalid.value',
@@ -87,7 +87,7 @@ export const BUILTIN_GLOBALS_EVENTS = {
 		kind: CoreEventKind.message,
 		template: 'Invalid value "{value}" for global option {option} (source: {source}). Allowed: {allowed}',
 		phase: CoreEventPhase.globals,
-		scope: CoreEventScope.app
+		scope: CoreEventScope.core
 	},
 	// Value warnings: invalid stage file value, ignored (persisted state must stay repairable)
 	globalsInvalidFileType: {
@@ -96,7 +96,7 @@ export const BUILTIN_GLOBALS_EVENTS = {
 		kind: CoreEventKind.message,
 		template: 'Ignored invalid {expected} value "{value}" for global option {option} (source: {source})',
 		phase: CoreEventPhase.globals,
-		scope: CoreEventScope.app
+		scope: CoreEventScope.core
 	},
 	globalsInvalidFileValue: {
 		name: 'core.globals.invalid.file.value',
@@ -104,7 +104,7 @@ export const BUILTIN_GLOBALS_EVENTS = {
 		kind: CoreEventKind.message,
 		template: 'Ignored invalid value "{value}" for global option {option} (source: {source}). Allowed: {allowed}',
 		phase: CoreEventPhase.globals,
-		scope: CoreEventScope.app
+		scope: CoreEventScope.core
 	},
 	// FLOW Signals
 	globalsInit: {
