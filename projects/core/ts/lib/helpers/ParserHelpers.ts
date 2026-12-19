@@ -1,5 +1,5 @@
 // NOTE:
-// - ParsingHelpers is the core CLI parsing engine (low-level)
+// - ParserHelpers is the core CLI parsing engine (low-level)
 // - Implements a deterministic, single-pass, left-to-right parser
 // - All parsing is position-based using a cursor system
 
@@ -7,7 +7,7 @@
 // - This file is CRITICAL to core behavior (do not modify lightly)
 // - Assumes all indexes (FlagIndex, ActionIndex, etc.) are VALID
 // - No validation is done here — Managers are responsible for that
-// - Errors are accumulated (ParserIssue[]) instead of thrown
+// - Parsing problems are emitted as warning events (parser*), never thrown
 
 // PARSING MODEL:
 // 1. Flags phase       → parseFlagsPhase()
@@ -24,8 +24,6 @@
 //   → Only LAST flag can accept a value
 //   → Value-required flags cannot appear before end
 
-// TODO: ARCHITECTURE — Integrate into ctx.helpers.* (context-bound helpers)
-
 import {
 	FlagIndex,
 	IndexedFlag,
@@ -37,7 +35,7 @@ import {
 	FlagRuntimeKeyMode,
 	CoreEventsShape,
 	CoreStagesShape,
-	CoreGlobalsShape,
+	EffectiveGlobalsShape,
 	CoreModulesShape,
 	CoreTextsShape,
 	RuntimeAppShape,
@@ -105,7 +103,7 @@ export class ParserHelpers {
 		TEvents extends CoreEventsShape,
 		TChannels extends CoreChannelsShape,
 		TStages extends CoreStagesShape,
-		TGlobals extends CoreGlobalsShape,
+		TGlobals extends EffectiveGlobalsShape,
 		TModules extends CoreModulesShape,
 		TTexts extends CoreTextsShape,
 		TApp extends RuntimeAppShape
@@ -188,7 +186,7 @@ export class ParserHelpers {
 		TEvents extends CoreEventsShape,
 		TChannels extends CoreChannelsShape,
 		TStages extends CoreStagesShape,
-		TGlobals extends CoreGlobalsShape,
+		TGlobals extends EffectiveGlobalsShape,
 		TModules extends CoreModulesShape,
 		TTexts extends CoreTextsShape,
 		TApp extends RuntimeAppShape
@@ -375,7 +373,7 @@ export class ParserHelpers {
 		TEvents extends CoreEventsShape,
 		TChannels extends CoreChannelsShape,
 		TStages extends CoreStagesShape,
-		TGlobals extends CoreGlobalsShape,
+		TGlobals extends EffectiveGlobalsShape,
 		TModules extends CoreModulesShape,
 		TTexts extends CoreTextsShape,
 		TApp extends RuntimeAppShape
@@ -403,7 +401,7 @@ export class ParserHelpers {
 		TEvents extends CoreEventsShape,
 		TChannels extends CoreChannelsShape,
 		TStages extends CoreStagesShape,
-		TGlobals extends CoreGlobalsShape,
+		TGlobals extends EffectiveGlobalsShape,
 		TModules extends CoreModulesShape,
 		TTexts extends CoreTextsShape,
 		TApp extends RuntimeAppShape
@@ -454,7 +452,7 @@ export class ParserHelpers {
 		TEvents extends CoreEventsShape,
 		TChannels extends CoreChannelsShape,
 		TStages extends CoreStagesShape,
-		TGlobals extends CoreGlobalsShape,
+		TGlobals extends EffectiveGlobalsShape,
 		TModules extends CoreModulesShape,
 		TTexts extends CoreTextsShape,
 		TApp extends RuntimeAppShape
@@ -545,7 +543,7 @@ export class ParserHelpers {
 		TEvents extends CoreEventsShape,
 		TChannels extends CoreChannelsShape,
 		TStages extends CoreStagesShape,
-		TGlobals extends CoreGlobalsShape,
+		TGlobals extends EffectiveGlobalsShape,
 		TModules extends CoreModulesShape,
 		TTexts extends CoreTextsShape,
 		TApp extends RuntimeAppShape

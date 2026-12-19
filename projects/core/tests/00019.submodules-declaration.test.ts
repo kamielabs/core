@@ -73,7 +73,7 @@ const rejectsAtInit = (what: string, output: string[]) => ({
 });
 
 createRuntimeTests({
-	...rejectsAtInit("a fourth module level", ["F00705", "CORE_MODULES_MAX_DEPTH", 'Module "a.b.c" cannot declare sub-modules']),
+	...rejectsAtInit("a fourth module level", ["F00705", "core.modules.invalid.depth", 'Module "a.b.c" cannot declare sub-modules']),
 	cli: {
 		modules: {
 			a: { modules: { b: { modules: { c: {
@@ -85,7 +85,7 @@ createRuntimeTests({
 });
 
 createRuntimeTests({
-	...rejectsAtInit("a container declaring actions", ["F00704", "CORE_MODULES_INVALID_CONTAINER", 'Container module "a" cannot declare "actions"']),
+	...rejectsAtInit("a container declaring actions", ["F00704", "core.modules.invalid.container", 'Container module "a" cannot declare "actions"']),
 	cli: {
 		modules: {
 			// @ts-expect-error a container declares no actions
@@ -110,7 +110,7 @@ createRuntimeTests({
 });
 
 createRuntimeTests({
-	...rejectsAtInit("a global entry point on a sub-module", ["F00706", "CORE_MODULES_INVALID_SUBMODULE", 'Sub-module "a.b" cannot declare a global entry point']),
+	...rejectsAtInit("a global entry point on a sub-module", ["F00706", "core.modules.invalid.sub.module", 'Sub-module "a.b" cannot declare a global entry point']),
 	cli: {
 		modules: {
 			a: { modules: { b: {
@@ -122,7 +122,7 @@ createRuntimeTests({
 });
 
 createRuntimeTests({
-	...rejectsAtInit("a module name containing a dot", ["F00703", "CORE_MODULES_INVALID_NAME", 'Module name "a.b" of "a.b"']),
+	...rejectsAtInit("a module name containing a dot", ["F00703", "core.modules.invalid.name", 'Module name "a.b" of "a.b"']),
 	cli: { modules: { "a.b": { actions: { x: {} } } } }
 });
 
@@ -132,7 +132,7 @@ createRuntimeTests({
 });
 
 createRuntimeTests({
-	...rejectsAtInit("a sub-module alias reusing a sibling name", ["F00707", "CORE_MODULES_DUPLICATE_NAME", 'Module alias "b" of "a.c" is already used by "a.b"']),
+	...rejectsAtInit("a sub-module alias reusing a sibling name", ["F00707", "core.modules.duplicate.name", 'Module alias "b" of "a.c" is already used by "a.b"']),
 	cli: { modules: { a: { modules: { b: { actions: { x: {} } }, c: { aliases: ["b"], actions: { x: {} } } } } } }
 });
 
@@ -147,6 +147,6 @@ createRuntimeTests({
 });
 
 createRuntimeTests({
-	...rejectsAtInit("a custom module reusing a builtin module name", ["F00700", "CORE_MODULES_RESERVED_NAMESPACE", 'Module "version" is reserved']),
+	...rejectsAtInit("a custom module reusing a builtin module name", ["F00700", "core.modules.reserved.namespace", 'Module "version" is reserved']),
 	cli: { modules: { version: { actions: { x: {} } } } }
 });

@@ -3,8 +3,8 @@ import { FinalGlobals } from "@data";
 import {
 	CoreEventsShape,
 	CoreStagesShape,
-	CoreGlobalsDecl,
-	CoreGlobalsShape,
+	CoreGlobalsShapeDecl,
+	EffectiveGlobalsShape,
 	CoreModulesShape,
 	RuntimeGlobalsFacts,
 	ExtractGlobals,
@@ -14,7 +14,7 @@ import {
 	CoreTextsShape,
 	RuntimeGlobalsDraft,
 	CLIFlag,
-	GlobalsShape,
+	EffectiveGlobalsGroupShape,
 	GlobalValueCheck,
 	OptionDefault,
 	ParsedOptionValue
@@ -76,14 +76,14 @@ export class GlobalsManager<
 	TEvents extends CoreEventsShape,
 	TChannels extends CoreChannelsShape,
 	TStages extends CoreStagesShape,
-	TGlobals extends CoreGlobalsShape,
+	TGlobals extends EffectiveGlobalsShape,
 	TModules extends CoreModulesShape,
 	TTexts extends CoreTextsShape,
 	TApp extends RuntimeAppShape
 > {
 
 	private _ctx: Context<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>;
-	private _dict: CoreGlobalsDecl<TGlobals>;
+	private _dict: CoreGlobalsShapeDecl<TGlobals>;
 	private _draft?: RuntimeGlobalsDraft | undefined;
 	private _resolved?: RuntimeGlobalsFacts;
 
@@ -91,7 +91,7 @@ export class GlobalsManager<
 	 * Closed value sets, keyed by "group.option".
 	 *
 	 * Only options with a closed set are present: options without
-	 * CLI flag, or with a value flag lacking `choices`, stay open.
+	 * CLI flag, or with an input flag lacking `choices`, stay open.
 	 */
 	private _allowedValues = new Map<string, readonly ParsedOptionValue[]>();
 
@@ -125,14 +125,14 @@ export class GlobalsManager<
 			options: globals,
 			flagIndex: { byKey: {} },
 			envIndex: { byEnv: {} }
-		} satisfies CoreGlobalsDecl<TGlobals>
+		} satisfies CoreGlobalsShapeDecl<TGlobals>
 	}
 
 	public static create<
 		TEvents extends CoreEventsShape,
 		TChannels extends CoreChannelsShape,
 		TStages extends CoreStagesShape,
-		TGlobals extends CoreGlobalsShape,
+		TGlobals extends EffectiveGlobalsShape,
 		TModules extends CoreModulesShape,
 		TTexts extends CoreTextsShape,
 		TApp extends RuntimeAppShape
@@ -181,7 +181,7 @@ export class GlobalsManager<
 		this._resolved = this._ctx.helpers.core.deepFreeze(this._resolved);
 	}
 
-	public getDict(): Readonly<CoreGlobalsDecl<TGlobals>> {
+	public getDict(): Readonly<CoreGlobalsShapeDecl<TGlobals>> {
 		const dict = this._ctx.helpers.core.deepClone(this._dict);
 		this._ctx.helpers.core.deepFreeze(dict)
 		return dict;
@@ -342,7 +342,7 @@ export class GlobalsManager<
 	 * Rules:
 	 * - no CLI flag: open, nothing stored;
 	 * - preset flags only: `default` and every preset `value`;
-	 * - value flags: closed only when each one declares `choices`,
+	 * - input flags: closed only when each one declares `choices`,
 	 *   then `default`, preset values and all choices.
 	 *
 	 * `default` is always part of a closed set by construction.
@@ -360,7 +360,7 @@ export class GlobalsManager<
 	private _resolveAllowedValues(
 		groupName: string,
 		optionName: string,
-		opt: GlobalsShape[string]
+		opt: EffectiveGlobalsGroupShape[string]
 	): void | never {
 
 		const key = `${groupName}.${optionName}`;

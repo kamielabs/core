@@ -26,6 +26,12 @@ Ce document fournit un point d’entrée structuré vers l’ensemble de la docu
   # output in projects/core/dist
   ```
 
+  - depuis l’archive d’un Release Candidate (voir [GIT_WORKFLOW](./GIT_WORKFLOW.md))
+
+  ```bash
+  pnpm add ./kamie-oss-core-<version>.tgz
+  ```
+
 - Utilisation de base
 
 ```ts
@@ -41,16 +47,14 @@ const cli = CLI.init({
   }
 });
 
-cli.hooks().onModuleAction('user', 'create', async () => {
-    console.log('User created 👤')
-})
+cli.hooks().onModuleAction("user", "create", async ({ tools }) => {
+  await tools.console.info("User created");
+});
 
-async function main() {
-    await cli.run();
-}
-
-main()
+await cli.run();
 ```
+
+Plus d’exemples, du plus simple au plus complet : [EXAMPLES](./examples/EXAMPLES.md).
 
 ---
 
@@ -63,9 +67,12 @@ main()
 ## 🧱 Règles du Core
 
 - [AI_USAGE](./AI_USAGE.md)
+- [CONTRIBUTING](./CONTRIBUTING.md)
 - [DEPENDENCIES](./DEPENDENCIES.md)
 - [DESIGN_PRINCIPLES](./design/DESIGN_PRINCIPLES.md)
 - [DOCS_POLICY](./DOCS_POLICY.md)
+- [GIT_WORKFLOW](./GIT_WORKFLOW.md)
+- [THIRD_PARTY_LICENSES](./THIRD_PARTY_LICENSES.md)
 
 ---
 
@@ -73,8 +80,9 @@ main()
 
 - [LIFECYCLE](./arch/LIFECYCLE.md)
 - [ENGINES](./arch/ENGINES.md)
-- [HOOKING] -> TODO
+- [HOOKING](./arch/HOOKING.md)
 - [CORE_STATES](./arch/CORE_STATES.md)
+- [NON_GOALS](./arch/NON_GOALS.md)
 
 ---
 
@@ -108,17 +116,18 @@ Un manager est une brique fondamentale du core responsable de la déclaration, d
 
 #### Services
 
-- [Dev API](./arch/components/ApiService.md) — Interface centralisée pour le développement
+- [Dev API](./arch/components/DevApi.md) — Interface centralisée pour le développement
 - [Snapshot API](./arch/components/SnapshotService.md) — Interface centralisée des déclarations du core
 - [Tools API](./arch/components/ToolsService.md) — Interface des outils exposés au développeur
 - [Core Console](./arch/components/CoreConsoleService.md) — Console interne du core
 
 #### 🔷 Service spécial : Runtime
 
-- [Runtime API](./arch/components/RuntimeService.md) — Interface du runtime construit & Orchestrateur du runtime et garant de sa cohérence
+- [Runtime API](./arch/components/RuntimeService.md) — Construit la vue du runtime transmise à chaque hook (sans état ; l’orchestration appartient à RuntimeManager)
 
 #### Managers
 
+- [Channels](./arch/components/ChannelsManager.md) — Gestion de toutes les sorties (events et console)
 - [Events](./arch/components/EventsManager.md) — Système d’événements du core
 - [I18N](./arch/components/I18nManager.md) — Système d’internationalisation
 - [Meta](./arch/components/MetaManager.md) — Gestion des données non traduisibles
@@ -127,9 +136,10 @@ Un manager est une brique fondamentale du core responsable de la déclaration, d
 - [Parser](./arch/components/ParserManager.md) — Gestion du parsing CLI
 - [Globals](./arch/components/GlobalsManager.md) — Gestion des options globales
 - [Modules](./arch/components/ModulesManager.md) — Gestion du système module/action
+- [Runtime](./arch/components/RuntimeManager.md) — Orchestration de la construction du runtime
 
 ---
 
 ## 🧪 Tests
 
-- [TEST_PLAN] -> TODO
+- [TEST_PLAN](./testing/TEST_PLAN.md)

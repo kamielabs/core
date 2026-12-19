@@ -18,14 +18,14 @@ export const BUILTIN_BOOTSTRAP_EVENTS = {
 		level: CoreLevel.fatal,
 		kind: CoreEventKind.signal,
 		phase: CoreEventPhase.bootstrap,
-		scope: CoreEventScope.app
+		scope: CoreEventScope.core
 	},
 	bootstrapMissingResolved: {
 		name: 'core.bootstrap.missing.resolved',
 		level: CoreLevel.fatal,
 		kind: CoreEventKind.signal,
 		phase: CoreEventPhase.bootstrap,
-		scope: CoreEventScope.app
+		scope: CoreEventScope.core
 	},
 	// FLOW Signals
 	bootstrapInit: {

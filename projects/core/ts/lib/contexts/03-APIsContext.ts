@@ -1,5 +1,5 @@
 import type {
-	ApiService,
+	DevApi,
 	CoreConsoleService
 } from "@api";
 
@@ -7,7 +7,7 @@ import type {
 	CoreEventsShape,
 	CoreChannelsShape,
 	CoreStagesShape,
-	CoreGlobalsShape,
+	EffectiveGlobalsShape,
 	CoreModulesShape,
 	CoreTextsShape,
 	RuntimeAppShape
@@ -31,14 +31,14 @@ export type CoreAPIsContext<
 	TEvents extends CoreEventsShape,
 	TChannels extends CoreChannelsShape,
 	TStages extends CoreStagesShape,
-	TGlobals extends CoreGlobalsShape,
+	TGlobals extends EffectiveGlobalsShape,
 	TModules extends CoreModulesShape,
 	TTexts extends CoreTextsShape,
 	TApp extends RuntimeAppShape
 > = {
 
 	/** Developer-facing hook registration API. */
-	devapi: ApiService<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>;
+	devapi: DevApi<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>;
 
 	/** Builtin console output presentation component. */
 	console: CoreConsoleService<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>;

@@ -1,5 +1,5 @@
 // NOTE:
-// - ModuleHelpers contains low-level utilities for module/action resolution
+// - ModulesHelpers contains low-level utilities for module/action resolution
 // - It is heavily used during parsing and index construction
 // - Most logic here is deterministic and relies on pre-built indexes
 
@@ -8,17 +8,13 @@
 // - No validation is performed here (delegated to Managers)
 // - Incorrect indexes WILL lead to inconsistent parsing behavior
 
-// TODO: ARCHITECTURE — Integrate into ctx.helpers.* (context-bound helpers)
-
 import {
 	ActionFlagIndexEntries,
 	ActionIndex,
 	FlagIndex,
 	IndexedFlag,
 	ModuleFlagIndexEntries,
-	ModuleIndex,
-	RuntimeCoreEvent,
-	UsageRoute
+	ModuleIndex
 } from "@types";
 
 /**
@@ -62,40 +58,7 @@ export class ModulesHelpers {
 	public hasDefaultAction(obj: unknown): obj is { defaultAction: Record<string, any> } {
 		return typeof obj === 'object' && obj !== null && "defaultAction" in obj;
 	}
-	public resolveUsageRoute(
-		events: RuntimeCoreEvent<string>[],
-	): UsageRoute {
-		if (events.length !== 1) {
-			return "fullUsage";
-		}
 
-		const event = events[0]!;
-		switch (event.name) {
-			case 'CORE_PARSER_UNKNOWN_MODULE':
-				return "fullUsage";
-			case 'CORE_PARSER_MISSING_MODULE':
-				return "fullUsage";
-			case 'CORE_PARSER_UNKNOWN_ACTION':
-				return "moduleUsage";
-			case 'CORE_PARSER_MISSING_ACTION':
-				return "moduleUsage";
-			case 'CORE_PARSER_UNKNOWN_GLOBAL_FLAG':
-				return "fullUsage";
-			case 'CORE_PARSER_UNKNOWN_MODULE_FLAG':
-				return "moduleUsage";
-			case 'CORE_PARSER_UNKNOWN_ACTION_FLAG':
-				return "actionUsage";
-			case 'CORE_PARSER_DUPLICATE_FLAG':
-				return "flagUsage";
-			case 'CORE_PARSER_MISSING_FLAG_VALUE':
-				return "flagUsage";
-			case 'CORE_PARSER_UNEXPECTED_FLAG_VALUE':
-				return "flagUsage";
-			case 'CORE_PARSER_INVALID_SHORT_GROUP':
-				return "flagUsage";
-			default: return "fullUsage";
-		}
-	}
 	/**
 	 * buildModuleFlagIndex
 	 *
@@ -227,7 +190,7 @@ export class ModulesHelpers {
 	 * moduleCommand
 	 *
 	 * Command line form of a canonical module path: one keyword
-	 * per level ("workspaces.exclusions" → "workspaces exclusions").
+	 * per level ("db.backup" → "db backup").
 	 */
 	public moduleCommand(modulePath: string): string {
 		return modulePath.split(".").join(" ");

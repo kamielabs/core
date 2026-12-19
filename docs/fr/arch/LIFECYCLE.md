@@ -1,319 +1,124 @@
 # Cycle de vie du Core
 
-## Cycle de base
+Ce document décrit le cycle de vie complet d’une instance du core, de sa construction jusqu’à l’exécution de l’action.
+
+Les chemins de code cités sont relatifs à `projects/core/ts/`.
+
+---
+
+## Les trois temps
 
 ```mermaid
 flowchart LR
 
-%% UX/DX
-A["cliCreator()"]
-
-%% Config Building & init
-B["CLI.init()"]
-
-%% Hooking part
-C["CLI.hooks()"]
-
-%% Runtime Part
-D["CLI.run()"]
+A["CLI.init()<br/>construction"]
+B["cli.hooks()<br/>enregistrement des hooks"]
+C["cli.run()<br/>exécution"]
 
 A --> B
 B --> C
-C --> D
-
 ```
 
-Le cycle de vie du core suit toujours la même séquence :
+L’utilisation du core suit toujours trois temps, dans cet ordre :
 
-* cliCreator() : construction de la configuration côté développeur (UX/DX)
-* CLI.init() : initialisation complète du core et de ses briques internes
-* CLI.hooks() : enregistrement des hooks runtime
-* CLI.run() : exécution du runtime et de l’action sélectionnée
+* **Construction** : `CLI.init()` exécute les builders puis assemble le core, de façon synchrone (`CLI.ts`)
+* **Enregistrement des hooks** : `cli.hooks()` retourne l’API développeur qui permet d’enregistrer les hooks (`lib/api/DevApi.ts`, voir [HOOKING](./HOOKING.md))
+* **Exécution** : `cli.run()` initialise les composants, déroule les phases du runtime via l’engine, puis exécute l’action (`CLI.ts`)
 
-Ce découpage permet de séparer clairement :
+Les hooks sont enregistrés au deuxième temps, mais exécutés pendant le troisième, chacun dans sa phase.
 
-* la définition (UX/DX)
-* la construction (init)
-* le branchement (hooks)
-* l’exécution (runtime)
+Une seule instance est autorisée par module CLI chargé : un second appel à `CLI.init()` lève la CoreError `cliDuplicateInstance` (`CLI.ts`).
 
 ---
 
-## Disponibilité des types d'events
-
-Les différents types d'events ne sont pas disponibles à tous les moments du cycle de vie du core.
-
-* `CoreError` :
-  * disponible avant et pendant toute la phase d'initialisation (`cliCreator` & `CLI.init`)
-
-* `Signal` :
-  * disponible dès que `EventsManager` est initialisé
-
-* `Message` :
-  * disponible uniquement pendant le `runtime`,
-  * après la résolution du `stage` et l'initialisation de `i18n`
-
-*Ces règles sont fondamentales pour comprendre le comportement du core, notamment dans l'écriture des hooks et la gestion des erreurs.*
-
----
-
-## Cycle de création CLI (UX/DX) - cliCreator
-
-```mermaid
-flowchart LR
-
-A[cliCreator]
-B[dev settings]
-C[build init dict]
-D["CLI.init()"]
-
-A --> B
-B --> C
-C --> D
-```
-
-Le `cliCreator` correspond à la phase de définition côté développeur.
-
-Il permet de :
-
-* définir les paramètres UX/DX (modules, actions, flags, stages, etc.)
-* construire un dictionnaire d'initialisation (init dict)
-* préparer les données qui seront consommées par CLI.init()
-
-Cette phase ne contient aucune logique runtime : elle sert uniquement à produire une configuration structurée et typée.
-
----
-
-## Cycle d'initialisation
+## 1. Construction : `CLI.init()`
 
 ```mermaid
 flowchart TD
 
-A["CLI.init()"]
+A["CLI.init(options)"]
 
 subgraph Builders
-B1[EventsBuilder]
-B2[StagesBuilder]
-B3[GlobalsBuilder]
-B4[ModulesBuilder]
-B5[I18nBuilder]
+B1[buildTexts]
+B2[buildEvents]
+B3[buildChannels]
+B4[buildStages]
+B5[buildGlobals]
+B6[buildModules]
 end
 
-C[Config normalization & merge]
-
-subgraph Core Initialization
-D[Instantiate shared context]
-
-E1[EventsManager.init]
-E2[Other Managers.init]
-E3[Services.init]
-E4[Engine.init]
+subgraph Constructeur
+C1[settings]
+C2[providers]
+C3[helpers]
+C4[ChannelsManager]
+C5[EventsManager]
+C6["APIs, RuntimeManager, services,<br/>managers, EnginesManager"]
 end
 
-F[CLI Instance Ready]
+D[Instance CLI]
 
-A --> B1
-A --> B2
-A --> B3
-A --> B4
-A --> B5
-
-B1 --> C
-B2 --> C
-B3 --> C
-B4 --> C
-B5 --> C
-
-C --> D
-
-D --> E1
-D --> E2
-D --> E3
-D --> E4
-
-E1 --> F
-E2 --> F
-E3 --> F
-E4 --> F
+A --> B1 & B2 & B3 & B4 & B5 & B6
+B1 & B2 & B3 & B4 & B5 & B6 --> C1
+C1 --> C2 --> C3 --> C4 --> C5 --> C6 --> D
 ```
 
-Le cycle d'initialisation du core se décompose en deux étapes :
+### Builders
 
-### 1. Construction de la configuration
+Les builders fusionnent les déclarations builtin et custom, puis les valident (`CLI.ts`, `lib/builders/`) :
 
-Les builders permettent de :
+* textes, events, channels, stages, globals, modules
+* les erreurs de déclaration sont des **CoreError** : le système d’events n’est pas encore utilisable
 
-* générer les structures internes nécessaires (events, stages, globals, modules, i18n)
-* fusionner les builtins et les déclarations custom
-* normaliser et valider la configuration finale
+### Constructeur
 
-### 2. Initialisation du core
+Le constructeur assemble le contexte interne de façon **synchrone** (`CLI.ts`) :
 
-Une fois la configuration prête :
+1. application des settings
+2. création des providers (fs, id, datetime, process)
+3. création des helpers
+4. création de `ChannelsManager`
+5. création de `EventsManager`, qui s’initialise immédiatement dans son propre constructeur (`lib/managers/01-EventsManager.ts`)
+6. instanciation des APIs (`CoreConsoleService`, `DevApi`), de `RuntimeManager`, des services (runtime, tools, snapshot), des managers, puis de `EnginesManager`
 
-* un contexte partagé est instancié
-* toutes les briques internes sont initialisées :
-  * managers
-  * services
-  * engine
+À ce stade, les composants sont **construits, pas initialisés**.
 
-À la fin de cette phase, l’instance CLI est prête à être utilisée.
+`CLI.init()` ne lance aucune initialisation asynchrone.
 
 ---
 
-## Cycle des hooks
+## 2. Enregistrement des hooks : `cli.hooks()`
 
-```mermaid
-flowchart TD
+`cli.hooks()` retourne l’`DevApi` (`CLI.ts`, `lib/api/DevApi.ts`).
 
-A[CLI.hooks]
-B1[Register stage hooks]
-B2[Register globals hooks]
-B3[Register module hooks]
-B4[Register action hooks]
-C[Bind typed runtime contexts]
-D[Hooks ready]
+Les hooks sont seulement enregistrés auprès des managers concernés : aucun n’est exécuté à ce moment.
 
-A --> B1
-A --> B2
-A --> B3
-A --> B4
-B1 --> C
-B2 --> C
-B3 --> C
-B4 --> C
-C --> D
-```
-
-### Types de hook
-
-| Hook         | Phase runtime | Rôle principal                    |
-|--------------|--------------|----------------------------------|
-| StageHook    | stage        | Initialisation environnement      |
-| GlobalsHook  | globals      | Résolution options globales       |
-| ModuleHook   | module       | Gestion flags module              |
-| ActionHook   | runtime      | Exécution de l’action             |
-
-### Description
-
-Il existe 4 types de hooks, chacun agissant sur une phase spécifique du runtime :
-
-* StageHook : Premier hook exécuté. Il permet de définir des éléments fondamentaux du runtime avant sa validation complète:
-  * langue
-  * variables d’environnement (ENV)
-  * contexte d’exécution (ex : sandbox)
-
-* GlobalsHook :
-  Exécuté lors de la résolution des globals
-  Permet d’agir sur les options globales et leurs flags associés.
-
-* ModuleHook :
-  Exécuté avant l'action.
-  Permet de gérer les flags spécifiques au module sélectionné.
-
-* ActionHook :
-  Hook final d’exécution.
-  Une fois le runtime figé, il contient la logique et le code de l'action.
+Le détail des hooks est décrit dans [HOOKING](./HOOKING.md).
 
 ---
 
-## Cycle du runtime
+## 3. Exécution : `cli.run()`
 
-```mermaid
-flowchart TB
-  subgraph TOP [ ]
-    direction LR
-    subgraph CLI
-        direction TB
-        A[CLI.run] --> B[CoreEngine.run]
-    end
-    subgraph ENGINE ['Engine Flow']
-        direction TB
-        C[Selected Engine.run]
-        D[RuntimeService orchestration]
-        E[ModulesManager.runner]
-        F[Selected action hook execution]
-        C --> D --> E --> F
-    end
-    CLI --> ENGINE
+`cli.run()` enchaîne deux étapes (`CLI.ts`) :
 
-  end
-```
+1. l’initialisation asynchrone des composants (`_initContext`)
+2. l’exécution du runtime par l’engine sélectionné (`EnginesManager.run()`)
 
-Le runtime correspond à la phase d’exécution réelle du core.
+### Initialisation des composants
 
-Il est responsable de :
+Ordre d’appel des `init()` (`CLI.ts`) :
 
-* orchestrer les différentes phases de construction du runtime
-* sélectionner et exécuter le moteur approprié
-* déclencher le runner associé à l’action sélectionnée
+1. APIs et services : `CoreConsoleService`, `RuntimeManager`, `ToolsService`, `SnapshotService`, `DevApi`
+2. managers : Meta, Bootstrap, Stages, I18n, Parser, Globals, Modules
+3. `EnginesManager` en dernier : il récupère le runner de `ModulesManager` et instancie l’engine choisi (`lib/managers/99-EnginesManager.ts`)
 
-Le flux est le suivant :
+C’est ici que les managers valident leurs déclarations, construisent leurs index et figent leurs dictionnaires (par exemple `ModulesManager.init`, `lib/managers/70-ModulesManager.ts`).
 
-1. `CLI.run` démarre l’exécution
-2. `CoreEngine` sélectionne le moteur
-3. le moteur orchestre le runtime via le `RuntimeService`
-4. le `ModulesManager` fournit le `runner`
-5. le hook d’action est exécuté
+`ChannelsManager` n’a pas d’initialisation : il est utilisable dès sa construction.
 
-Pendant cette phase :
+### Phases du runtime
 
-* le core passe progressivement de CoreError à un système event-driven (signal uniquement)
-* les messages ne sont pas encore disponibles (pas de runtime, pas de i18n)
-
-### Events system base
-
-```mermaid
-flowchart TD
-
-A[Emit Event]
-B[Flow listeners]
-C[Output listeners]
-D[Terminate flow listeners]
-E[Output channels]
-F[Runtime stop]
-
-A --> B
-A --> C
-A --> D
-C --> E
-D --> F
-```
-
-Le système d’events est transversal à tout le core.
-
-Il permet de :
-
-* émettre des événements (signal ou message)
-* écouter les événements via différents types de listeners
-* produire des sorties (logs, console, etc.)
-* contrôler le flux d’exécution
-
-Certains events (error, fatal) peuvent déclencher l’arrêt du runtime via les terminate flow listeners.
-
-### Engines vs RuntimeService
-
-```mermaid
-flowchart LR
-
-A[CoreEngine]
-B[Selected Engine]
-C[RuntimeService]
-D[Runner]
-
-A --> B
-B --> C
-C --> D
-```
-
-Le rôle des différentes briques est clairement séparé :
-
-* `CoreEngine` : sélectionne le moteur à utiliser
-* `Engine` : orchestre le flux d’exécution
-* `RuntimeService` : garantit les phases et l’intégrité du runtime
-* `Runner` : exécute l’action finale
-
-### RuntimeService Phases
+Les phases sont pilotées par `RuntimeManager` (`lib/managers/80-RuntimeManager.ts`), appelé par l’engine (voir [ENGINES](./ENGINES.md)).
 
 ```mermaid
 flowchart LR
@@ -322,29 +127,85 @@ A[setInit]
 B[setBootstrap]
 C[setStage]
 D[setGlobals]
-E[setAction]
+E[setModules]
 F[setReady]
+G[runner]
 
-A --> B
-B --> C
-C --> D
-D --> E
-E --> F
+A --> B --> C --> D --> E --> F --> G
 ```
 
-Le RuntimeService est responsable de la progression du runtime.
+| Méthode | Ce qu’elle fait | Events émis |
+|---|---|---|
+| `setInit()` | démarre le runtime | `runtimeInit` |
+| `setBootstrap()` | résout `BootstrapManager` (process, script, cwd, variables d’environnement) | `bootstrapInit`, `bootstrapReady` |
+| `setStage()` | résout `StagesManager` (stage actif, fichier d’environnement, options, hook de stage), puis **i18n**, puis initialise le **parser** | `stageInit`, `i18nInit`, `i18nReady`, `parserInit`, `stageReady` |
+| `setGlobals()` | résout `GlobalsManager` (parsing des flags globaux, valeurs, hook globals) | `globalsInit`, `globalsReady` |
+| `setModules()` | résout `ModulesManager` (module, action, flags, arguments, hook de module) | `modulesInit`, `modulesReady` |
+| `setReady()` | finalise le parser, vérifie que tous les facts sont présents, fige le runtime complet | `parserReady`, `runtimeReady` |
 
-Chaque phase correspond à un état validé du système :
+Après `setReady()`, l’engine appelle le **runner** fourni par `ModulesManager`, qui exécute les hooks d’action (voir [HOOKING](./HOOKING.md)).
 
-* `setInit` : initialisation du runtime
-* `setBootstrap` : préparation initiale
-* `setStage` : résolution du stage et de l’environnement
-* `setGlobals` : résolution des options globales
-* `setAction` : sélection du module et de l’action
-* `setReady` : runtime figé, prêt à exécuter
+### Machine d’état
 
-Ces phases garantissent :
+`RuntimeManager` impose l’ordre des états (`lib/managers/80-RuntimeManager.ts`) :
 
-* un ordre strict d’exécution
-* une cohérence du runtime
-* une base fiable pour les hooks et les events
+```text
+init → bootstrap → stage → i18n → globals → module → ready
+```
+
+* toute transition hors de cet ordre émet l’event fatal `runtimeInvalidTransition`
+* `i18n` est un état à part entière, atteint à l’intérieur de `setStage()`
+* le parser n’est pas un état : il est initialisé dans `setStage()`, avance pendant les phases globals et module, puis est finalisé dans `setReady()`
+
+### Construction progressive du runtime
+
+À chaque phase :
+
+1. le manager de la phase construit un **draft mutable**, exposé au hook de cette phase
+2. à la fin de la phase, le manager fige ses facts (`deepClone` puis `deepFreeze`)
+3. `RuntimeManager` reçoit ces facts figés dans son propre draft
+
+À `setReady()`, `RuntimeManager` vérifie la présence des six facts (bootstrap, stage, i18n, globals, module, parser), fige le runtime complet, puis supprime son draft.
+
+L’état applicatif `app`, fourni à `CLI.init()`, n’est jamais figé par le core.
+
+---
+
+## Disponibilité des erreurs et des events
+
+| Moment | Ce qui est disponible |
+|---|---|
+| Builders et constructeur (`CLI.init()`) | **CoreError** uniquement : le système d’events ne peut pas être utilisé dans une construction synchrone |
+| À partir de `cli.run()` | **signals** (pas besoin d’i18n) |
+| Après la résolution d’i18n, dans `setStage()` | **messages** (i18n requis) |
+
+Conséquences :
+
+* le **hook de stage** s’exécute avant i18n : il ne dispose que des signals (`lib/services/ToolsService.ts`)
+* les hooks suivants (globals, module, action) disposent des signals et des messages
+* émettre un message avant la résolution d’i18n provoque l’event fatal `i18nMissingResolved` (`lib/managers/40-I18nManager.ts`)
+
+---
+
+## Terminaison
+
+Il n’existe pas de listener de terminaison.
+
+Un event terminal (niveau `error` ou `fatal`) suit toujours le même chemin (`lib/managers/01-EventsManager.ts`, `CLI.ts`) :
+
+1. `throw()`, `signalThrow()` ou `messageThrow()` lève une `CoreEventError`
+2. l’erreur remonte jusqu’à `cli.run()`
+3. `cli.run()` émet l’event (dispatch vers les channels)
+4. le process se termine avec le code de sortie 1
+
+Si l’émission de l’event terminal échoue elle-même, le core lève la CoreError `eventsFatalTerminalDispatch`.
+
+Les events de niveau `error` ou `fatal` ne peuvent être émis que par ces méthodes : `emit()` et `warn()` sont limités aux niveaux trace à warning.
+
+Un event terminal ne participe jamais au flow d’un engine.
+
+---
+
+## Évolutions futures
+
+* **`cliCreator()`** : une couche de plus haut niveau, au-dessus de `CLI.init()`, est envisagée pour construire la configuration côté développeur. Elle n’existe pas aujourd’hui (`CLI.ts`).

@@ -1,6 +1,6 @@
 {
   "MD013": {
-    "line_length": 240,
+    "line_length": 260,
     "ignore_code_blocks": true,
     "ignore_tables": true
   },

@@ -2,8 +2,7 @@
 // - V0.1: metadata is manually defined (static values)
 // - No dynamic resolution (git, build, etc.)
 
-// TODO: V0.1 — Add setters to allow CLI.init() to override meta (name, version, author)
-// TODO: V2.0 — Connect MetaManager to git versioning, build number, commit hash, etc.
+// TODO: after v0.2.0 — Connect MetaManager to git versioning, build number, commit hash, etc.
 
 import { MetaManagerContext } from "@contexts";
 import {
@@ -27,15 +26,8 @@ import {
  * - No dynamic updates after construction
  * - No runtime resolution logic yet
  *
- * Future (v2):
+ * Future (after v0.2.0):
  * - Auto-injection from git (version, commit hash, build number)
- * - CLI metadata override during initialization
- *
- * @template TEvents
- * @template TStages
- * @template TGlobals
- * @template TModules
- * @template TTranslations
  */
 export class MetaManager {
 
@@ -46,7 +38,7 @@ export class MetaManager {
 		this._ctx = ctx;
 		this._meta = {
 			core: {
-				version: "0.1.0-rc.5",
+				version: "0.1.0-rc.6",
 				author: "k4mie"
 			},
 			cli: {

@@ -1,336 +1,102 @@
 # 🧱 CoreConsoleService
 
+Les chemins de code cités sont relatifs à `projects/core/ts/`.
+
 ## Description
 
-`CoreConsoleService` est le service responsable de l’affichage des événements du core dans la console.
+`CoreConsoleService` est la **sortie console par défaut** du core (`lib/api/CoreConsoleService.ts`).
 
-Il agit comme un **listener système par défaut**, automatiquement enregistré auprès du `EventsManager`.
+Il est exposé dans le contexte interne sous `ctx.api.console` (`CLI.ts`), mais aucun code ne l’appelle comme une API : sa seule surface utile est `print`,
+qu’il enregistre lui-même comme listener système du canal `default` à sa construction (`registerSystemListener`, `lib/api/CoreConsoleService.ts`).
 
-Son rôle est de transformer les événements runtime en sorties lisibles, en respectant :
+> **À revoir : positionnement architectural.** Ce composant n’est ni un service de `ctx.services` ni vraiment une API.
+C’est la console interne obligatoire du core, un listener système builtin. Son nom, son dossier (`lib/api/`),
+sa place dans le contexte (`ctx.api.console`) et le fait qu’il s’enregistre lui-même au lieu d’être enregistré par `ChannelsManager` doivent passer en revue de positionnement architectural.
+Rien ne change en v0.1.
 
-* leur type (`signal` ou `message`)
-* leur niveau (`level`)
-* leur phase (`phase`)
-* la langue active (pour les messages)
-
-Il constitue l’implémentation par défaut du système d’output du core.
-
----
-
-## But
-
-Le `CoreConsoleService` sert à fournir une sortie console standard pour le core, sans nécessiter de configuration supplémentaire.
-
-Il permet de :
-
-* afficher les événements runtime de manière structurée
-* différencier les niveaux (info, warning, error, etc.)
-* intégrer automatiquement l’i18n pour les messages
-* fournir un comportement cohérent par défaut
-
-Son objectif est simple :
-
-> offrir une visibilité immédiate du runtime, basée uniquement sur le système d’événements.
+Il ne fait que **mettre en forme** : il transforme une sortie (event ou sortie console) en texte. Le filtrage, le routage et l’affichage appartiennent à `ChannelsManager` (voir [ChannelsManager](./ChannelsManager.md)).
 
 ---
 
-## Pourquoi ce service existe
+## Enregistrement
 
-Le core repose entièrement sur un système d’événements.
-
-Mais sans un output par défaut, ces événements resteraient invisibles.
-
-`CoreConsoleService` existe donc pour :
-
-* donner une représentation concrète des événements
-* fournir un comportement par défaut sans configuration
-* servir de base pour des systèmes d’output plus avancés
-
-Il démontre aussi un principe clé du core :
-
-> les sorties ne sont pas codées en dur, elles sont pilotées par des listeners.
-
----
-
-## Enregistrement automatique
-
-Le service s’enregistre lui-même comme listener système lors de son initialisation.
+Dans son constructeur, il s’enregistre comme **listener système** du channel `default`, pour tous les events, avec le niveau et le scope des settings :
 
 ```ts
-this.ctx.events.registerSystemListener("*", { handler: this.print, channel: "default" });
+ctx.channels.registerSystemListener(this.print, {
+  channel: "default", level, scope, events: "*"
+});
 ```
 
-Cela signifie :
+Le niveau configuré ne peut pas dépasser `info` : sinon, la CoreError `channelsInvalidListenerLevel` est levée pendant `CLI.init()`.
 
-* il écoute tous les événements (`*`)
-* il agit sur le channel `default`
-* il est actif sans intervention du développeur
-
-Ce mécanisme est un exemple direct de la puissance du système :
-
-> un service peut s’intégrer entièrement au runtime simplement en s’enregistrant comme listener.
+Un listener runtime enregistré sur `default` le remplace entièrement (voir [ChannelsManager](./ChannelsManager.md#exclusivité-du-listener-runtime)).
 
 ---
 
-## Portée
+## Settings
 
-En v0.1, `CoreConsoleService` est responsable de :
+Lus dans `settings.console` à la construction (`CLI.ts`, `lib/types/80-CLITypes.ts`) :
 
-* écouter les événements runtime
-* filtrer selon le niveau configuré
-* formater les événements
-* afficher les signaux
-* traduire et afficher les messages
-* appliquer un rendu différent selon le niveau
-
-Il ne fait pas :
-
-* de logique métier
-* de gestion du flow
-* de décision runtime
-* de stockage d’événements
-
-Il consomme uniquement ce que produit `EventsManager`.
+| Setting | Défaut | Effet |
+|---|---|---|
+| `level` | `info` | niveau minimum affiché (`trace`, `debug` ou `info`) |
+| `scope` | `app` | scope minimum affiché pour trace, debug et info |
+| `colors` | `true` | couleurs ANSI selon le niveau |
+| `showTS` | `false` | préfixe `[HH:mm:ss.sss]`, heure locale |
+| `showEventLevel` | `false` | affiche le niveau de l’event |
+| `showEventPhase` | `false` | affiche la phase de l’event |
+| `showEventScope` | `false` | affiche le scope de l’event |
+| `showEventOrigin` | `false` | affiche l’origine de l’event |
 
 ---
 
-## Filtrage par niveau
+## Rendu
 
-Le service applique un filtrage basé sur un niveau minimum :
+### Events
 
-```ts
-if (event.level < this._displayLevel) {
-  return;
-}
-```
+* **signal** : préfixe, puis nom de l’event, puis `(label)` et `[details]` s’ils existent
+* **message** : préfixe, puis le message **déjà traduit** (`event.message`, traduit par `EventsManager` à l’émission)
 
-Ce niveau est défini via les settings du core.
+Le préfixe contient, selon les settings : timestamp, scope, origine, niveau, phase.
 
-Cela permet de :
+### Sorties console
 
-* réduire le bruit
-* adapter la verbosité
-* contrôler l’affichage global
+* la valeur est rendue avec `util.format(value)` : une chaîne reste telle quelle, toute autre valeur (y compris `undefined`) est rendue sous forme textuelle
+* le timestamp est ajouté si `showTS` est actif et si l’appel n’a pas passé `prefix: false`
 
----
+### Couleurs
 
-## Format des événements
+| Niveau | Rendu |
+|---|---|
+| trace | gris |
+| debug | cyan |
+| info | sans couleur |
+| warning | jaune |
+| error | rouge |
+| fatal | blanc sur fond rouge |
 
-Chaque événement est transformé en une sortie structurée.
-
-### Format de base
-
-```text
-[HH:MM:SS] LEVEL   PHASE
-```
-
-Avec :
-
-* timestamp
-* niveau
-* phase
+Le texte retourné est ensuite affiché par `ChannelsManager` dans la console native correspondant au niveau.
 
 ---
 
-### Signals
+## Ce qu’il ne fait pas
 
-Les `signal` affichent :
-
-* le code de l’événement
-* un label éventuel
-* des détails optionnels
-
-Exemple :
-
-```text
-[12:00:00] INFO    BOOTSTRAP bootstrapInit (System) [Gentoo Linux]
-```
-
----
-
-### Messages
-
-Les `message` passent par le système i18n :
-
-```ts
-const msg = await this.ctx.i18n.tr(event.code, event.values);
-```
-
-Puis sont affichés sous forme :
-
-* contenu simple
-* ou titre + description
-
-Exemple :
-
-```text
-[12:00:00] ERROR   MODULES Module not found
-→ The module "user" does not exist
-```
-
----
-
-## Couleurs et niveaux
-
-Le service applique des styles visuels selon le niveau :
-
-* `trace` / `debug` → console.debug
-* `info` → console.info
-* `warning` → console.warn (jaune)
-* `error` → console.error (rouge)
-* `fatal` → console.error (fond rouge)
-
-Cela permet une lecture rapide du runtime.
-
----
-
-## Différence signal / message
-
-Le comportement dépend du type d’événement.
-
-### Signal
-
-* pas de traduction
-* affichage direct
-* utilisé même sans i18n
-
-### Message
-
-* passe par `I18nManager`
-* utilise les valeurs dynamiques
-* dépend de la langue runtime
-
-Cela respecte le design global du core.
-
----
-
-## Relation avec l’i18n
-
-Le service dépend directement de `I18nManager` pour afficher les messages.
-
-Cela implique :
-
-* avant i18n → seuls les `signal` sont fiables
-* après i18n → les `message` deviennent exploitables
-
-Le service s’adapte automatiquement à cet état.
-
----
-
-## Channels et extensibilité
-
-`CoreConsoleService` utilise le channel `"default"`.
-
-Grâce au système de channels :
-
-* un listener runtime peut override ce comportement
-* un autre système d’output peut remplacer la console
-* plusieurs sorties peuvent coexister
-
-Exemple :
-
-* logger custom
-* fichier de log
-* output JSON
-* UI
-
-👉 C’est un point clé :
-
-> la console n’est qu’une implémentation parmi d’autres.
-
----
-
-## Rationalité
-
-Le design repose sur un principe fort :
-
-> le core ne “print” jamais directement, il émet des événements.
-
-Et :
-
-> l’affichage est entièrement géré par des listeners.
-
-Cela permet :
-
-* de découpler logique et output
-* de remplacer facilement le système d’affichage
-* de construire des outputs avancés sans toucher au core
-* de rendre le runtime observable et extensible
-
-`CoreConsoleService` est simplement l’implémentation par défaut de ce principe.
-
----
-
-## Relations
-
-### Avec `EventsManager`
-
-Le service dépend entièrement de lui :
-
-* pour recevoir les événements
-* pour s’enregistrer comme listener
-
-### Avec `I18nManager`
-
-Utilisé pour traduire les messages.
-
-### Avec les settings du core
-
-Utilisé pour définir le niveau d’affichage.
-
-### Avec les autres services
-
-Peut être remplacé ou complété par d’autres systèmes d’output via les channels.
+* aucun filtrage (fait par `ChannelsManager`, selon les options du listener)
+* aucune traduction (faite à l’émission par `EventsManager`)
+* aucune écriture directe dans la console
+* aucune décision sur le flow ou la terminaison
 
 ---
 
 ## Limitations actuelles
 
-En v0.1 :
-
-* le format est encore simple
-* le timestamp est en UTC
-* pas de configuration avancée du rendu
-* pas de gestion multi-output avancée
-* pas de format structuré (JSON, etc.)
-
-Ces choix sont volontaires pour garder une base simple et lisible.
+* format des signaux et des messages encore simple (TODO V0.2 dans le code)
+* pas de format structuré (JSON…)
 
 ---
 
 ## Évolutions futures
 
-Les évolutions possibles incluent :
-
-* support du timezone système
-* formats de sortie configurables
-* output structuré (JSON, logs)
-* intégration avec des loggers externes
-* gestion avancée des channels
-* multiplexage des outputs
-* revue la manière dont un signal et un message sont affichés (details pour signal, et version complète pour message)
-
-Le but est d’enrichir sans casser le principe fondamental.
-
----
-
-## Conclusion
-
-`CoreConsoleService` est l’implémentation par défaut du système d’output du core.
-
-Il illustre parfaitement un principe clé de l’architecture :
-
-> tout passe par les événements, y compris l’affichage.
-
-Simple en apparence, il repose sur un système puissant :
-
-* listeners
-* channels
-* séparation complète entre émission et affichage
-
-C’est cette approche qui permet au core d’être à la fois :
-
-* lisible par défaut
-* extensible sans friction
-
----
+* amélioration du rendu des `details` d’un signal
+* distinction titre / description pour les messages

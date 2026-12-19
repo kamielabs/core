@@ -13,7 +13,7 @@ import type {
 	CoreEventsShape,
 	CoreChannelsShape,
 	CoreStagesShape,
-	CoreGlobalsShape,
+	EffectiveGlobalsShape,
 	CoreModulesShape,
 	CoreTextsShape,
 	RuntimeAppShape,
@@ -46,7 +46,7 @@ export type I18nManagerContext<
 	TEvents extends CoreEventsShape,
 	TChannels extends CoreChannelsShape,
 	TStages extends CoreStagesShape,
-	TGlobals extends CoreGlobalsShape,
+	TGlobals extends EffectiveGlobalsShape,
 	TModules extends CoreModulesShape,
 	TTexts extends CoreTextsShape,
 	TApp extends RuntimeAppShape
@@ -59,6 +59,8 @@ export type I18nManagerContext<
 	 * - Intentionally retained for future internationalization
 	 *   configuration and warning controls.
 	 * - skipI18nWarnings is currently reserved and inactive.
+	 * - Not read by I18nManager in this release: the field only
+	 *   reserves the dependency for these future controls.
 	 */
 	settings: CLISettings;
 
@@ -104,7 +106,7 @@ export type I18nTextMethod<
 	TEvents extends CoreEventsShape,
 	TChannels extends CoreChannelsShape,
 	TStages extends CoreStagesShape,
-	TGlobals extends CoreGlobalsShape,
+	TGlobals extends EffectiveGlobalsShape,
 	TModules extends CoreModulesShape,
 	TTexts extends CoreTextsShape,
 	TApp extends RuntimeAppShape
@@ -130,7 +132,7 @@ export type I18nDescriptionMethod<
 	TEvents extends CoreEventsShape,
 	TChannels extends CoreChannelsShape,
 	TStages extends CoreStagesShape,
-	TGlobals extends CoreGlobalsShape,
+	TGlobals extends EffectiveGlobalsShape,
 	TModules extends CoreModulesShape,
 	TTexts extends CoreTextsShape,
 	TApp extends RuntimeAppShape

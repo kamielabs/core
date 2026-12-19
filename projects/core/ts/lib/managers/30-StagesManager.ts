@@ -10,7 +10,7 @@ import {
 	BuiltinStageOptions,
 	CoreChannelsShape,
 	CoreEventsShape,
-	CoreGlobalsShape,
+	EffectiveGlobalsShape,
 	CoreModulesShape,
 	CoreStagesShape,
 	CoreStagesShapeDecl,
@@ -28,23 +28,9 @@ import {
 } from "@types";
 
 /**
- * WARNING: Prevent stage name collision with reserved names ("default" + defaultStageName) → enforced at init/build time
+ * WARNING: A custom stage named like settings.defaultStageName is unreachable: resolve() maps that name to "default". No check at init yet.
  *
- * FIX: Add validation helper for paths (exists, permissions, normalization) → Replace direct `fs.existsSync`
- *
- * FIX: Replace direct `fs` usage with CoreHelpers (cross-platform FS abstraction) → Required for Windows / multi-shell compatibility
- *
- * FIX: Normalize path handling (support "~", relative paths, env expansion) → Should be centralized in CoreHelpers
- *
- * TODO: Replace Object.hasOwn(...) for builtin detection (type-safe or data-driven) → Avoid coupling logic to hook registration state
- *
- * TODO: Ensure _coreStageHook is platform-safe (depends on FS helpers)
- *
- * TODO: Consider splitting resolve() if complexity grows
- *
- * TODO: Add debug trace for option resolution (DX improvement)
- *
- * NOTE: Make default stage name configurable (not hardcoded "default")
+ * TODO: Add debug trace for option resolution (DX improvement). Today only stageHooking is emitted during resolve().
  */
 
 /**
@@ -73,7 +59,7 @@ export class StagesManager<
 	TEvents extends CoreEventsShape,
 	TChannels extends CoreChannelsShape,
 	TStages extends CoreStagesShape,
-	TGlobals extends CoreGlobalsShape,
+	TGlobals extends EffectiveGlobalsShape,
 	TModules extends CoreModulesShape,
 	TTexts extends CoreTextsShape,
 	TApp extends RuntimeAppShape
@@ -143,7 +129,7 @@ export class StagesManager<
 		TEvents extends CoreEventsShape,
 		TChannels extends CoreChannelsShape,
 		TStages extends CoreStagesShape,
-		TGlobals extends CoreGlobalsShape,
+		TGlobals extends EffectiveGlobalsShape,
 		TModules extends CoreModulesShape,
 		TTexts extends CoreTextsShape,
 		TApp extends RuntimeAppShape
@@ -277,10 +263,10 @@ export class StagesManager<
 	 *
 	 * A stage file value that cannot be cast to the type of the option
 	 * default is persisted state: it is reported with
-	 * `stageOptionInvalidFileType` (warning) and ignored, so the
+	 * `stageInvalidFileType` (warning) and ignored, so the
 	 * application can still run a repair command. An invalid environment
 	 * value comes from the current invocation and stops resolution with
-	 * `stageOptionInvalidType`.
+	 * `stageInvalidType`.
 	 *
 	 * @param optionName - Stage option name, used in error reports
 	 * @param opt - Stage option definition
@@ -309,7 +295,7 @@ export class StagesManager<
 			if (cast.ok) {
 				value = cast.value;
 			} else {
-				await this._ctx.events.warn('stageOptionInvalidFileType', {
+				await this._ctx.events.warn('stageInvalidFileType', {
 					details: [`option: ${optionName}`, `value: "${fileRaw}"`, `expected: ${cast.expected}`, `source: stage file ${file}`]
 				});
 			}
@@ -321,7 +307,7 @@ export class StagesManager<
 			const cast = this._ctx.helpers.core.castEnvValue(envRaw, defaultValue);
 
 			if (!cast.ok) {
-				return this._ctx.events.throw('stageOptionInvalidType', {
+				return this._ctx.events.throw('stageInvalidType', {
 					details: [`option: ${optionName}`, `value: "${envRaw}"`, `expected: ${cast.expected}`, `source: env ${envKey}`]
 				});
 			}
@@ -457,19 +443,12 @@ export class StagesManager<
 		options: Record<string, ParsedOptionValue>
 	) {
 		const lang = options.lang;
-		// const workingDir = options.workingDir;
 
 		if (lang !== undefined && typeof lang !== 'string') {
 			this._ctx.events.throw('stageMissingLang', {
 				details: [`Lang: ${lang}`]
 			});
 		}
-
-		// if (workingDir) {
-		// 	if (typeof workingDir !== 'string' || !fs.existsSync(workingDir)) {
-		// 		this._ctx.events.throw('stageMissingWorkingDir', { details: [`Path: ${workingDir}`] });
-		// 	}
-		// }
 	}
 
 	/**

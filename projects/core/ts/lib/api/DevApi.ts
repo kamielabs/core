@@ -1,7 +1,7 @@
 import {
 	CoreChannelsShape,
 	CoreEventsShape,
-	CoreGlobalsShape,
+	EffectiveGlobalsShape,
 	CoreModulesShape,
 	CoreStagesShape,
 	CoreTextsShape,
@@ -21,9 +21,9 @@ import {
 } from "@contexts";
 
 /**
- * ApiService
+ * DevApi
  *
- * Public-facing service exposing controlled hook registration methods.
+ * Public-facing developer API exposing controlled hook registration methods.
  *
  * Responsibilities:
  * - Provide a restricted API surface to the developer
@@ -40,7 +40,7 @@ import {
 	 * Architectural role:
 	 * - Acts as a bridge between CLI.ts (userland entrypoint) and internal managers
 	 * - Ensures only safe and intended extension points are exposed
-	 * - Centralizes hook registration behind a single developer-facing service
+	 * - Centralizes hook registration behind a single developer-facing API
  *
  * Design principles:
  * - No business logic
@@ -57,17 +57,19 @@ import {
  * - Method names are part of public API → should remain stable
  * - Future extension point: plugin system (onPlugin)
  *
- * @template TEvents
- * @template TStages
- * @template TGlobals
- * @template TModules
- * @template TTranslations
+ * @template TEvents - Event declaration shape.
+ * @template TChannels - Channel declaration shape.
+ * @template TStages - Stage declaration shape.
+ * @template TGlobals - Global option declaration shape.
+ * @template TModules - Module declaration shape.
+ * @template TTexts - Standalone text declaration shape.
+ * @template TApp - Application-owned runtime state shape.
  */
-export class ApiService<
+export class DevApi<
 	TEvents extends CoreEventsShape,
 	TChannels extends CoreChannelsShape,
 	TStages extends CoreStagesShape,
-	TGlobals extends CoreGlobalsShape,
+	TGlobals extends EffectiveGlobalsShape,
 	TModules extends CoreModulesShape,
 	TTexts extends CoreTextsShape,
 	TApp extends RuntimeAppShape
@@ -88,14 +90,14 @@ export class ApiService<
 		TEvents extends CoreEventsShape,
 		TChannels extends CoreChannelsShape,
 		TStages extends CoreStagesShape,
-		TGlobals extends CoreGlobalsShape,
+		TGlobals extends EffectiveGlobalsShape,
 		TModules extends CoreModulesShape,
 		TTexts extends CoreTextsShape,
 		TApp extends RuntimeAppShape
 	>(
 		ctx: Context<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>
-	): ApiService<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp> {
-		return new ApiService<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>(ctx);
+	): DevApi<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp> {
+		return new DevApi<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>(ctx);
 	}
 
 	public init: () => Promise<void> = async (): Promise<void> => { };

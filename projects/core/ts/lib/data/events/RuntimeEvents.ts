@@ -6,8 +6,6 @@ import {
 	CoreEventsShape
 } from "@types";
 
-// TODO: When builtins and customs will be managed separately, we'll have to create i18n CoreErrors into signal events
-
 /**
  * Builtin runtime event declarations.
  *
@@ -21,21 +19,21 @@ export const BUILTIN_RUNTIME_EVENTS = {
 		level: CoreLevel.fatal,
 		kind: CoreEventKind.signal,
 		phase: CoreEventPhase.runtime,
-		scope: CoreEventScope.app
+		scope: CoreEventScope.core
 	},
 	runtimeAlreadyResolved: {
 		name: 'core.runtime.already.resolved',
 		level: CoreLevel.fatal,
 		kind: CoreEventKind.signal,
 		phase: CoreEventPhase.runtime,
-		scope: CoreEventScope.app
+		scope: CoreEventScope.core
 	},
 	runtimeMissingResolved: {
 		name: 'core.runtime.missing.resolved',
 		level: CoreLevel.fatal,
 		kind: CoreEventKind.signal,
 		phase: CoreEventPhase.runtime,
-		scope: CoreEventScope.app
+		scope: CoreEventScope.core
 	},
 	// Runtime Transition Fatal (have to be signals)
 	runtimeInvalidTransition: {
@@ -43,14 +41,14 @@ export const BUILTIN_RUNTIME_EVENTS = {
 		level: CoreLevel.fatal,
 		kind: CoreEventKind.signal,
 		phase: CoreEventPhase.runtime,
-		scope: CoreEventScope.app
+		scope: CoreEventScope.core
 	},
 	runtimeMissingEvent: {
 		name: 'core.runtime.missing.event',
 		level: CoreLevel.fatal,
 		kind: CoreEventKind.signal,
 		phase: CoreEventPhase.runtime,
-		scope: CoreEventScope.app,
+		scope: CoreEventScope.core,
 		trigger: false
 	},
 
@@ -62,14 +60,6 @@ export const BUILTIN_RUNTIME_EVENTS = {
 		phase: CoreEventPhase.runtime,
 		scope: CoreEventScope.core,
 		trigger: true
-	},
-	runtimeErrorModuleHelp: {
-		name: 'core.runtime.error.module.help',
-		level: CoreLevel.error,
-		kind: CoreEventKind.message,
-		template: "Full Help: {helpCli} help/--help",
-		phase: CoreEventPhase.runtime,
-		scope: CoreEventScope.app,
 	},
 	runtimeReady: {
 		name: 'core.runtime.ready',

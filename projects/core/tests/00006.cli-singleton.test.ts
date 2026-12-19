@@ -23,7 +23,7 @@ describe("CLI singleton lifecycle", () => {
 			expect(getOutput()).toContain("F00001");
 
 			expect(getOutput()).toContain(
-				"CORE_CLI_DUPLICATE_INSTANCE"
+				"core.cli.duplicate.instance"
 			);
 
 		} finally {

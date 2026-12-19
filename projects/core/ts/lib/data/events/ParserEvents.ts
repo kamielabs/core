@@ -6,8 +6,10 @@ import {
 	CoreEventsShape
 } from "@types";
 
-// NOTE: After bootstrap, stages and i18n ready, all events are messages
-// TODO: add warning events to match parserIssues to events
+// NOTE:
+// - Invariant: no manager uses message events during its init; dictionaries are built and checked before any runtime brick, so init only emits signals
+// - Message events need resolved i18n: they start after the i18n phase (RuntimeManager: _setI18n() then _setParser())
+// - Parser events are therefore messages, except the two state guards parserMissingDraft and parserMissingResolved, which are signals
 
 /**
  * Builtin parser event declarations.
@@ -22,14 +24,14 @@ export const BUILTIN_PARSER_EVENTS = {
 		level: CoreLevel.fatal,
 		kind: CoreEventKind.signal,
 		phase: CoreEventPhase.parser,
-		scope: CoreEventScope.app
+		scope: CoreEventScope.core
 	},
 	parserMissingResolved: {
 		name: 'core.parser.missing.resolved',
 		level: CoreLevel.fatal,
 		kind: CoreEventKind.signal,
 		phase: CoreEventPhase.parser,
-		scope: CoreEventScope.app
+		scope: CoreEventScope.core
 	},
 	// FLOW Messages (Fatal Invalid Phase here is consider like a flow event)
 	parserInit: {
@@ -46,7 +48,7 @@ export const BUILTIN_PARSER_EVENTS = {
 		kind: CoreEventKind.message,
 		template: 'Parser Invalid Phase ! needed: {neededPhase}, received: {currentPhase}, from: {method}',
 		phase: CoreEventPhase.parser,
-		scope: CoreEventScope.app
+		scope: CoreEventScope.core
 	},
 	parserUnknownGlobalFlag: {
 		name: 'core.parser.unknown.global.flag',
@@ -54,7 +56,7 @@ export const BUILTIN_PARSER_EVENTS = {
 		kind: CoreEventKind.message,
 		template: 'Unknown Global Flag: {flag}',
 		phase: CoreEventPhase.parser,
-		scope: CoreEventScope.app
+		scope: CoreEventScope.core
 	},
 	parserUnknownModuleFlag: {
 		name: 'core.parser.unknown.module.flag',
@@ -62,7 +64,7 @@ export const BUILTIN_PARSER_EVENTS = {
 		kind: CoreEventKind.message,
 		template: 'Unknown Module Flag: {flag}',
 		phase: CoreEventPhase.parser,
-		scope: CoreEventScope.app
+		scope: CoreEventScope.core
 	},
 	parserUnknownActionFlag: {
 		name: 'core.parser.unknown.action.flag',
@@ -70,7 +72,7 @@ export const BUILTIN_PARSER_EVENTS = {
 		kind: CoreEventKind.message,
 		template: 'Unknown Action Flag: {flag}',
 		phase: CoreEventPhase.parser,
-		scope: CoreEventScope.app
+		scope: CoreEventScope.core
 	},
 	parserDuplicateFlag: {
 		name: 'core.parser.duplicate.flag',
@@ -78,7 +80,7 @@ export const BUILTIN_PARSER_EVENTS = {
 		kind: CoreEventKind.message,
 		template: 'Duplicate flag {flag} for option {opt} in {scope} scope',
 		phase: CoreEventPhase.parser,
-		scope: CoreEventScope.app
+		scope: CoreEventScope.core
 	},
 	parserMissingFlagValue: {
 		name: 'core.parser.missing.flag.value',
@@ -86,7 +88,7 @@ export const BUILTIN_PARSER_EVENTS = {
 		kind: CoreEventKind.message,
 		template: 'Flag "{flag}" requires a value ({flag}=<value>)',
 		phase: CoreEventPhase.parser,
-		scope: CoreEventScope.app
+		scope: CoreEventScope.core
 	},
 	parserUnexpectedFlagValue: {
 		name: 'core.parser.unexpected.flag.value',
@@ -94,7 +96,7 @@ export const BUILTIN_PARSER_EVENTS = {
 		kind: CoreEventKind.message,
 		template: 'Flag "{flag}" does not accept a value',
 		phase: CoreEventPhase.parser,
-		scope: CoreEventScope.app
+		scope: CoreEventScope.core
 	},
 	parserInvalidShortGroup: {
 		name: 'core.parser.invalid.short.group',
@@ -102,7 +104,7 @@ export const BUILTIN_PARSER_EVENTS = {
 		kind: CoreEventKind.message,
 		template: 'Flag "{flag}" requires a value and cannot appear before the end of a short group',
 		phase: CoreEventPhase.parser,
-		scope: CoreEventScope.app
+		scope: CoreEventScope.core
 	},
 	parserMissingModule: {
 		name: 'core.parser.missing.module',
@@ -110,7 +112,7 @@ export const BUILTIN_PARSER_EVENTS = {
 		kind: CoreEventKind.message,
 		template: 'Module is missing',
 		phase: CoreEventPhase.parser,
-		scope: CoreEventScope.app
+		scope: CoreEventScope.core
 	},
 	parserMissingAction: {
 		name: 'core.parser.missing.action',
@@ -118,7 +120,7 @@ export const BUILTIN_PARSER_EVENTS = {
 		kind: CoreEventKind.message,
 		template: 'Action for module {module} is missing',
 		phase: CoreEventPhase.parser,
-		scope: CoreEventScope.app
+		scope: CoreEventScope.core
 	},
 	parserUnknownModule: {
 		name: 'core.parser.unknown.module',
@@ -126,7 +128,7 @@ export const BUILTIN_PARSER_EVENTS = {
 		kind: CoreEventKind.message,
 		template: 'Unknown Module: {module}',
 		phase: CoreEventPhase.parser,
-		scope: CoreEventScope.app
+		scope: CoreEventScope.core
 	},
 	parserMissingSubModule: {
 		name: 'core.parser.missing.sub.module',
@@ -134,7 +136,7 @@ export const BUILTIN_PARSER_EVENTS = {
 		kind: CoreEventKind.message,
 		template: 'Sub-module of module {module} is missing',
 		phase: CoreEventPhase.parser,
-		scope: CoreEventScope.app
+		scope: CoreEventScope.core
 	},
 	parserUnknownSubModule: {
 		name: 'core.parser.unknown.sub.module',
@@ -142,7 +144,7 @@ export const BUILTIN_PARSER_EVENTS = {
 		kind: CoreEventKind.message,
 		template: 'Unknown Sub-module: {subModule} in module {module}',
 		phase: CoreEventPhase.parser,
-		scope: CoreEventScope.app
+		scope: CoreEventScope.core
 	},
 	parserUnknownAction: {
 		name: 'core.parser.unknown.action',
@@ -150,7 +152,7 @@ export const BUILTIN_PARSER_EVENTS = {
 		kind: CoreEventKind.message,
 		template: 'Unknown Action: {action} in module {module}',
 		phase: CoreEventPhase.parser,
-		scope: CoreEventScope.app
+		scope: CoreEventScope.core
 	},
 	parserUsageSingle: {
 		name: 'core.parser.usage.single',
@@ -158,7 +160,7 @@ export const BUILTIN_PARSER_EVENTS = {
 		kind: CoreEventKind.message,
 		template: "Full Help: {helpCli}",
 		phase: CoreEventPhase.parser,
-		scope: CoreEventScope.app
+		scope: CoreEventScope.core
 	},
 	parserUsageModular: {
 		name: 'core.parser.usage.modular',
@@ -166,7 +168,7 @@ export const BUILTIN_PARSER_EVENTS = {
 		kind: CoreEventKind.message,
 		template: "See help for modular usage.",
 		phase: CoreEventPhase.parser,
-		scope: CoreEventScope.app
+		scope: CoreEventScope.core
 	},
 	parserUsageAllModules: {
 		name: 'core.parser.usage.all.modules',
@@ -174,7 +176,7 @@ export const BUILTIN_PARSER_EVENTS = {
 		kind: CoreEventKind.message,
 		template: "See help for the list of modules.",
 		phase: CoreEventPhase.parser,
-		scope: CoreEventScope.app
+		scope: CoreEventScope.core
 	},
 	parserUsageModule: {
 		name: 'core.parser.usage.module',
@@ -182,7 +184,7 @@ export const BUILTIN_PARSER_EVENTS = {
 		kind: CoreEventKind.message,
 		template: "Help: {helpCli} {module}",
 		phase: CoreEventPhase.parser,
-		scope: CoreEventScope.app
+		scope: CoreEventScope.core
 	},
 	parserUsageAction: {
 		name: 'core.parser.usage.action',
@@ -190,7 +192,7 @@ export const BUILTIN_PARSER_EVENTS = {
 		kind: CoreEventKind.message,
 		template: "Help: {helpCli} {module} {action}",
 		phase: CoreEventPhase.parser,
-		scope: CoreEventScope.app
+		scope: CoreEventScope.core
 	},
 	parserUsageGlobalFlag: {
 		name: 'core.parser.usage.global.flag',
@@ -198,7 +200,7 @@ export const BUILTIN_PARSER_EVENTS = {
 		kind: CoreEventKind.message,
 		template: "See help for global flags.",
 		phase: CoreEventPhase.parser,
-		scope: CoreEventScope.app
+		scope: CoreEventScope.core
 	},
 	parserUsageModuleFlag: {
 		name: 'core.parser.usage.module.flag',
@@ -206,7 +208,7 @@ export const BUILTIN_PARSER_EVENTS = {
 		kind: CoreEventKind.message,
 		template: "Help: {helpCli} {module} {action} {flag}",
 		phase: CoreEventPhase.parser,
-		scope: CoreEventScope.app
+		scope: CoreEventScope.core
 	},
 	parserUsageActionFlag: {
 		name: 'core.parser.usage.action.flag',
@@ -214,7 +216,7 @@ export const BUILTIN_PARSER_EVENTS = {
 		kind: CoreEventKind.message,
 		template: "See help for action flags.",
 		phase: CoreEventPhase.parser,
-		scope: CoreEventScope.app
+		scope: CoreEventScope.core
 	},
 	parserReady: {
 		name: 'core.parser.ready',

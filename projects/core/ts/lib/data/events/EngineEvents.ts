@@ -6,8 +6,6 @@ import {
 	CoreEventsShape
 } from "@types";
 
-// TODO: When builtins and customs will be managed separately, we'll have to create i18n CoreErrors into signal events
-
 /**
  * Builtin engine event declarations.
  *
@@ -21,13 +19,13 @@ export const BUILTIN_ENGINE_EVENTS = {
 		level: CoreLevel.fatal,
 		kind: CoreEventKind.signal,
 		phase: CoreEventPhase.runtime,
-		scope: CoreEventScope.app
+		scope: CoreEventScope.core
 	},
 	engineUnknownRunner: {
 		name: 'core.engine.unknown.runner',
 		level: CoreLevel.fatal,
 		kind: CoreEventKind.signal,
 		phase: CoreEventPhase.runtime,
-		scope: CoreEventScope.app
+		scope: CoreEventScope.core
 	},
 } as const satisfies CoreEventsShape;

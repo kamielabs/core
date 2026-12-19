@@ -22,143 +22,133 @@ import {
 export class CoreError extends Error {
 
 	private static _coreErrors = {
-		instanceDuplicated: {
-			name: 'CORE_CLI_DUPLICATE_INSTANCE',
+		cliDuplicateInstance: {
+			name: 'core.cli.duplicate.instance',
 			code: 'F00001',
 			source: 'CLI.init'
 		},
-		eventNamespace: {
-			name: 'CORE_EVENTS_RESERVED_NAMESPACE',
+		eventsReservedNamespace: {
+			name: 'core.events.reserved.namespace',
 			code: 'F00100',
 			source: 'Builders.buildEvents'
 		},
-		eventInvalidKey: {
-			name: 'CORE_EVENTS_INVALID_KEY',
+		eventsInvalidKey: {
+			name: 'core.events.invalid.key',
 			code: 'F00101',
 			source: 'Builders.buildEvents'
 		},
-		eventDuplicatedKey: {
-			name: 'CORE_EVENTS_DUPLICATE_KEY',
+		eventsDuplicateKey: {
+			name: 'core.events.duplicate.key',
 			code: 'F00102',
 			source: 'Builders.buildEvents'
 		},
-		eventDuplicatedName: {
-			name: 'CORE_EVENTS_DUPLICATE_NAME',
+		eventsDuplicateName: {
+			name: 'core.events.duplicate.name',
 			code: 'F00103',
 			source: 'Builders.buildEvents'
 		},
-		channelDuplicateName: {
-			name: 'CORE_CHANNELS_DUPLICATE_NAME',
+		channelsDuplicateName: {
+			name: 'core.channels.duplicate.name',
 			code: 'F00104',
 			source: 'Builders.buildChannels'
 		},
-		channelInvalidListenerLevel: {
-			name: 'CORE_CHANNELS_INVALID_LISTENER_LEVEL',
+		channelsInvalidListenerLevel: {
+			name: 'core.channels.invalid.listener.level',
 			code: 'F00106',
-			source: 'ChannelsManager.registerOutputListener'
+			source: 'ChannelsManager._registerOutputListener'
 		},
-		terminalEventDispatchFailed: {
-			name: 'CORE_EVENTS_TERMINAL_DISPATCH_FAILED',
+		eventsFatalTerminalDispatch: {
+			name: 'core.events.fatal.terminal.dispatch',
 			code: 'F00105',
-			source: 'CLI.handleCoreError'
+			source: 'CLI.handleRuntimeError'
 		},
-		stageFileDuplicated: {
-			name: 'CORE_STAGE_FILE_DUPLICATE',
+		stagesDuplicateFile: {
+			name: 'core.stages.duplicate.file',
 			code: 'F00300',
 			source: 'Builders.buildStages'
 		},
-		stagePropDuplicated: {
-			name: 'CORE_STAGE_PROP_DUPLICATE',
+		stagesDuplicateProp: {
+			name: 'core.stages.duplicate.prop',
 			code: 'F00301',
 			source: 'Builders.buildStages'
 		},
-		stageFileMissing: {
-			name: 'CORE_STAGE_FILE_MISSING',
+		stagesMissingFile: {
+			name: 'core.stages.missing.file',
 			code: 'F00302',
 			source: 'Builders.buildStages'
 		},
-		stageLangMissing: {
-			name: 'CORE_STAGE_LANG_MISSING',
+		stagesMissingLang: {
+			name: 'core.stages.missing.lang',
 			code: 'F00303',
 			source: 'Builders.buildStages'
 		},
-		stageInvalidDefault: {
-			name: 'CORE_STAGE_INVALID_DEFAULT',
+		stagesInvalidDefault: {
+			name: 'core.stages.invalid.default',
 			code: 'F00304',
 			source: 'Builders.buildStages'
 		},
-		i18nNameSpace: {
-			name: 'CORE_I18N_RESERVED_NAMESPACE',
-			code: 'F00400',
-			source: 'Builders.buildTranslations'
-		},
-		i18nMessageDuplicated: {
-			name: 'CORE_I18N_DUPLICATE_MESSAGE',
+		i18nDuplicateText: {
+			name: 'core.i18n.duplicate.text',
 			code: 'F00401',
-			source: 'Builders.buildTranslations'
+			source: 'Builders.buildTexts'
 		},
-		i18nInvalidKey: {
-			name: 'CORE_I18N_INVALID_KEY',
-			code: 'F00402',
-			source: 'Builders.buildTranslations'
-		},
-		globalsNamespace: {
-			name: 'CORE_GLOBALS_RESERVED_NAMESPACE',
-			code: 'F00500',
-			source: 'Builders.buildEvents'
+		globalsReservedNamespace: {
+			name: 'core.globals.reserved.namespace',
+			code: 'F00600',
+			source: 'Builders.buildGlobals'
 		},
 		globalsMissingEnv: {
-			name: 'CORE_GLOBALS_MISSING_ENV',
-			code: 'F00501',
+			name: 'core.globals.missing.env',
+			code: 'F00601',
 			source: 'Builders.buildGlobals'
 		},
 		globalsInvalidDefault: {
-			name: 'CORE_GLOBALS_INVALID_DEFAULT',
-			code: 'F00502',
+			name: 'core.globals.invalid.default',
+			code: 'F00602',
 			source: 'Builders.buildGlobals'
 		},
-		modulesNamespace: {
-			name: 'CORE_MODULES_RESERVED_NAMESPACE',
+		modulesReservedNamespace: {
+			name: 'core.modules.reserved.namespace',
 			code: 'F00700',
-			source: 'Builders.buildEvents'
+			source: 'Builders.buildModules'
 		},
-		moduleGlobalEnvForbidden: {
-			name: 'CORE_MODULES_GLOBAL_ENV_FORBIDDEN',
+		modulesUnexpectedGlobalEnv: {
+			name: 'core.modules.unexpected.global.env',
 			code: 'F00701',
 			source: 'Builders.buildGlobals'
 		},
-		moduleGlobalMissingCli: {
-			name: 'CORE_MODULES_GLOBAL_MISSING_CLI',
+		modulesMissingGlobalCli: {
+			name: 'core.modules.missing.global.cli',
 			code: 'F00702',
 			source: 'Builders.buildGlobals'
 		},
 		modulesInvalidName: {
-			name: 'CORE_MODULES_INVALID_NAME',
+			name: 'core.modules.invalid.name',
 			code: 'F00703',
 			source: 'Builders.buildModules'
 		},
 		modulesInvalidContainer: {
-			name: 'CORE_MODULES_INVALID_CONTAINER',
+			name: 'core.modules.invalid.container',
 			code: 'F00704',
 			source: 'Builders.buildModules'
 		},
-		modulesMaxDepth: {
-			name: 'CORE_MODULES_MAX_DEPTH',
+		modulesInvalidDepth: {
+			name: 'core.modules.invalid.depth',
 			code: 'F00705',
 			source: 'Builders.buildModules'
 		},
 		modulesInvalidSubModule: {
-			name: 'CORE_MODULES_INVALID_SUBMODULE',
+			name: 'core.modules.invalid.sub.module',
 			code: 'F00706',
 			source: 'Builders.buildModules'
 		},
 		modulesDuplicateName: {
-			name: 'CORE_MODULES_DUPLICATE_NAME',
+			name: 'core.modules.duplicate.name',
 			code: 'F00707',
 			source: 'Builders.buildModules'
 		},
 		unknownError: {
-			name: 'CORE_UNKNOWN_ERROR',
+			name: 'core.unknown.error',
 			code: 'F99999',
 			source: 'unknown'
 		}
@@ -181,7 +171,7 @@ export class CoreError extends Error {
 		public readonly key: keyof typeof CoreError._coreErrors,
 		public readonly desc?: string
 	) {
-		// fallback sécurisé vers unknownError
+		// safe fallback to unknownError
 		const error = CoreError._coreErrors[key] ?? CoreError._coreErrors.unknownError;
 
 		const message = desc ?? error.name;
@@ -197,9 +187,9 @@ export class CoreError extends Error {
 	/**
 	 * panic
 	 *
-	 * Fatal error handler used by the root `try/catch` normalization path when
-	 * the system cannot recover or when raw thrown errors must be rendered
-	 * cleanly instead of exposing noisy Node.js stack traces.
+	 * Renders a CoreError, or a failed terminal event dispatch, as a short
+	 * message on stderr and exits with code 1. Raw errors are not rendered
+	 * here: CLI rethrows them.
 	 *
 	 * @param key - CoreError key
 	 * @param desc - Optional override message
@@ -214,7 +204,6 @@ export class CoreError extends Error {
 		if (!error) {
 			console.error(`[CORE: UNKNOWN] Unknown CoreError key: ${String(key)}`);
 			process.stderr.write("");
-			// return process.stderr.write("") as never;
 		} else {
 
 			const message = desc ?? error.name;
@@ -224,10 +213,7 @@ export class CoreError extends Error {
 				`Source: ${error.source}\n`,
 				`Error: ${message}`,
 			);
-
-			// return process.stderr.write("") as never;
 			process.stderr.write("");
-
 		}
 		process.exit(1);
 	}

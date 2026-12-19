@@ -2,9 +2,8 @@
 // - This builder performs STRUCTURAL validation (required fields, invariants)
 // - No runtime indexing or deep validation is performed here
 // - StagesManager remains responsible for runtime validation and resolution
-
-// TODO: ARCHITECTURE (future)
-// Evaluate whether stage validation should remain here or be unified with CORE_STATES system
+// - Builders run before the event system exists: static checks (builtin/custom collisions, structure) happen here, before any merge, and fail with CoreError
+// - Open question (RFC-0002, not planned): keep builtins and customs separate for the whole runtime instead of merging them
 
 import { BUILTIN_STAGES, LANG_ENV } from "@data";
 import { CoreError } from "@helpers";
@@ -112,7 +111,7 @@ export function buildStages<TCustomStages extends CoreStagesShape = {}>(
 
 			if (defaultType !== "string" && defaultType !== "number" && defaultType !== "boolean") {
 				throw new CoreError(
-					"stageInvalidDefault",
+					"stagesInvalidDefault",
 					`Stage "${stageName}" option "${optionName}" default must be a string, number or boolean (got ${defaultType})`
 				);
 			}
@@ -134,7 +133,7 @@ export function buildStages<TCustomStages extends CoreStagesShape = {}>(
 			 */
 			if ("file" in customStage) {
 				throw new CoreError(
-					"stageFileDuplicated",
+					"stagesDuplicateFile",
 					`Stage "${stageName}" cannot override builtin "file"`
 				);
 			}
@@ -146,7 +145,7 @@ export function buildStages<TCustomStages extends CoreStagesShape = {}>(
 			for (const propName in customStage.options) {
 				if (propName in builtin.options) {
 					throw new CoreError(
-						"stagePropDuplicated",
+						"stagesDuplicateProp",
 						`Stage "${stageName}" prop "${propName}" already exists in builtin props`
 					);
 				}
@@ -177,7 +176,7 @@ export function buildStages<TCustomStages extends CoreStagesShape = {}>(
 		 */
 		if (!customStage.file) {
 			throw new CoreError(
-				"stageFileMissing",
+				"stagesMissingFile",
 				`Custom stage "${stageName}" must declare a "file"`
 			);
 		}
@@ -190,7 +189,7 @@ export function buildStages<TCustomStages extends CoreStagesShape = {}>(
 
 		if (!langOpt || langOpt.env !== LANG_ENV) {
 			throw new CoreError(
-				"stageLangMissing",
+				"stagesMissingLang",
 				`Custom stage "${stageName}" must declare a "lang" option with env "${LANG_ENV}"`
 			);
 		}

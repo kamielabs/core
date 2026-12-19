@@ -1,398 +1,240 @@
 # 🧱 ModulesManager
 
+Les chemins de code cités sont relatifs à `projects/core/ts/`.
+
 ## Description
 
-`ModulesManager` est la brique du runtime chargée de résoudre la structure fonctionnelle du CLI.
+`ModulesManager` résout **ce que la commande demande d’exécuter** : le module, l’action, leurs flags et les arguments (`lib/managers/70-ModulesManager.ts`).
 
-Il détermine :
+Il est exposé dans le contexte interne sous `ctx.modules`.
 
-* le module actif
-* l’action à exécuter
-* les options associées au module et à l’action
-* les arguments restants
+Il :
 
-Il constitue la frontière entre :
-
-* la configuration du runtime (bootstrap, stages, globals)
-* et l’exécution métier (action)
-
-C’est également le dernier manager exécuté avant le gel complet du runtime.
+* valide et indexe l’arbre des modules à l’initialisation
+* résout le module et l’action pendant la phase module, avec `ParserManager`
+* exécute le hook de module
+* fournit le **runner** que l’engine appelle à la fin du runtime
 
 ---
 
 ## But
 
-Le `ModulesManager` sert à transformer la ligne de commande en une **intention d’exécution claire**.
-
-Il permet de répondre à des questions fondamentales :
-
-* quel module est ciblé ?
-* quelle action doit être exécutée ?
-* quelles options sont associées à cette action ?
-* quels arguments doivent être transmis au métier ?
-
-Son objectif est de produire un `RuntimeModuleFacts` complet, qui sera ensuite utilisé pour exécuter l’action correspondante.
+> transformer la ligne de commande en une cible d’exécution unique : un module, une action, des options, des arguments.
 
 ---
 
-## Pourquoi ce manager existe
+## Deux modes d’application
 
-Après les phases bootstrap, stage et globals, le runtime dispose :
+Le dictionnaire `modules` de `CLI.init()` fixe le mode de l’application (`CoreModulesShape`, `lib/types/70-ModulesTypes.ts`) :
 
-* d’un environnement stabilisé
-* d’options globales résolues
-* d’un parser prêt
+| Mode | Déclaration | Ligne de commande |
+|---|---|---|
+| **action unique** (`CoreSingleModulesShape`) | la clé réservée `__defaultModule__`, plus éventuellement des modules à entrée globale | `<script> [globals] [args…]` |
+| **modulaire** (`CoreMultiModulesShape`) | des modules nommés, dont éventuellement des modules à entrée globale | `<script> [globals] module [sous-module…] [flags de module] [action] [flags d’action] [args…]` |
 
-Mais il ne sait toujours pas **quoi exécuter concrètement**.
+Dans les deux modes, les modules builtin `help` et `version` sont présents : ce sont des modules à entrée globale (`--help` / `-h`, `--version` / `-v`, `lib/data/40-ModulesBuiltins.ts`).
 
-`ModulesManager` existe pour résoudre cette dernière étape logique :
+### Mode action unique
 
-> transformer l’entrée CLI en une cible d’exécution précise.
+```mermaid
+flowchart TD
+    APP["CLI.init({ modules })"] --> SINGLE["__defaultModule__<br/>singleAction.__singleAction__<br/>pas de flags de module ni d’action"]
+    APP --> HELP["help (builtin)<br/>entrée globale --help / -h"]
+    APP --> VERSION["version (builtin)<br/>entrée globale --version / -v"]
+    APP -. optionnel .-> GLOBAL["module custom à entrée globale<br/>defaultAction avec global"]
+    APP --x|interdit| OTHER["tout autre module<br/>event fatal modulesConflictModule"]
+```
 
-Il centralise :
+Règle : si `__defaultModule__` est déclaré, **tout autre module doit avoir une entrée globale**, builtin compris. Sinon, `ModulesManager` émet l’event fatal `modulesConflictModule` à son initialisation (`_resolveIndexes`, `lib/managers/70-ModulesManager.ts`).
 
-* la sélection du module
-* la sélection de l’action
-* la gestion des modes d’exécution
-* la gestion des fallback
-* la liaison avec les hooks d’exécution
+Exécution : la commande ne contient ni module ni action. Après les flags globaux, tous les tokens sont des arguments. Les modules à entrée globale restent accessibles par leur flag global (`--help`, `--version`, ou le flag d’un module custom).
 
----
+### Mode modulaire
 
-## Modes de fonctionnement
-
-Le manager supporte plusieurs modes de fonctionnement.
-
-### Mode modules + actions
-
-Cas standard :
-
-* un module est sélectionné
-* une action est choisie dans ce module
-
-### Mode defaultAction
-
-Un module peut définir une action par défaut.
-
-Dans ce cas :
-
-* le module peut être appelé sans préciser explicitement l’action
-* l’action par défaut est automatiquement sélectionnée
-
-### Mode singleAction
-
-Un runtime peut être défini avec un seul point d’entrée.
-
-Dans ce cas :
-
-* aucun module ni action n’est explicitement fourni dans le CLI
-* une action unique est exécutée automatiquement
-
-Ce mode est utilisé notamment pour les CLI simples ou encapsulées.
+```mermaid
+flowchart TD
+    APP["CLI.init({ modules })"] --> ACTIONS["module à actions nommées<br/>actions"]
+    ACTIONS --> A1["action nommée"]
+    ACTIONS --> A2["action nommée"]
+    APP --> DEFAULT["module à action par défaut<br/>defaultAction.__defaultAction__"]
+    APP --> CONTAINER["container<br/>modules"]
+    CONTAINER --> LEAF["sous-module feuille<br/>actions ou defaultAction"]
+    CONTAINER --> NESTED["container de niveau 2<br/>modules"]
+    NESTED --> LEAF3["sous-module feuille de niveau 3"]
+    APP --> HELP["help / version (builtin)<br/>entrée globale"]
+    APP -. optionnel .-> GLOBAL["module custom à entrée globale<br/>defaultAction avec global"]
+```
 
 ---
 
-## Gestion des overrides globaux
+## Formes de modules
 
-Certaines options globales builtin permettent de court-circuiter la résolution classique.
+Un module est déclaré dans l’option `modules` de `CLI.init()`. Sa forme fixe ce qu’il peut contenir (`lib/types/70-ModulesTypes.ts`) :
 
-En v0.1, deux cas existent :
+| Forme | Contient | Alias | Groupe | Flags de module | Sélection |
+|---|---|---|---|---|---|
+| actions nommées (`ActionsModule`) | `actions` | ✓ | ✓ | ✓ | `module action` |
+| action par défaut (`DefaultActionModule`) | `defaultAction.__defaultAction__` | ✓ | ✓ | – | `module` |
+| action par défaut avec entrée globale (`DefaultGlobalActionModule`) | `defaultAction.__defaultAction__` avec `global` | – | ✓ | – | `module` ou son flag global |
+| action unique (`SingleActionModule`, clé `__defaultModule__`) | `singleAction.__singleAction__` | – | – | – | aucune : toute la commande est cette action |
+| container (`ContainerModule`) | `modules` (sous-modules) | ✓ | ✓ | – | `module sous-module …` |
 
-* `--help` / `-h`
-* `--version` / `-v`
+Les actions nommées acceptent des alias et des flags ; l’action par défaut accepte des flags ; l’action unique n’accepte ni l’un ni l’autre. Chaque action peut déclarer `argsHint` pour l’aide.
 
-Ces flags globaux permettent de projeter directement des modules builtin (`help`, `version`) sans passer par la résolution normale des modules/actions.
+### Modules à entrée globale
 
-Cela garantit un comportement cohérent même en mode `singleAction`.
+Un module à entrée globale (`DefaultGlobalActionModule`) expose un **flag global** qui sélectionne son module (`global` sur son action par défaut, `lib/types/70-ModulesTypes.ts`) :
+
+* ce flag est collecté par le builder des globals (groupe `actions` pour les modules custom, `core` pour les builtin)
+* il doit déclarer un flag CLI (CoreError `modulesMissingGlobalCli`) et ne peut pas déclarer de variable d’environnement (CoreError `modulesUnexpectedGlobalEnv`)
+* c’est ce mécanisme qui sélectionne `help` par `--help` / `-h` et `version` par `--version` / `-v`
+
+Contraintes :
+
+* **uniquement une action par défaut** : ni `actions`, ni `singleAction`, ni flags de module, ni alias. L’action par défaut peut avoir ses propres flags (comme `help`)
+* **uniquement à la racine** : jamais sous-module d’un container
+* un container ne peut pas porter d’action par défaut, donc pas d’entrée globale
+
+Ce qui détecte une forme interdite :
+
+| Forme interdite | Détection |
+|---|---|
+| entrée globale sur un sous-module | CoreError `modulesInvalidSubModule` (`lib/builders/ModulesBuilder.ts`) |
+| container avec `defaultAction`, `actions`, `options` ou `singleAction` | CoreError `modulesInvalidContainer` (`lib/builders/ModulesBuilder.ts`) |
+| plusieurs formes d’action dans un même module (`actions` + `defaultAction`, etc.) | event fatal `modulesConflictAction` (`_validateActionContainer`, `lib/managers/70-ModulesManager.ts`) |
+| alias ou flags de module sur un module à entrée globale | erreur de compilation uniquement (`DefaultGlobalActionModule` : `aliases?: never`, `options?: never`) ; aucun contrôle à l’exécution |
 
 ---
 
-## Ordre de résolution
+## Sous-modules
 
-La résolution suit une logique déterministe :
+Un **container** regroupe des sous-modules (changelog `20261210.7.v0.1-rc.5-sub-modules`) :
 
-1. vérifier les overrides globaux (`help`, `version`)
-2. vérifier le mode `singleAction`
-3. sinon, demander au parser de résoudre :
+* profondeur maximale : **3 niveaux** (`MODULES_MAX_DEPTH`, `lib/data/40-ModulesBuiltins.ts`)
+* un container ne fait que router : pas de flags, pas d’action, pas d’entrée globale
+* les sous-modules sont des modules feuilles (actions nommées ou action par défaut) ou, au deuxième niveau, des containers
+* un sous-module ne peut pas avoir d’entrée globale ni d’action unique
 
-   * module
-   * action
-   * flags associés
-4. récupérer le contexte parser final
-5. construire le `RuntimeModuleFacts`
+Exemple : `mycli db backup run`.
 
-Le parser est responsable de la lecture syntaxique.
+Règles :
 
-Le manager est responsable de la vérité runtime finale.
+* le **chemin pointé** est le nom du module au runtime : `db.backup`
+* les hooks s’enregistrent sur ce chemin : `onModule("db.backup", …)`, `onModuleAction("db.backup", "run", …)` ; un container n’a pas de hook
+* les alias sont rattachés au parent : l’alias `bk` de `db.backup` n’existe que sous `db`
+* sur la ligne de commande, chaque niveau est un mot ; un mot contenant `.` n’est jamais un module
+* un container doit être suivi directement d’un sous-module : un flag entre deux niveaux est une erreur
 
 ---
 
-## Ce que produit ce manager
+## Où vivent les flags
 
-Le manager produit un `RuntimeModuleFacts` contenant :
+```mermaid
+flowchart LR
+    AM["module à actions nommées"] --> AMF["flags de module ✓"]
+    AM --> NA["action nommée"] --> NAF["flags d’action ✓"]
+    DM["module à action par défaut"] --> DMF["flags de module ✗"]
+    DM --> DA["action par défaut"] --> DAF["flags d’action ✓"]
+    GM["module à entrée globale"] --> GMF["flags de module ✗"]
+    GM --> GA["action par défaut + global"] --> GAF["flags d’action ✓"]
+    SM["__defaultModule__"] --> SMF["flags de module ✗"]
+    SM --> SA["action unique"] --> SAF["flags d’action ✗"]
+    C["container"] --> CF["aucun flag ✗<br/>doit être suivi d’un sous-module"]
+```
 
-* `moduleName`
+* seuls les modules à actions nommées ont des **flags de module** (`ModuleWithOptions`)
+* les actions nommées, les actions par défaut et les actions par défaut à entrée globale ont des **flags d’action** (`ActionWithOptions`)
+* l’action unique n’a aucun flag : une application à action unique ne lit que des flags globaux
+* un **container n’a jamais de flags** : il ne fait que router vers ses sous-modules (CoreError `modulesInvalidContainer`)
+* les flags globaux sont gérés par `GlobalsManager`, hors de cet arbre
+
+---
+
+## Validation à l’initialisation
+
+À la construction (builders, CoreError) :
+
+* nom de module builtin réservé : `modulesReservedNamespace`
+* nom ou alias vide ou contenant `.` : `modulesInvalidName`
+* container invalide (flags, actions, entrée globale, ou aucun sous-module) : `modulesInvalidContainer`
+* plus de trois niveaux : `modulesInvalidDepth`
+* sous-module avec entrée globale ou action unique : `modulesInvalidSubModule`
+* nom ou alias en doublon entre frères (builtin inclus au premier niveau) : `modulesDuplicateName`
+
+À l’initialisation de `ModulesManager` (`init`, events fatals) :
+
+* construction des index par chemin pointé (modules, alias, actions, flags de module, flags d’action)
+* détection des flags en doublon et des conflits
+* puis enregistrement des actions builtin `help` et `version`
+* puis gel du dictionnaire.
+
+---
+
+## Résolution (phase module)
+
+`resolve()` est appelé par `RuntimeManager.setModules()` :
+
+1. **entrée globale** : si un flag global de module est actif, son module est sélectionné
+2. sinon, **action unique** : si `__defaultModule__` existe, les tokens restants deviennent les arguments
+3. sinon, **parsing standard** : module (et sous-modules), flags de module, action, flags d’action, arguments
+4. création du draft
+5. exécution du **hook de module** (event `modulesHooking`), qui peut modifier les flags du module
+6. gel des facts
+
+Les flags sont indexés pour le module et l’action **sélectionnés** uniquement : un flag d’un autre module ou d’une autre action est inconnu.
+
+Facts produits :
+
+* `moduleName` (chemin pointé pour un sous-module)
 * `moduleOptions`
-* `actionName`
+* `actionName` (`__defaultAction__` ou `__singleAction__` pour les formes implicites)
 * `actionOptions`
-* `args`
-
-Ces données représentent l’intention d’exécution finale du CLI.
-
----
-
-## Comportement interne
-
-La résolution suit une séquence structurée :
-
-1. construire les index internes (modules, actions, flags)
-2. valider la cohérence des déclarations
-3. déterminer le mode runtime
-4. demander au parser de résoudre la phase module/action
-5. construire le runtime final
-6. exécuter le hook de module éventuel
-7. figer le dictionnaire
-8. marquer le manager comme résolu
-
----
-
-## Index internes
-
-Le manager construit plusieurs index pour garantir une résolution rapide et déterministe :
-
-### Index des modules
-
-* accès par nom
-* accès par alias
-
-### Index des actions
-
-* par module
-* accès par nom
-* accès par alias
-
-### Index des flags
-
-* flags de module
-* flags d’action
-
-Ces index permettent au parser de fonctionner correctement sans avoir à parcourir toute la structure déclarative.
-
----
-
-## Validation interne
-
-Le manager valide plusieurs invariants :
-
-* un module ne peut définir qu’un seul type d’action :
-
-  * `actions`
-  * `defaultAction`
-  * `singleAction`
-* un runtime ne peut pas mélanger `__defaultModule__` avec d’autres modules
-* les collisions de structure sont interdites
-
-Ces validations garantissent un modèle d’exécution clair et sans ambiguïté.
-
----
-
-## Hooks et personnalisation
-
-`ModulesManager` introduit deux types de hooks distincts.
-
----
-
-### Hook de module (`ModuleHook`)
-
-Le hook de module est exécuté après la résolution du runtime module.
-
-Il permet d’agir sur :
-
-* les options du module
-* le runtime encore partiellement mutable
-
-À ce stade :
-
-* le runtime n’est pas encore totalement figé
-* mais les possibilités de mutation sont déjà fortement limitées
-
-Ce hook sert principalement à :
-
-* ajuster des comportements liés au module
-* préparer l’environnement juste avant l’exécution métier
-
----
-
-### Hook d’action (`ActionHook`)
-
-Le hook d’action correspond à **l’exécution réelle de l’action**.
-
-À ce stade :
-
-* le runtime est complètement résolu et figé
-* le core n’a plus de responsabilité métier
-
-Le hook reçoit :
-
-* les options de l’action
-* le runtime final
-* les outils exposés par le core
-* le snapshot
-
-C’est ici que le développeur implémente la logique métier.
-
----
-
-## Contexte des hooks
-
-### ModuleHook
-
-* runtime : partiel (non figé)
-* options : options du module
-* tools : accès limité
-* snapshot : complet
-
-### ActionHook
-
-* runtime : complet et figé
-* options : options de l’action
-* tools : accès limité
-* snapshot : complet
-
----
-
-## Tools disponibles
-
-À ce stade du runtime, les tools sont volontairement limités.
-
-En v0.1 :
-
-* `signal()`
-* `message()`
-
-Cela permet :
-
-* d’émettre des événements
-* d’utiliser l’i18n
-
-Aucune mutation structurelle du runtime n’est autorisée à ce niveau.
+* `args` : arguments positionnels bruts (`string[]`), jamais validés par le core (voir [NON_GOALS](../NON_GOALS.md))
 
 ---
 
 ## Runner
 
-`ModulesManager` expose une méthode clé : `runner()`.
+Le runner est appelé par l’engine après `setReady()` (voir [ENGINES](../ENGINES.md)) :
 
-Cette méthode est utilisée par l’engine pour exécuter l’action finale.
+1. **erreurs de parsing** : s’il existe des avertissements du parser, le runtime s’arrête avec un event terminal d’usage:
+  a) `parserUsageModule`
+  b) `parserUsageAction`
+  c) `parserUsage…Flag`
+  d) `parserUsageSingle/Modular`
+  e) `parserUsageAllModules`
+  il indique la commande d’aide adaptée (`<script> help …` ou `<script> --help`)
+2. récupération du hook d’action ; s’il n’existe pas, event fatal `modulesMissingActionHook`
+3. `onBeforeAction`, s’il existe
+4. hook d’action, avec les flags de l’action et les arguments
+5. `onAfterAction`, s’il existe
 
-Son rôle est de :
-
-1. vérifier les éventuelles erreurs du parser
-2. appliquer un fallback vers `help.show` si nécessaire
-3. récupérer le hook d’action correspondant
-4. exécuter ce hook avec le contexte approprié
-
-Le runner constitue donc le lien direct entre :
-
-* la résolution du runtime
-* et l’exécution effective du CLI
-
----
-
-## Gestion des fallback
-
-Le manager gère plusieurs cas de fallback :
-
-* erreurs du parser → redirection vers `help`
-* absence de hook → erreur runtime
-* overrides globaux → redirection vers modules builtin
-
-Ces fallback garantissent un comportement robuste et prévisible du CLI.
+Il n’y a pas de repli automatique vers `help` : une erreur de parsing arrête le runtime.
 
 ---
 
-## Rationalité
+## Hooks
 
-`ModulesManager` est la brique qui transforme une configuration en exécution.
+* hook de module : `onModule(path, hook)`, pendant la phase module
+* hooks d’action : `onBeforeAction`, `onModuleAction(path, action, hook)`, `onAfterAction`, dans le runner
+* pour un même module, le hook builtin est prioritaire sur le custom
 
-Il marque une transition importante :
-
-* avant lui → le core construit un runtime
-* après lui → le core délègue au métier
-
-Son design repose sur plusieurs principes :
-
-* séparation stricte parsing / résolution / exécution
-* déterminisme complet
-* typage fort
-* extensibilité via hooks
-* limitation volontaire des capacités de mutation en fin de runtime
+Le contexte reçu par chaque hook est décrit dans [HOOKING](../HOOKING.md).
 
 ---
 
 ## Relations
 
-### Avec `GlobalsManager`
-
-Les globals peuvent influencer directement la résolution (ex: help/version).
-
-### Avec `ParserManager`
-
-Le parser est utilisé pour résoudre :
-
-* module
-* action
-* flags
-* arguments
-
-### Avec `RuntimeService`
-
-Le runtime est finalisé à ce niveau.
-
-### Avec l’engine
-
-Le runner est appelé par l’engine pour exécuter l’action finale.
-
-### Avec `EventsManager`
-
-Les hooks peuvent émettre des signaux et des messages.
+* **ParserManager** : lit la ligne de commande (`resolveModule`, `finalizeArgsPhase`)
+* **GlobalsManager** : fournit les flags globaux résolus, dont les entrées globales de modules
+* **RuntimeManager** : appelle `resolve()` et range les facts
+* **EnginesManager** : récupère le runner à son initialisation
+* **EventsManager** : avertissements du parser et events d’usage
 
 ---
 
 ## Limitations actuelles
 
-En v0.1 :
-
-* le système de fallback est encore en cours d’amélioration
-* la gestion des erreurs parser est partiellement simplifiée
-* le module help est encore basique
-* certains comportements du runner restent à finaliser
-
----
-
-## Évolutions futures
-
-Les évolutions prévues incluent :
-
-* amélioration du runner
-* enrichissement du module help
-* meilleure gestion des erreurs parser
-* raffinement des hooks
-* amélioration de la séparation runtime / métier
-
----
-
-## Conclusion
-
-`ModulesManager` est la brique la plus structurante du runtime.
-
-Il transforme une entrée CLI en une exécution concrète, en gérant :
-
-* les modes d’utilisation
-* la résolution des modules et actions
-* les fallback
-* les hooks d’exécution
-
-Il marque la fin du rôle du core dans la construction du runtime, et le début de l’exécution métier.
-
----
+* le hook de module builtin est prévu mais aucun n’est enregistré
+* pas de validation des arguments positionnels (choix assumé, voir [NON_GOALS](../NON_GOALS.md))
+* pas de valeurs par défaut, de choix ni de contrôle de type pour les flags de module et d’action (les globals les ont)

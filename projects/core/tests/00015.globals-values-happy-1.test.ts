@@ -33,7 +33,7 @@ createRuntimeTests({
 			expect(setup).toEqual([{ count: 12, path: "/Home/Mixed Case", level: "debug", workers: 8, name: "dev", dry: true }, "action"]);
 		}
 	}, {
-		name: "happy accepts preset flags, choices and open value flags from the CLI",
+		name: "happy accepts preset flags, choices and open input flags from the CLI",
 		args: ["--quiet", "--workers=4", "--name=Feature X", "--dry", "task", "run"],
 		assert({ setup }) {
 			expect(setup).toEqual([{ count: 1, path: "./", level: "error", workers: 4, name: "Feature X", dry: true }, "action"]);
@@ -124,10 +124,10 @@ createRuntimeTests({
 		args: ["task", "run"],
 		envs: { _NODE_CLI_STAGE: "lab" },
 		envFile: { path: "rc5-file-stage.env", content: "RC5_STAGE_WORKERS=two\n" },
-		expectOutput: ["core.stage.option.invalid.file.type", "option: workers", 'value: "two"', "expected: number", "source: stage file rc5-file-stage.env"],
+		expectOutput: ["core.stage.invalid.file.type", "option: workers", 'value: "two"', "expected: number", "source: stage file rc5-file-stage.env"],
 		assert({ setup, calls }) {
 			expect(setup).toEqual([{ lang: "en", workers: 2 }]);
-			expect(calls.filter(call => call.content.includes("core.stage.option.invalid.file.type")).map(call => call.method))
+			expect(calls.filter(call => call.content.includes("core.stage.invalid.file.type")).map(call => call.method))
 				.toEqual(["warn"]);
 		}
 	}]

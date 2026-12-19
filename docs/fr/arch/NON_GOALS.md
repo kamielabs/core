@@ -66,6 +66,37 @@ Le parser ne doit jamais avoir besoin d'inspecter les tokens suivants afin de d�
 
 ---
 
+## 4. Aucune Validation des Arguments Positionnels
+
+Le parsing s'arrête aux arguments positionnels bruts.
+
+Le core transmet les arguments restants à l'action sous forme de liste de chaînes (`args: string[]`), sans les interpréter.
+
+Interdit dans le core :
+
+* Validation du nombre d'arguments
+* Validation des valeurs d'arguments (choix, types)
+* Conversion des arguments
+
+L'action valide elle-même ses arguments.
+
+---
+
+## 5. Sous-Modules Bornés
+
+Un module peut regrouper des sous-modules (container), dans des limites fixes.
+
+Interdit :
+
+* Plus de trois niveaux de modules
+* Un flag entre deux niveaux de containers
+* Un container qui déclare des flags, des actions ou une entrée globale
+* Un hook enregistré sur un container
+
+Un container ne fait que router vers ses sous-modules. Seuls les modules terminaux (feuilles) portent des actions et des hooks, adressés par leur chemin pointé (ex : `db.backup`).
+
+---
+
 ## Pourquoi Ces Contraintes Existent
 
 Ces contraintes garantissent :

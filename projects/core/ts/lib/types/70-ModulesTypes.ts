@@ -350,7 +350,7 @@ export type ActionsModule = ModuleBase
  * A container only routes to its sub-modules: it declares
  * no flags, no action container and no global entry point.
  * Hooks are registered on leaf modules only, through their
- * dotted path (e.g. "workspaces.exclusions").
+ * dotted path (e.g. "db.backup").
  *
  * Supports module aliases and grouping, like any module.
  *
@@ -424,13 +424,13 @@ export type ModuleInfos =
  * and resolves module aliases to their canonical paths.
  *
  * Keys are dotted module paths: "config" for a top-level
- * module, "workspaces.exclusions" for a sub-module. Containers
+ * module, "db.backup" for a sub-module. Containers
  * are indexed too, so the parser can walk the tree one keyword
  * at a time.
  *
  * Alias keys are scoped by the canonical path of the parent
- * container: alias "ex" of "workspaces.exclusions" is indexed
- * as "workspaces.ex" → "workspaces.exclusions". Top-level
+ * container: alias "bk" of "db.backup" is indexed
+ * as "db.bk" → "db.backup". Top-level
  * aliases stay unprefixed.
  */
 export interface ModuleIndex {
@@ -663,7 +663,7 @@ export type BuiltinModuleKey = keyof BuiltinModules;
  *
  * - A leaf module (actions or default action) gives its key,
  *   prefixed by the path of its containers: "config",
- *   "workspaces.exclusions", "a.b.c".
+ *   "db.backup", "a.b.c".
  * - A container gives no path of its own: it has no hook.
  *
  * Terminates without a depth counter: declarations are

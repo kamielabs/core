@@ -1,4 +1,4 @@
-import { ApiService, CoreConsoleService } from "@api";
+import { DevApi, CoreConsoleService } from "@api";
 import {
 	buildEvents,
 	buildTexts,
@@ -46,16 +46,17 @@ import {
 	CoreEventsShape,
 	CoreChannelsShape,
 	CoreStagesShape,
-	CoreGlobalsShape,
+	EffectiveGlobalsShape,
 	CoreModulesShape,
 	RuntimeAppShape,
 	CoreTextsShape,
-	CustomGlobalsWithModuleActions,
-	CustomGlobalsShape,
+	EffectiveGlobals,
+	CoreGlobalsShape,
 } from "@types";
 
 /**
- * TODO: Refine public API exposure (hooks accessor vs future higher-level CLI builder)
+ * TODO: after v0.2.0 — Higher-level CLI builder (cliCreator idea).
+ * Today the application registers its hooks through cli.hooks() (DevApi).
  */
 
 /**
@@ -90,7 +91,6 @@ import {
  *
  * Context structure:
  * - settings → global configuration
- * - ready → initialization flags for each component
  * - providers → external abstractions (fs, id, datetime, process)
  * - helpers → core helper utilities
  * - managers/services → runtime components
@@ -112,9 +112,10 @@ import {
  *   of action implementations and application-owned runtime state.
  *
  * Error handling:
- * - All errors routed through handleCoreError()
- * - CoreError triggers panic
- * - Unknown errors converted to UNHANDLED_ERROR
+ * - init() errors go through handleCoreError(): a CoreError triggers panic,
+ *   any other error is rethrown as is (Node trace, exit code 1)
+ * - run() errors go through handleRuntimeError(): a CoreEventError dispatches
+ *   its terminal event then exits, any other error goes to handleCoreError()
  *
  * Instance model:
  * - One initialization lifecycle per loaded CLI module.
@@ -127,17 +128,19 @@ import {
  * - This class is a low-level constructor, not final DX layer
  * - Future abstraction (cliCreator) will wrap this API
  *
- * @template TEvents
- * @template TStages
- * @template TGlobals
- * @template TModules
- * @template TTranslations
+ * @template TEvents - Event declaration shape.
+ * @template TChannels - Channel declaration shape.
+ * @template TStages - Stage declaration shape.
+ * @template TGlobals - Global option declaration shape.
+ * @template TModules - Module declaration shape.
+ * @template TTexts - Standalone text declaration shape.
+ * @template TApp - Application-owned runtime state shape.
  */
 export class CLI<
 	const TEvents extends CoreEventsShape,
 	const TChannels extends CoreChannelsShape,
 	const TStages extends CoreStagesShape,
-	const TGlobals extends CoreGlobalsShape,
+	const TGlobals extends EffectiveGlobalsShape,
 	const TModules extends CoreModulesShape,
 	const TTexts extends CoreTextsShape,
 	const TApp extends RuntimeAppShape
@@ -167,7 +170,7 @@ export class CLI<
 				showTS: false,
 				showEventPhase: false,
 			},
-			engine: 'fed',
+			engine: 'std',
 		},
 		helpers: {},
 		services: { snapshot: {}, tools: {}, runtime: {} },
@@ -221,7 +224,7 @@ export class CLI<
 
 		// Start all APIs
 		this._ctx.api.console = CoreConsoleService.create(this._ctx);
-		this._ctx.api.devapi = ApiService.create(this._ctx);
+		this._ctx.api.devapi = DevApi.create(this._ctx);
 
 		// start runtimeManager
 		this._ctx.runtime = RuntimeManager.create(this._ctx, options.app || {} as TApp);
@@ -258,7 +261,6 @@ export class CLI<
 	 *
 	 * This is the real pre-runtime readiness pass:
 	 * - each component validates and prepares its internal state
-	 * - readiness flags are updated as initialization succeeds
 	 * - the engine is initialized last because it depends on the rest of the graph
 	 */
 	private async _initContext() {
@@ -361,7 +363,7 @@ export class CLI<
 			}
 			catch (dispatchError) {
 				CoreError.panic(
-					'terminalEventDispatchFailed',
+					'eventsFatalTerminalDispatch',
 					`Event: ${err.message}\nCause: ${String(dispatchError)}`
 				);
 			}
@@ -388,31 +390,29 @@ export class CLI<
 		const TEvents extends CoreEventsShape,
 		const TChannels extends CoreChannelsShape,
 		const TStages extends CoreStagesShape,
-		const TGlobals extends CustomGlobalsShape,
+		const TGlobals extends CoreGlobalsShape,
 		const TModules extends CoreModulesShape,
 		const TTexts extends CoreTextsShape,
 		TApp extends RuntimeAppShape
 	>(
 		options?: CLIInitOptions<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>,
-	): CLI<TEvents, TChannels, TStages, CustomGlobalsWithModuleActions<TGlobals, TModules>, TModules, TTexts, TApp> {
+	): CLI<TEvents, TChannels, TStages, EffectiveGlobals<TGlobals, TModules>, TModules, TTexts, TApp> {
 
 		try {
 			if (CLI._instanceClaimed) {
 				throw new CoreError(
-					"instanceDuplicated",
+					"cliDuplicateInstance",
 					"Only one Core instance is allowed per loaded CLI module."
 				);
 			}
 
 			CLI._instanceClaimed = true;
 
-			type EffectiveGlobals = CustomGlobalsWithModuleActions<TGlobals, TModules>;
-
 			const instance = new CLI<
 				TEvents,
 				TChannels,
 				TStages,
-				EffectiveGlobals,
+				EffectiveGlobals<TGlobals, TModules>,
 				TModules,
 				TTexts,
 				TApp
@@ -438,9 +438,9 @@ export class CLI<
 	/**
 	 * Access developer API (hooks registration).
 	 *
-	 * @returns ApiService (readonly)
+	 * @returns DevApi (readonly)
 	 */
-	public hooks(): Readonly<ApiService<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>> {
+	public hooks(): Readonly<DevApi<TEvents, TChannels, TStages, TGlobals, TModules, TTexts, TApp>> {
 		return this._ctx.api.devapi;
 	}
 

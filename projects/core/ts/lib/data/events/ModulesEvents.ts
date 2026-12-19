@@ -6,8 +6,6 @@ import {
 	CoreEventsShape
 } from "@types";
 
-// TODO: When builtins and customs will be managed separately, we'll have to create i18n CoreErrors into signal events
-
 /**
  * Builtin modules event declarations.
  *
@@ -21,21 +19,21 @@ export const BUILTIN_MODULES_EVENTS = {
 		level: CoreLevel.fatal,
 		kind: CoreEventKind.signal,
 		phase: CoreEventPhase.modules,
-		scope: CoreEventScope.app
+		scope: CoreEventScope.core
 	},
 	modulesAlreadyResolved: {
 		name: 'core.modules.already.resolved',
 		level: CoreLevel.fatal,
 		kind: CoreEventKind.signal,
 		phase: CoreEventPhase.modules,
-		scope: CoreEventScope.app
+		scope: CoreEventScope.core
 	},
 	modulesMissingResolved: {
 		name: 'core.modules.missing.resolved',
 		level: CoreLevel.fatal,
 		kind: CoreEventKind.signal,
 		phase: CoreEventPhase.modules,
-		scope: CoreEventScope.app
+		scope: CoreEventScope.core
 	},
 	// Globals Indexes Fatal & Error (have to be signals)
 	modulesConflictModule: {
@@ -43,28 +41,28 @@ export const BUILTIN_MODULES_EVENTS = {
 		level: CoreLevel.fatal,
 		kind: CoreEventKind.signal,
 		phase: CoreEventPhase.modules,
-		scope: CoreEventScope.app
+		scope: CoreEventScope.core
 	},
 	modulesConflictAction: {
 		name: 'core.modules.conflict.action',
 		level: CoreLevel.fatal,
 		kind: CoreEventKind.signal,
 		phase: CoreEventPhase.modules,
-		scope: CoreEventScope.app
+		scope: CoreEventScope.core
 	},
 	moduleDuplicateFlag: {
 		name: 'core.module.duplicate.flag',
 		level: CoreLevel.fatal,
 		kind: CoreEventKind.signal,
 		phase: CoreEventPhase.modules,
-		scope: CoreEventScope.app
+		scope: CoreEventScope.core
 	},
 	actionDuplicateFlag: {
 		name: 'core.action.duplicate.flag',
 		level: CoreLevel.fatal,
 		kind: CoreEventKind.signal,
 		phase: CoreEventPhase.modules,
-		scope: CoreEventScope.app
+		scope: CoreEventScope.core
 	},
 	// FLOW messages
 	modulesInit: {

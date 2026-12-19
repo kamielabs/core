@@ -10,8 +10,8 @@ import type {
 import type {
 	CoreEventsShape,
 	CoreStagesShape,
+	EffectiveGlobalsShape,
 	CoreGlobalsShape,
-	CustomGlobalsShape,
 	CoreModulesShape,
 	OutputListenerLevel,
 	CoreMetaShape,
@@ -179,7 +179,7 @@ export type CLIInitOptions<
 	TCustomEvents extends CoreEventsShape = {},
 	TCustomChannels extends CoreChannelsShape = {},
 	TCustomStages extends CoreStagesShape = {},
-	TCustomGlobals extends CustomGlobalsShape = {},
+	TCustomGlobals extends CoreGlobalsShape = {},
 	TCustomModules extends CoreModulesShape = {},
 	TCustomTexts extends CoreTextsShape = {},
 	TCustomApp extends RuntimeAppShape = {}
@@ -233,7 +233,7 @@ export type CLIOptions<
 	TCustomEvents extends CoreEventsShape,
 	TCustomChannels extends CoreChannelsShape,
 	TCustomStages extends CoreStagesShape,
-	TCustomGlobals extends CoreGlobalsShape,
+	TCustomGlobals extends EffectiveGlobalsShape,
 	TCustomModules extends CoreModulesShape,
 	TCustomTexts extends CoreTextsShape,
 	TCustomApp extends RuntimeAppShape

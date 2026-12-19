@@ -3,7 +3,7 @@ import type {
 } from "./40-ModulesBuiltins";
 
 import type {
-	CoreGlobalsShape,
+	EffectiveGlobalsShape,
 	ExtractModuleGlobals
 } from "@types";
 
@@ -15,7 +15,7 @@ import type {
  */
 export const BUILTIN_GLOBALS = {
 	core: {}
-} satisfies CoreGlobalsShape;
+} satisfies EffectiveGlobalsShape;
 
 /**
  * Final builtin global declarations.
@@ -31,5 +31,5 @@ export type BuiltinGlobals = typeof BUILTIN_GLOBALS & {
  * Final global declarations.
  */
 export type FinalGlobals<
-	TGlobals extends CoreGlobalsShape
+	TGlobals extends EffectiveGlobalsShape
 > = BuiltinGlobals & TGlobals;

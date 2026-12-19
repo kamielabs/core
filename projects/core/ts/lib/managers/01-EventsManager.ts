@@ -15,7 +15,7 @@ import {
 	CoreEventScopeLabel,
 	CoreEventsShape,
 	CoreEventsShapeDecl,
-	CoreGlobalsShape,
+	EffectiveGlobalsShape,
 	CoreModulesShape,
 	CoreStagesShape,
 	EmitOptionsForEvent,
@@ -38,9 +38,8 @@ import {
 	CoreEventDeclaration,
 } from "@types";
 
-// TODO: V0.1: Polish the entire class: remove the builtins hook methods for old builtin stages and their caller method
-// TODO: V0.1: ! Careful ! this class is complex it stores the full event capacity system with listeners, auto exec, auto quit on error/fatal
-// TODO: V0.1: Review the full class and deps for validating v0.1
+// WARNING:
+// - Complex class: holds the event dictionary, the live history, flow listeners and terminal throw semantics
 
 type RuntimeEventGeneratedFields = "count" | "id" | "ts" | "dispatched" | "origin";
 
@@ -53,7 +52,7 @@ type RuntimeEventPayload<Name extends string> =
  *
  * Core responsibilities:
  * - Store and index runtime events
- * - Manage listeners (system / flow / runtime)
+ * - Manage flow listeners
  * - Provide low-level primitives for event dispatching
  * - Enforce core event semantics (message/signal, terminal levels, flow triggers)
  *
@@ -76,10 +75,7 @@ type RuntimeEventPayload<Name extends string> =
  * Wildcard strategy:
  * - "*" listeners stored separately for performance
  *
- * Channel strategy:
- * - passive listeners may be grouped by channel
- * - runtime listeners override system listeners on the same channel
- * - this allows developer outputs to replace builtin outputs without mutating core wiring
+ * Output listeners and channel routing are owned by ChannelsManager.
  *
  * WARNING:
  * - This is a critical core component
@@ -89,7 +85,7 @@ export class EventsManager<
 	TEvents extends CoreEventsShape,
 	TChannels extends CoreChannelsShape,
 	TStages extends CoreStagesShape,
-	TGlobals extends CoreGlobalsShape,
+	TGlobals extends EffectiveGlobalsShape,
 	TModules extends CoreModulesShape,
 	TTexts extends CoreTextsShape,
 	TApp extends RuntimeAppShape
@@ -141,7 +137,7 @@ export class EventsManager<
 		TEvents extends CoreEventsShape,
 		TChannels extends CoreChannelsShape,
 		TStages extends CoreStagesShape,
-		TGlobals extends CoreGlobalsShape,
+		TGlobals extends EffectiveGlobalsShape,
 		TModules extends CoreModulesShape,
 		TTexts extends CoreTextsShape,
 		TApp extends RuntimeAppShape
@@ -173,10 +169,6 @@ export class EventsManager<
 	public getDict(): CoreEventsShapeDecl<TEvents> {
 		return this._events;
 	}
-
-	// public getChannels(): FinalChannels<TChannels> {
-	// 	return this._channels;
-	// }
 
 	public getEvents(): FinalEvents<TEvents> {
 		return this._events.list;
@@ -603,10 +595,10 @@ export class EventsManager<
 		return await this._emit(key, options as EmitOptionsForKey<FinalEvents<TEvents>, K> | undefined);
 	}
 	/**
-	 * Emit builtin terminal event and terminate execution.
+	 * Throw a builtin terminal event.
 	 *
-	 * The trailing `throw` is only a TypeScript `never` guard. Runtime
-	 * termination is driven by the terminal event pipeline itself.
+	 * Throws a CoreEventError synchronously: the event is dispatched
+	 * later by CLI error handling, then the process exits.
 	 */
 	public throw<
 		K extends TerminalEventKeys<BuiltinEvents>

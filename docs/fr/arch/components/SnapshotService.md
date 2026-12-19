@@ -4,11 +4,15 @@
 
 `SnapshotService` est le service chargé d’exposer un snapshot complet des dictionnaires de déclaration du core.
 
-Il fournit un accès en lecture seule à l’ensemble des données déclaratives :
+Il est exposé dans le contexte interne sous `ctx.services.snapshot` (`lib/services/SnapshotService.ts`).
 
+Il fournit un accès en lecture seule aux données déclaratives et à la configuration effective :
+
+* meta
+* settings
 * événements
+* channels
 * stages
-* traductions
 * globals
 * modules
 
@@ -90,14 +94,22 @@ snapshotContext()
 
 Ce snapshot contient :
 
+* `meta`
 * `settings`
 * `events`
+* `channels`
 * `stages`
-* `i18n`
+* `i18n` (vide pour l’instant : TODO dans le code)
 * `globals`
 * `modules`
 
-Ces données proviennent directement des dictionnaires internes des managers.
+Chaque appel :
+
+1. rassemble les dictionnaires des managers
+2. en fait une **copie profonde** (`deepClone`)
+3. fige cette copie (`deepFreeze`)
+
+Le snapshot est donc indépendant des données des managers : le figer ne touche jamais leurs objets.
 
 ---
 
@@ -128,7 +140,7 @@ Cela garantit :
 Le snapshot est accessible dans tous les hooks via :
 
 ```ts
-snapshot: this.ctx.snapshot.snapshotContext()
+snapshot: ctx.services.snapshot.snapshotContext(ctx)
 ```
 
 Cela permet au développeur de :
@@ -213,9 +225,10 @@ C’est une brique de transparence, pas de contrôle.
 Le service lit directement les settings globales et les dictionnaires des managers :
 
 * `CLISettings`
+* `MetaManager`
 * `EventsManager`
+* `ChannelsManager`
 * `StagesManager`
-* `I18nManager`
 * `GlobalsManager`
 * `ModulesManager`
 
@@ -235,7 +248,7 @@ Le snapshot est principalement utilisé dans les hooks pour :
 
 ---
 
-### Avec `ApiService` et `ToolsService`
+### Avec `DevApi` et `ToolsService`
 
 Le snapshot est exposé via les contextes fournis aux hooks.
 

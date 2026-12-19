@@ -36,7 +36,7 @@ import { ProcessProvider } from "./process";
  *
  * - process:
  *   Process-related utilities
- *   (environment variables, runtime metadata, execution context)
+ *   (locate a command in PATH; not used by Core logic today)
  *
   * Design principles:
  * - Node.js remains the supported runtime.

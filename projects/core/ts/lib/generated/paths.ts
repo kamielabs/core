@@ -18,7 +18,6 @@ export const PATHS: AliasMap = {
   "@data/modules/help": ["ts/lib/data/modules/help"],
   "@data/modules/help/renderers": ["ts/lib/data/modules/help/renderers"],
   "@data/modules/help/shared": ["ts/lib/data/modules/help/shared"],
-  "@locales": ["ts/lib/data/locales"],
   "@builders": ["ts/lib/builders"],
   "@engines": ["ts/lib/engines"],
   "@managers": ["ts/lib/managers"],

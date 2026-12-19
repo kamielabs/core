@@ -2,83 +2,70 @@
 
 ## Vue d'ensemble
 
-Ce projet utilise des outils assistés par IA (notamment ChatGPT)
-dans le cadre du workflow de développement.
+Ce projet est développé avec des assistants et des agents IA.
 
-L’objectif est d’accélérer le raisonnement, l’exploration et la validation
-— **et non d’automatiser la production de code**.
+Leur rôle s'étend progressivement, toujours sous le contrôle de l'auteur du projet.
 
 ---
 
-## Principes fondamentaux
+## Un contrat qui évolue
+
+Ce document décrit la pratique actuelle, pas une règle figée : il évolue avec les capacités des agents IA.
+
+* **Version initiale (avril 2026)** : l'IA servait au raisonnement, à l'exploration et à la discussion d'architecture, sans produire de code. C'était adapté aux outils de l'époque.
+* **Pratique actuelle** : des agents analysent le code, rédigent la documentation et proposent des modifications sous forme de patchs.
+
+Toute extension de l'autonomie des agents est une décision explicite de l'auteur, consignée dans ce document.
+
+---
+
+## Principes
 
 ### 1. Responsabilité humaine
 
-Tout le code de ce dépôt est :
+Tout ce qui entre dans le dépôt est relu, compris et validé par l'auteur avant d'être commité.
 
-* relu
-* validé
-* compris
+L'agent propose, l'humain décide.
 
-par un humain avant d’être écrit ou commit.
+### 2. Travail par petites étapes
 
-Il n’existe **aucun copier-coller aveugle ni pipeline de génération automatique de code**.
+Chaque modification porte sur un sujet borné, avec un diff lisible, validé avant de passer à l'étape suivante.
 
----
+### 3. Pas d'auto-validation
 
-### 2. Aucune génération autonome
+Un agent ne valide jamais son propre travail : la relecture humaine précède chaque commit et chaque merge.
 
-Les outils d’IA sont utilisés pour :
+### 4. Preuves plutôt qu'affirmations
 
-* assister le raisonnement
-* discuter de l’architecture
-* explorer des approches alternatives
+Chaque proposition cite ses sources (fichier, ligne, test).
 
-Les outils d’IA **ne sont pas utilisés pour générer directement du code prêt pour la production sans relecture**.
+Les faits, les hypothèses et les décisions sont distingués.
 
----
+### 5. Frontières de contrôle
 
-### 3. Revue et remise en question systématiques
+Commit, push, ouverture et merge des PR, tags et publication restent des actions humaines.
 
-Chaque suggestion générée par l’IA est :
-
-* analysée de manière critique
-* remise en question si nécessaire
-* rejetée si ambiguë, inutile ou non alignée avec les contraintes du projet
+Elles ne sont pas déléguées aux agents.
 
 ---
 
-### 4. Responsabilité finale
+## Sécurité
 
-Toutes les décisions d’implémentation sont prises par l’auteur du projet.
-
-Quelle que soit l’origine d’une idée (IA ou autre),
-**le code final est toujours écrit ou validé manuellement**.
+* Aucun secret ni donnée sensible n'est confié aux outils IA
+* Aucune dépendance ni code externe n'est intégré sans vérification
 
 ---
 
-## Considérations de sécurité
+## Langues
 
-* Aucun secret ni donnée sensible n’est partagé avec les outils d’IA
-* Aucun code externe n’est utilisé sans vérification
-* Toutes les dépendances et la logique sont validées indépendamment
-
----
-
-## Évolution future
-
-Si des agents IA ou des workflows automatisés sont introduits à l’avenir,
-ce document sera mis à jour pour inclure :
-
-* les règles des agents
-* le périmètre d’autonomie
-* les contraintes de validation
+* La documentation est rédigée en français, langue de l'auteur (`docs/fr` fait foi, voir `DOCS_POLICY.md`).
+* Les instructions destinées aux agents passent par `AGENTS.md`, à la racine du dépôt.
+* `AGENTS.md` et les fichiers dont il dépend sont rédigés **uniquement en anglais** et ne sont pas traduits.
 
 ---
 
 ## Philosophie
 
-L’IA est considérée comme un **outil d’augmentation**, et non de délégation.
+L'IA augmente le travail de l'auteur, elle ne le remplace pas.
 
-L’intégrité, la sécurité et le déterminisme du core
-restent entièrement maîtrisés et auditables.
+L'intégrité, la sécurité et le déterminisme du core restent maîtrisés et auditables.

@@ -2,7 +2,7 @@ import { SnapshotFullContext } from "@contexts";
 import {
 	CoreChannelsShape,
 	CoreEventsShape,
-	CoreGlobalsShape,
+	EffectiveGlobalsShape,
 	CoreModulesShape,
 	CoreStagesShape,
 } from "@types";
@@ -49,6 +49,6 @@ export type Snapshot = SnapshotFullContext<
 	CoreEventsShape,
 	CoreChannelsShape,
 	CoreStagesShape,
-	CoreGlobalsShape,
+	EffectiveGlobalsShape,
 	CoreModulesShape
 >;

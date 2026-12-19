@@ -97,7 +97,18 @@ Cette séparation permet de distinguer clairement :
 
 ## Comportement
 
-Le manager est initialisé avec un dictionnaire statique.
+Le manager est créé avec un dictionnaire statique (`lib/managers/10-MetaManager.ts`) :
+
+* `core` : écrit dans le code du manager (`version`, `author`) ; `build` et `git` sont prévus par le type mais jamais renseignés
+* `cli` : fourni par l’application via l’option `meta` de `CLI.init()` (`name`, `version`, `author`, tous optionnels)
+
+```ts
+CLI.init({
+  meta: { name: "mycli", version: "1.2.0", author: "acme" }
+});
+```
+
+`getMeta()` retourne une copie figée : le dictionnaire interne n’est jamais exposé.
 
 Contrairement aux autres managers :
 

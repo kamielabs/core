@@ -4,7 +4,7 @@ import { MODULES_MAX_DEPTH } from "@data";
 import {
 	CoreEventsShape,
 	CoreStagesShape,
-	CoreGlobalsShape,
+	EffectiveGlobalsShape,
 	CoreModulesShape,
 	ParserPhase,
 	FlagIndex,
@@ -19,16 +19,6 @@ import {
 	CoreTextsShape,
 	RuntimeParserFacts
 } from "@types";
-
-/**
- * TODO: V0.1: Lot of things to do still to make this class perfect, but we keep it as it , only bugs if exists rn
- *
- * TODO: V2.0: Externalize ParserIssues to a new event kind (today we have signal, message), named parser
- *
- * TODO: V2.0: this event kind will be only internal, not customizable and only can be viewed in runtime events already done
- *
- * TODO: V2.0: it will allows to juste extend our system , keep a specific dict format for eventing parsingIssues, and even get a specific behavior for this kind in the eventsManager,
- */
 
 /**
  * ParserManager
@@ -83,17 +73,19 @@ import {
  * - `resolved` is intentionally refreshed phase by phase
  * - No mutation after finalize()
  *
- * @template TEvents
- * @template TStages
- * @template TGlobals
- * @template TModules
- * @template TTranslations
+ * @template TEvents - Event declaration shape.
+ * @template TChannels - Channel declaration shape.
+ * @template TStages - Stage declaration shape.
+ * @template TGlobals - Global option declaration shape.
+ * @template TModules - Module declaration shape.
+ * @template TTexts - Standalone text declaration shape.
+ * @template TApp - Application-owned runtime state shape.
  */
 export class ParserManager<
 	TEvents extends CoreEventsShape,
 	TChannels extends CoreChannelsShape,
 	TStages extends CoreStagesShape,
-	TGlobals extends CoreGlobalsShape,
+	TGlobals extends EffectiveGlobalsShape,
 	TModules extends CoreModulesShape,
 	TTexts extends CoreTextsShape,
 	TApp extends RuntimeAppShape
@@ -151,7 +143,7 @@ export class ParserManager<
 		TEvents extends CoreEventsShape,
 		TChannels extends CoreChannelsShape,
 		TStages extends CoreStagesShape,
-		TGlobals extends CoreGlobalsShape,
+		TGlobals extends EffectiveGlobalsShape,
 		TModules extends CoreModulesShape,
 		TTexts extends CoreTextsShape,
 		TApp extends RuntimeAppShape

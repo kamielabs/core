@@ -70,7 +70,7 @@ createRuntimeTests({
 		envs: { _NODE_CLI_STAGE: "lab", RC5_STAGE_WORKERS: "two" },
 		envFile: { path: "rc5-lab.env", content: "" },
 		expectedExitCode: 1,
-		expectOutput: ["core.stage.option.invalid.type", "option: workers", 'value: "two"', "expected: number", "source: env RC5_STAGE_WORKERS"]
+		expectOutput: ["core.stage.invalid.type", "option: workers", 'value: "two"', "expected: number", "source: env RC5_STAGE_WORKERS"]
 	}]
 });
 
@@ -91,7 +91,7 @@ createRuntimeTests({
 	describe: "Global choices on a preset flag",
 	cli: {
 		globals: { g: {
-			// @ts-expect-error choices are only accepted on value flags
+			// @ts-expect-error choices are only accepted on input flags
 			dry: { env: "RC5_DRY", default: false, cli: { long: "dry", value: true, choices: [true] } }
 		} }
 	},
@@ -124,7 +124,7 @@ createRuntimeTests({
 	},
 	tests: [{
 		name: "error rejects a global whose default is undefined",
-		args: [], expectedExitCode: 1, expectOutput: ["F00502", "CORE_GLOBALS_INVALID_DEFAULT"],
+		args: [], expectedExitCode: 1, expectOutput: ["F00602", "core.globals.invalid.default"],
 		assert({ setup }) { expect(setup).toBeUndefined(); }
 	}],
 	setup() { return "initialization unexpectedly completed"; }
@@ -140,7 +140,7 @@ createRuntimeTests({
 	},
 	tests: [{
 		name: "error rejects a stage option whose default is undefined",
-		args: [], expectedExitCode: 1, expectOutput: ["F00304", "CORE_STAGE_INVALID_DEFAULT"],
+		args: [], expectedExitCode: 1, expectOutput: ["F00304", "core.stages.invalid.default"],
 		assert({ setup }) { expect(setup).toBeUndefined(); }
 	}],
 	setup() { return "initialization unexpectedly completed"; }

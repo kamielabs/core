@@ -8,7 +8,7 @@ import {
 
 import {
 	CoreEventsShape,
-	CoreGlobalsShape,
+	EffectiveGlobalsShape,
 	CoreModulesShape,
 	CoreModulesShapeDecl,
 	CoreStagesShape,
@@ -42,16 +42,6 @@ import {
 import { FinalModules } from "@data";
 
 import { helpAction, versionAction } from "@data/modules";
-
-/**
- * NOTE: V0.1: Setup runner() real behavior with ignoring parserIssues and sending to help: OK
- *
- * NOTE: V0.1: write a real usable help module which should show at least a good usage, and details for module/action: OK
- *
- * TODO: V0.1: Polish the entire class
- *
- * TODO: V0.1: Review the full class and deps for validating v0.1
- */
 
 /**
  * ModulesManager
@@ -107,7 +97,7 @@ export class ModulesManager<
 	TEvents extends CoreEventsShape,
 	TChannels extends CoreChannelsShape,
 	TStages extends CoreStagesShape,
-	TGlobals extends CoreGlobalsShape,
+	TGlobals extends EffectiveGlobalsShape,
 	TModules extends CoreModulesShape,
 	TTexts extends CoreTextsShape,
 	TApp extends RuntimeAppShape
@@ -219,7 +209,7 @@ export class ModulesManager<
 		TEvents extends CoreEventsShape,
 		TChannels extends CoreChannelsShape,
 		TStages extends CoreStagesShape,
-		TGlobals extends CoreGlobalsShape,
+		TGlobals extends EffectiveGlobalsShape,
 		TModules extends CoreModulesShape,
 		TTexts extends CoreTextsShape,
 		TApp extends RuntimeAppShape
@@ -391,8 +381,8 @@ export class ModulesManager<
 	 * Index a module and, for a container, its sub-modules.
 	 *
 	 * Every index is keyed by the canonical dotted path of the
-	 * module ("workspaces.exclusions"). Aliases are keyed by the
-	 * parent path followed by the alias ("workspaces.ex").
+	 * module ("db.backup"). Aliases are keyed by the
+	 * parent path followed by the alias ("db.bk").
 	 *
 	 * Containers are only indexed by name and alias: they have
 	 * no flags and no actions. Leaves get their flag and action
@@ -572,7 +562,6 @@ export class ModulesManager<
 
 			for (const [optionName, option] of Object.entries(module.options)) {
 
-				// const option = module.options[optionName];
 				if (!option) continue;
 
 				const longFlag = `--${option.long}`;
@@ -647,7 +636,6 @@ export class ModulesManager<
 				action: actionName,
 				optionName
 			}
-			// const option = module.options[optionName];
 			if (!option) continue;
 
 			const longFlag = `--${option.long}`;
@@ -909,7 +897,7 @@ export class ModulesManager<
 			: `${script} help`;
 
 		// Usage hints print the module path as typed on the command line
-		// ("workspaces exclusions"), so they can be copied after `help`.
+		// ("db backup"), so they can be copied after `help`.
 		const module = this._ctx.helpers.modules.moduleCommand(this._ctx.modules.getResolved().moduleName);
 		const action = this._ctx.modules.getResolved().actionName;
 

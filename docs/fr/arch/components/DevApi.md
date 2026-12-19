@@ -1,8 +1,10 @@
-# 🧱 ApiService
+# 🧱 DevApi
 
 ## Description
 
-`ApiService` est le service qui expose l’API développeur du core.
+`DevApi` expose l’API développeur du core (`lib/api/DevApi.ts`).
+
+C’est une **API** du core, pas un service de `ctx.services` (d’où son nom, sans suffixe `Service`) : elle est exposée dans le contexte interne sous `ctx.api.devapi`.
 
 Il constitue la façade officielle permettant de déclarer des hooks et d’interagir avec le runtime de manière contrôlée.
 
@@ -24,7 +26,7 @@ Il ne contient aucune logique métier propre : il délègue entièrement aux man
 
 ## But
 
-Le `ApiService` sert à exposer une API propre et maîtrisée pour les développeurs utilisant le core.
+Le `DevApi` sert à exposer une API propre et maîtrisée pour les développeurs utilisant le core.
 
 Il permet de :
 
@@ -39,7 +41,7 @@ Son objectif est simple :
 
 ---
 
-## Pourquoi ce service existe
+## Pourquoi cette API existe
 
 Les managers du core sont puissants, mais :
 
@@ -53,7 +55,7 @@ Les exposer directement au développeur serait dangereux :
 * risque de comportements non déterministes
 * perte de contrôle sur l’architecture
 
-`ApiService` existe donc pour jouer un rôle de **couche d’abstraction** :
+`DevApi` existe donc pour jouer un rôle de **couche d’abstraction** :
 
 * il expose uniquement ce qui est autorisé
 * il contrôle les points d’entrée
@@ -63,7 +65,7 @@ Les exposer directement au développeur serait dangereux :
 
 ## Portée
 
-En v0.1, `ApiService` est responsable de :
+En v0.1, `DevApi` est responsable de :
 
 * exposer les méthodes d’enregistrement de hooks
 * rediriger les appels vers les managers concernés
@@ -84,9 +86,9 @@ Il agit uniquement comme un proxy contrôlé.
 
 ## Principe de fonctionnement
 
-Chaque méthode exposée par `ApiService` correspond directement à une capacité d’un manager.
+Chaque méthode exposée par `DevApi` correspond directement à une capacité d’un manager.
 
-Le service :
+L’API :
 
 1. reçoit un appel développeur
 2. applique le typage attendu
@@ -114,7 +116,7 @@ Ce design garantit :
 
 ## Hooks exposés
 
-`ApiService` expose plusieurs méthodes de hooking.
+`DevApi` expose plusieurs méthodes de hooking.
 
 ---
 
@@ -180,11 +182,24 @@ Permet de définir l’exécution réelle d’une action.
 
 C’est le point d’entrée principal du code métier.
 
+Pour un sous-module, `module` est son chemin pointé (`"db.backup"`).
+
+#### Hooks autour de l’action
+
+```ts
+onBeforeAction(hook)
+onAfterAction(hook)
+```
+
+Exécutés par le runner, juste avant et juste après le hook d’action, quelle que soit l’action résolue.
+
+Le détail de chaque hook (moment, contexte reçu, règles) est décrit dans [HOOKING](../HOOKING.md).
+
 ---
 
 ## Typage
 
-Le service est fortement typé grâce aux génériques du core.
+L’API est fortement typée grâce aux génériques du core.
 
 Cela permet :
 
@@ -198,7 +213,7 @@ Le typage est une des forces majeures de cette API.
 
 ## Relation avec `cli.hooks()`
 
-`ApiService` est la couche technique derrière la méthode exposée au développeur.
+`DevApi` est la couche technique derrière la méthode exposée au développeur.
 
 Autrement dit :
 
@@ -206,19 +221,19 @@ Autrement dit :
 cli.hooks().onModule(...)
 ```
 
-Le développeur accède à `ApiService` via la méthode `cli.hooks()`, qui retourne une interface contrôlée exposant uniquement les méthodes autorisées.
+Le développeur accède à `DevApi` via la méthode `cli.hooks()`, qui retourne une interface contrôlée exposant uniquement les méthodes autorisées.
 
 Cela permet :
 
 * de limiter l’exposition de l’API
-* de contrôler le moment d’exécution
-* de garantir que les hooks sont déclarés au bon moment du lifecycle
+
+Les hooks doivent être enregistrés entre `CLI.init()` et `cli.run()`. Le core ne vérifie pas ce moment : il n’existe pas de garde contre un enregistrement tardif.
 
 ---
 
 ## Rationalité
 
-Le design de `ApiService` repose sur un principe simple :
+Le design de `DevApi` repose sur un principe simple :
 
 > le développeur ne doit jamais manipuler directement les managers internes.
 
@@ -237,7 +252,7 @@ C’est une couche de sécurité autant qu’une couche ergonomique.
 
 ### Avec les managers
 
-`ApiService` délègue directement aux managers :
+`DevApi` délègue directement aux managers :
 
 * `StagesManager`
 * `GlobalsManager`
@@ -249,18 +264,19 @@ Il ne contient aucune logique propre.
 
 ### Avec le développeur
 
-C’est le seul point d’entrée officiel pour :
+C’est le seul point d’entrée officiel pour déclarer des hooks.
 
-* déclarer des hooks
-* configurer le comportement du runtime
+`CLI` expose aussi `cli.ctx()`, qui donne accès au contexte interne complet (`CLI.ts`). C’est une surface bas niveau, réservée au travail interne et au debug ; l’API stable reste `cli.hooks()`.
+
+`cli.ctx()` est **temporaire** : il existe en v0.1 et disparaîtra dans une version future. Aucun code ne doit s’appuyer dessus.
 
 ---
 
 ### Avec le lifecycle
 
-Les hooks enregistrés via `ApiService` seront exécutés plus tard, dans les phases appropriées du runtime.
+Les hooks enregistrés via `DevApi` seront exécutés plus tard, dans les phases appropriées du runtime.
 
-Le service ne contrôle pas leur exécution, seulement leur enregistrement.
+L’API ne contrôle pas leur exécution, seulement leur enregistrement.
 
 ---
 
@@ -292,7 +308,7 @@ L’objectif est de faire évoluer cette API sans jamais exposer directement la 
 
 ## Conclusion
 
-`ApiService` est la porte d’entrée du développeur dans le core.
+`DevApi` est la porte d’entrée du développeur dans le core.
 
 Il ne fait qu’une chose :
 

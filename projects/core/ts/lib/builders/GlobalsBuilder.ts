@@ -2,6 +2,8 @@
 // - Builders perform minimal checks only
 // - Full validation (structure, duplicates, indexing) is handled by GlobalsManager
 // - "core" and "actions" namespaces are RESERVED and cannot be overridden or extended
+// - Builders run before the event system exists: static checks (builtin/custom collisions, structure) happen here, before any merge, and fail with CoreError
+// - Open question (RFC-0002, not planned): keep builtins and customs separate for the whole runtime instead of merging them
 
 import {
 	BUILTIN_GLOBALS,
@@ -14,9 +16,9 @@ import type {
 
 import type {
 	CoreModulesShape,
-	CustomGlobalsShape,
-	CustomGlobalsWithModuleActions,
-	GlobalsShape,
+	CoreGlobalsShape,
+	EffectiveGlobals,
+	EffectiveGlobalsGroupShape,
 	ModuleInfos
 } from "@types";
 
@@ -37,9 +39,9 @@ import { CoreError } from "@helpers";
  */
 function extractModuleGlobals(
 	modules: CoreModulesShape
-): GlobalsShape {
+): EffectiveGlobalsGroupShape {
 
-	const globals: GlobalsShape = {};
+	const globals: EffectiveGlobalsGroupShape = {};
 
 	const entries = Object.entries(modules) as
 		Array<[string, ModuleInfos]>;
@@ -53,14 +55,14 @@ function extractModuleGlobals(
 
 		if ("env" in global) {
 			throw new CoreError(
-				"moduleGlobalEnvForbidden",
+				"modulesUnexpectedGlobalEnv",
 				`Module "${moduleName}" global must not declare an environment variable`
 			);
 		}
 
 		if (!global.cli) {
 			throw new CoreError(
-				"moduleGlobalMissingCli",
+				"modulesMissingGlobalCli",
 				`Module "${moduleName}" global must declare a CLI flag`
 			);
 		}
@@ -91,13 +93,13 @@ function extractModuleGlobals(
  * the responsibility of GlobalsManager.
  */
 export function buildGlobals<
-	TCustomGlobals extends CustomGlobalsShape = {},
+	TCustomGlobals extends CoreGlobalsShape = {},
 	TCustomModules extends CoreModulesShape = {}
 >(
 	custom?: TCustomGlobals,
 	modules?: TCustomModules
 ): FinalGlobals<
-	CustomGlobalsWithModuleActions<
+	EffectiveGlobals<
 		TCustomGlobals,
 		TCustomModules
 	>
@@ -108,7 +110,7 @@ export function buildGlobals<
 
 		if (custom && groupName in custom) {
 			throw new CoreError(
-				"globalsNamespace",
+				"globalsReservedNamespace",
 				`"${groupName}" namespace is reserved and cannot be defined in custom globals`
 			);
 		}
@@ -154,7 +156,7 @@ export function buildGlobals<
 		core,
 		actions
 	} as FinalGlobals<
-		CustomGlobalsWithModuleActions<
+		EffectiveGlobals<
 			TCustomGlobals,
 			TCustomModules
 		>

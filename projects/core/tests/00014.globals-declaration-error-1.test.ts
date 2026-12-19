@@ -15,7 +15,7 @@ createRuntimeTests({
 	},
 	tests: [{
 		name: "error rejects an environment variable on a module global",
-		args: [], expectedExitCode: 1, expectOutput: ["F00701", "CORE_MODULES_GLOBAL_ENV_FORBIDDEN"],
+		args: [], expectedExitCode: 1, expectOutput: ["F00701", "core.modules.unexpected.global.env"],
 		assert({ setup }) { expect(setup).toBeUndefined(); }
 	}],
 	setup() { return "initialization unexpectedly completed"; }
@@ -31,7 +31,7 @@ createRuntimeTests({
 	},
 	tests: [{
 		name: "error rejects a module global without CLI flag",
-		args: [], expectedExitCode: 1, expectOutput: ["F00702", "CORE_MODULES_GLOBAL_MISSING_CLI"],
+		args: [], expectedExitCode: 1, expectOutput: ["F00702", "core.modules.missing.global.cli"],
 		assert({ setup }) { expect(setup).toBeUndefined(); }
 	}],
 	setup() { return "initialization unexpectedly completed"; }
@@ -47,7 +47,7 @@ createRuntimeTests({
 	},
 	tests: [{
 		name: "error rejects a developer global without environment variable",
-		args: [], expectedExitCode: 1, expectOutput: ["F00501", "CORE_GLOBALS_MISSING_ENV"],
+		args: [], expectedExitCode: 1, expectOutput: ["F00601", "core.globals.missing.env"],
 		assert({ setup }) { expect(setup).toBeUndefined(); }
 	}],
 	setup() { return "initialization unexpectedly completed"; }

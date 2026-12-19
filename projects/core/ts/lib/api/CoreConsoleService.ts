@@ -5,7 +5,7 @@ import {
 	CoreLevel,
 	CoreEventPhase,
 	CoreEventsShape,
-	CoreGlobalsShape,
+	EffectiveGlobalsShape,
 	CoreModulesShape,
 	CoreStagesShape,
 	RuntimeCoreEvent,
@@ -21,9 +21,7 @@ import {
 } from "@types";
 
 /**
- * TODO: V0.2: Improve signal formatting (better rendering of `details` array, spacing and structure)
- *
- * TODO: V0.2: Improve message formatting (better distinction between content-only vs title + description display)
+ * TODO: v0.2.0 — Improve signal formatting (better rendering of `details` array, spacing and structure)
  */
 
 /**
@@ -32,10 +30,9 @@ import {
  * Default system output service for core events.
  *
  * Responsibilities:
- * - Listen to all runtime events via EventsManager
+ * - Receive every output of the "default" channel as its system listener (ChannelsManager)
  * - Format events (signals and messages) into human-readable output
- * - Route formatted output to console (stdout/stderr)
- * - Apply level-based filtering
+ * - Return the formatted text: ChannelsManager writes it with the console method matching the level
  *
 	 * Architectural role:
 	 * - Acts as the default event consumer for the "default" channel
@@ -44,8 +41,8 @@ import {
  *
  * Event handling:
  * - Automatically registered as a system listener on "*"
- * - Receives all events emitted by the core
- * - Filters events based on configured display level
+ * - Receives every event and console output of the "default" channel, unless a runtime listener replaces it
+ * - Level and scope filtering is applied by ChannelsManager, from console.level and console.scope
  *
  * Event types:
  * - signal:
@@ -54,16 +51,16 @@ import {
  *
  * - message:
  *   - User-facing events
- *   - Translated via I18nManager before display
+ *   - Already translated at emission (EventsManager)
  *
  * Formatting:
  * - Base format: [time] LEVEL PHASE ...
  * - Timestamp via DatetimeProvider
  * - Level and phase are padded for alignment
- * - ANSI colors applied for warning/error/fatal levels
+ * - ANSI colors per level (trace, debug, warning, error, fatal), unless console.colors is false
  *
  * Level filtering:
- * - Events below configured coreConsoleLevel are ignored
+ * - Done by ChannelsManager with console.level; warning and above are always shown
  *
  * Design principles:
  * - Stateless formatting (no event mutation)
@@ -75,17 +72,19 @@ import {
  * - Automatically instantiated and registered in context
  * - Not intended for direct use by developers
  *
- * @template TEvents
- * @template TStages
- * @template TGlobals
- * @template TModules
- * @template TTranslations
+ * @template TEvents - Event declaration shape.
+ * @template TChannels - Channel declaration shape.
+ * @template TStages - Stage declaration shape.
+ * @template TGlobals - Global option declaration shape.
+ * @template TModules - Module declaration shape.
+ * @template TTexts - Standalone text declaration shape.
+ * @template TApp - Application-owned runtime state shape.
  */
 export class CoreConsoleService<
 	TEvents extends CoreEventsShape,
 	TChannels extends CoreChannelsShape,
 	TStages extends CoreStagesShape,
-	TGlobals extends CoreGlobalsShape,
+	TGlobals extends EffectiveGlobalsShape,
 	TModules extends CoreModulesShape,
 	TTexts extends CoreTextsShape,
 	TApp extends RuntimeAppShape
@@ -119,7 +118,7 @@ export class CoreConsoleService<
 		TEvents extends CoreEventsShape,
 		TChannels extends CoreChannelsShape,
 		TStages extends CoreStagesShape,
-		TGlobals extends CoreGlobalsShape,
+		TGlobals extends EffectiveGlobalsShape,
 		TModules extends CoreModulesShape,
 		TTexts extends CoreTextsShape,
 		TApp extends RuntimeAppShape

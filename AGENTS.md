@@ -144,6 +144,22 @@ External API (tools):
 - No hidden logic
 - Prefer clarity over conciseness
 
+### Comment markers
+
+Core uses four comment markers, meant to stand out in colour in the editor (JSDoc is rendered as discreet grey text):
+
+- `NOTE:`: a useful fact to know
+- `WARNING:`: a pitfall or a non-obvious consequence
+- `TODO:`: a known gap
+- `FIX:`: a known bug
+
+Rules:
+
+- A marker may repeat the JSDoc on purpose, to highlight the information.
+- A marker must be true at every commit: a code change that contradicts a marker fixes it in the same commit.
+- A `TODO:` or a "reserved" item also states what happens today and why it is not used yet.
+- A handled marker is removed.
+
 ---
 
 ## 📦 File Scope

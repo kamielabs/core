@@ -4,7 +4,7 @@ import {
 import {
 	CoreChannelsShape,
 	CoreEventsShape,
-	CoreGlobalsShape,
+	EffectiveGlobalsShape,
 	CoreModulesShape,
 	CoreStagesShape,
 	CoreTextsShape,
@@ -18,7 +18,7 @@ import {
 } from "@types";
 
 /**
- * RuntimeService
+ * RuntimeManager
  *
  * Central orchestrator of the core execution lifecycle.
  *
@@ -27,7 +27,6 @@ import {
  * - Orchestrate resolution order of all managers
  * - Build the global runtime facts progressively (draft → resolved)
  * - Emit lifecycle events at each step
- * - Expose contextual runtime views for hooks
  *
  * Core role:
  * - Single source of truth for runtime progression
@@ -54,10 +53,8 @@ import {
  * - Final runtime is frozen at "ready"
  *
  * Context exposure:
- * - stageContext(): partial runtime (bootstrap + stage draft)
- * - globalsContext(): adds globals draft
- * - moduleContext(): adds module draft
- * - actionContext(): full resolved runtime
+ * - Hook runtime views (stage, globals, module, action) are built by
+ *   RuntimeService (services/RuntimeService.ts), not by this manager
  *
  * Design principles:
  * - Deterministic lifecycle orchestration
@@ -66,21 +63,23 @@ import {
  * - No mutation after ready state
  *
  * Notes:
- * - This service does NOT contain business logic
+ * - This manager does NOT contain business logic
  * - It only orchestrates managers and enforces invariants
  * - All side effects are delegated to managers and events
  *
- * @template TEvents
- * @template TStages
- * @template TGlobals
- * @template TModules
- * @template TTranslations
+ * @template TEvents - Event declaration shape.
+ * @template TChannels - Channel declaration shape.
+ * @template TStages - Stage declaration shape.
+ * @template TGlobals - Global option declaration shape.
+ * @template TModules - Module declaration shape.
+ * @template TTexts - Standalone text declaration shape.
+ * @template TApp - Application-owned runtime state shape.
  */
 export class RuntimeManager<
 	TEvents extends CoreEventsShape,
 	TChannels extends CoreChannelsShape,
 	TStages extends CoreStagesShape,
-	TGlobals extends CoreGlobalsShape,
+	TGlobals extends EffectiveGlobalsShape,
 	TModules extends CoreModulesShape,
 	TTexts extends CoreTextsShape,
 	TApp extends RuntimeAppShape
@@ -131,7 +130,7 @@ export class RuntimeManager<
 		TEvents extends CoreEventsShape,
 		TChannels extends CoreChannelsShape,
 		TStages extends CoreStagesShape,
-		TGlobals extends CoreGlobalsShape,
+		TGlobals extends EffectiveGlobalsShape,
 		TModules extends CoreModulesShape,
 		TTexts extends CoreTextsShape,
 		TApp extends RuntimeAppShape

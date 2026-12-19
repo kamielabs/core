@@ -6,11 +6,11 @@ import type {
 	CoreEventsShape,
 	CoreChannelsShape,
 	CoreStagesShape,
-	CoreGlobalsShape,
+	EffectiveGlobalsShape,
 	CoreModulesShape,
 	CoreEventsShapeDecl,
 	CoreStagesShapeDecl,
-	CoreGlobalsDecl,
+	CoreGlobalsShapeDecl,
 	CoreModulesShapeDecl,
 	CoreTextsShape,
 	DeepReadonly
@@ -43,7 +43,7 @@ export type SnapshotFullContext<
 	TEvents extends CoreEventsShape,
 	TChannels extends CoreChannelsShape,
 	TStages extends CoreStagesShape,
-	TGlobals extends CoreGlobalsShape,
+	TGlobals extends EffectiveGlobalsShape,
 	TModules extends CoreModulesShape
 > = DeepReadonly<{
 
@@ -69,11 +69,15 @@ export type SnapshotFullContext<
 	 *
 	 * NOTE:
 	 * - Currently exposed as an empty dictionary.
+	 * - Nothing populates it in this release: the field only
+	 *   reserves its place in the public snapshot shape.
+	 * - Hooks that need translations use tools.i18n.text and
+	 *   tools.i18n.description, available from globals hooks.
 	 */
 	i18n: CoreTextsShape;
 
 	/** Final merged global declarations and indexes. */
-	globals: CoreGlobalsDecl<TGlobals>;
+	globals: CoreGlobalsShapeDecl<TGlobals>;
 
 	/** Final merged module declarations and indexes. */
 	modules: CoreModulesShapeDecl<TModules>;

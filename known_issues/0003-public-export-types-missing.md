@@ -53,9 +53,11 @@ Possible categories:
 
 ## Status
 
-* Non-blocking
-* Runtime unaffected
-* Packaging / TypeScript API issue
+* Resolved
+* `ts/publicTypes.ts` (RFC-0007) exports the enums, the runtime contracts and,
+  since v0.1.0-rc.6, the `CLI.init()` declaration shapes
+  (changelog 20261219.1.v0.1-rc.6-public-declaration-shapes)
+* A consumer can export a typed `CLI.init()` result and declare each part apart
 
 ## Discovered During
 
