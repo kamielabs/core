@@ -57,11 +57,13 @@ import {
  * - Method names are part of public API → should remain stable
  * - Future extension point: plugin system (onPlugin)
  *
- * @template TEvents
- * @template TStages
- * @template TGlobals
- * @template TModules
- * @template TTranslations
+ * @template TEvents - Event declaration shape.
+ * @template TChannels - Channel declaration shape.
+ * @template TStages - Stage declaration shape.
+ * @template TGlobals - Global option declaration shape.
+ * @template TModules - Module declaration shape.
+ * @template TTexts - Standalone text declaration shape.
+ * @template TApp - Application-owned runtime state shape.
  */
 export class DevApi<
 	TEvents extends CoreEventsShape,

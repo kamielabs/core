@@ -36,12 +36,6 @@ import { DEFAULT_PATH_ALIASES } from "@data";
  * - Not static (requires Context access)
  * - Exposed as `ctx.helpers.core.*`
  * - Used internally by core components
- *
- * @template TEvents
- * @template TStages
- * @template TGlobals
- * @template TModules
- * @template TTranslations
  */
 export class CoreHelpers {
 	private _ctx: CoreHelpersContext;

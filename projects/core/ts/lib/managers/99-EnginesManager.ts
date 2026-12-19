@@ -53,11 +53,13 @@ import { StandardEngine, FedEngine } from "@engines";
  * - Engine instances currently receive the full context, even though the
  *   long-term target is a tighter surface exposing only phase setters and runner
  *
- * @template TEvents
- * @template TStages
- * @template TGlobals
- * @template TModules
- * @template TTranslations
+ * @template TEvents - Event declaration shape.
+ * @template TChannels - Channel declaration shape.
+ * @template TStages - Stage declaration shape.
+ * @template TGlobals - Global option declaration shape.
+ * @template TModules - Module declaration shape.
+ * @template TTexts - Standalone text declaration shape.
+ * @template TApp - Application-owned runtime state shape.
  */
 export class EnginesManager<
 	TEvents extends CoreEventsShape,

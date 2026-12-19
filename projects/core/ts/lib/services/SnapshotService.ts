@@ -76,6 +76,7 @@ export class SnapshotService {
 			stages: ctx.stages.getDict(),
 
 			// TODO: Populate the internationalization snapshot dictionary.
+			// Today: reserved field, stays empty in this release (see SnapshotFullContext.i18n).
 			i18n: {},
 
 			globals: ctx.globals.getDict(),

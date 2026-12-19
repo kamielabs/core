@@ -1,11 +1,11 @@
 // NOTE:
 // - StandardEngine is the default execution engine
 // - It performs a strict, sequential runtime lifecycle
-// - All phases are executed synchronously in order
+// - All phases are executed sequentially, each phase awaited
 
 // WARNING:
 // - No event-driven flow here (linear execution)
-// - RuntimeService is responsible for all state transitions
+// - RuntimeManager is responsible for all state transitions
 // - Engine only orchestrates phase order
 
 import { Context } from "@contexts";
@@ -41,7 +41,7 @@ import {
  *
  * Responsibilities:
  * - Execute runtime phases in strict order
- * - Delegate all phase transitions to RuntimeService via direct `set*()` calls
+ * - Delegate all phase transitions to RuntimeManager via direct `set*()` calls
  * - Trigger final runner execution once runtime is fully ready
  * - Do only the orchestration explicitly expected by the core
  *
@@ -52,11 +52,13 @@ import {
  * - No extra runtime behavior beyond the core-defined phase chain
  * - No custom business logic owned by the engine itself
  *
- * @template TEvents
- * @template TStages
- * @template TGlobals
- * @template TModules
- * @template TTranslations
+ * @template TEvents - Event declaration shape.
+ * @template TChannels - Channel declaration shape.
+ * @template TStages - Stage declaration shape.
+ * @template TGlobals - Global option declaration shape.
+ * @template TModules - Module declaration shape.
+ * @template TTexts - Standalone text declaration shape.
+ * @template TApp - Application-owned runtime state shape.
  */
 export class StandardEngine<
 	TEvents extends CoreEventsShape,
@@ -117,7 +119,5 @@ export class StandardEngine<
 		await this._runner();
 
 		this._setState('done');
-
-		// TODO: Emit engine.exit event
 	}
 }

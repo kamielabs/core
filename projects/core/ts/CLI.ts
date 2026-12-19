@@ -127,11 +127,13 @@ import {
  * - This class is a low-level constructor, not final DX layer
  * - Future abstraction (cliCreator) will wrap this API
  *
- * @template TEvents
- * @template TStages
- * @template TGlobals
- * @template TModules
- * @template TTranslations
+ * @template TEvents - Event declaration shape.
+ * @template TChannels - Channel declaration shape.
+ * @template TStages - Stage declaration shape.
+ * @template TGlobals - Global option declaration shape.
+ * @template TModules - Module declaration shape.
+ * @template TTexts - Standalone text declaration shape.
+ * @template TApp - Application-owned runtime state shape.
  */
 export class CLI<
 	const TEvents extends CoreEventsShape,
