@@ -1,10 +1,19 @@
-# Workflow Git — Publication d'un Release Candidate
+# Workflow Git — Préparation et publication d'un Release Candidate
 
 ## Vue d'ensemble
 
 Ce document décrit le workflow officiel utilisé pour préparer et publier un Release Candidate (RC).
 
-Le workflow étend le processus standard basé sur Pull Requests en ajoutant les étapes nécessaires au tagging et à la publication d'une release candidate.
+Le workflow repose sur des Pull Requests vers `main`, une par sujet, puis sur le tagging du RC une fois tous ses sujets mergés.
+
+Principes :
+
+* **une RC = un périmètre validé** : le nombre de RC découle des périmètres, il n'est pas fixé à l'avance
+* **une branche et une PR par sujet** : un RC regroupe en général plusieurs PR
+* **plusieurs commits par branche** : un commit par changement validé, une seule PR à la fin
+* **un tag RC publié ne bouge plus** : un correctif découvert après le tag part dans le RC suivant
+
+La publication finale (`v0.1.0`) n'est pas encore décrite ici : elle sera ajoutée lors de la préparation de la release.
 
 ---
 
@@ -23,41 +32,58 @@ Par conséquent, la branche de développement suivante doit toujours être cré�
 Vérification recommandée :
 
 ```bash
-git status
+git branch --show-current
 ```
 
 ou :
 
 ```bash
-git branch --show-current
+git status
 ```
 
 Ne jamais supposer la branche courante.
 
 ---
 
-## Workflow Standard d'une RC
+## Nommage des Branches
+
+Format :
+
+```txt
+<type>/v<version>-rc.<N>-<sujet>
+```
+
+Types utilisés :
+
+* `feat/` : nouvelle fonctionnalité (ex. `feat/v0.1.0-rc.5-sub-modules`)
+* `fix/` : correction (ex. `fix/v0.1.0-rc.5-module-flags-scope`)
+* `docs/` : documentation (ex. `docs/v0.1.0-rc.6-align`)
+* `chore/` : préparation, outillage, maintenance (ex. `chore/v0.1.0-rc.5`)
+
+---
+
+## Workflow d'un Sujet
 
 ### 1. Vérifier la Branche Courante
 
 ```bash
-git status
-```
-
-Résultat attendu :
-
-```txt
-Sur la branche main
+git branch --show-current
 ```
 
 ---
 
-### 2. Créer une Branche de Préparation
+### 2. Se Placer sur la Branche du Sujet
 
-Exemple :
+Nouvelle branche :
 
 ```bash
-git checkout -b chore/v0.1.0-rc.3
+git switch -c fix/v0.1.0-rc.6-<sujet>
+```
+
+Branche existante :
+
+```bash
+git switch fix/v0.1.0-rc.6-<sujet>
 ```
 
 ---
@@ -70,39 +96,92 @@ Effectuer les modifications nécessaires :
 * tests
 * RFCs
 * changelogs
-* documentation technique
+* documentation
+
+Tout changement de comportement ou d'API ajoute une entrée de changelog :
+
+```txt
+changelogs/core/<AAAAMMJJ>.<N>.v0.1-rc.<N>-<sujet>.md
+```
+
+La documentation pure (`docs/fr`) est écrite en français ; tout le reste du workflow (code, commits, changelogs, RFCs, known issues) est en anglais.
 
 ---
 
-### 4. Préparer les Fichiers
+### 4. Vérifier
+
+Depuis la racine du dépôt :
+
+```bash
+pnpm build && pnpm check
+```
+
+`pnpm check` enchaîne typecheck, lint et tests. Les tests lisent les types de `dist` : toujours reconstruire avant.
+
+---
+
+### 5. Préparer les Fichiers
 
 ```bash
 git add -A
 ```
 
+Contrôle avant commit :
+
+```bash
+git --no-pager diff --cached --check && git --no-pager diff --cached --stat
+```
+
 ---
 
-### 5. Créer le Commit
+### 6. Créer le Commit
 
-Exemple :
+Commit court :
 
 ```bash
 git commit -m "fix(core): resolve stage path expansion and defaults ordering"
 ```
 
----
-
-### 6. Publier la Branche
+Commit détaillé (ouvre l'éditeur) :
 
 ```bash
-git push -u origin chore/v0.1.0-rc.3
+git commit
+```
+
+Format d'un message détaillé : une ligne de titre, puis des puces imbriquées par fichier, une idée par sous-puce.
+
+```txt
+fix(core): resolve stage path expansion and defaults ordering
+
+- lib/managers/30-StagesManager.ts
+  - expand paths before applying defaults
+- changelogs/core/20261210.5.v0.1-rc.5-stage-file-values-non-fatal.md
+  - new entry
+```
+
+Répéter les étapes 3 à 6 pour chaque changement validé du sujet.
+
+---
+
+### 7. Publier la Branche
+
+Premier push :
+
+```bash
+git push -u origin fix/v0.1.0-rc.6-<sujet>
+```
+
+Pushs suivants :
+
+```bash
+git push
 ```
 
 ---
 
-### 7. Créer la Pull Request
+### 8. Créer la Pull Request
 
-Créer une Pull Request vers :
+Une fois le sujet complet, créer une Pull Request vers :
 
 ```txt
 main
@@ -114,35 +193,29 @@ Attendre la validation puis effectuer le merge.
 
 ## Publication du Release Candidate
 
-Une fois la Pull Request mergée :
+Une fois toutes les Pull Requests du RC mergées :
 
 ---
 
-### 8. Revenir sur Main
+### 9. Revenir sur Main
 
 ```bash
-git checkout main
+git switch main
 ```
 
 ---
 
-### 9. Synchroniser Main
+### 10. Synchroniser Main
 
 ```bash
-git pull
+git pull --ff-only
 ```
 
-Résultat attendu :
-
-```txt
-Votre branche est à jour avec 'origin/main'
-```
-
-Le dépôt local doit impérativement contenir le commit de merge avant la création du tag.
+Le dépôt local doit impérativement contenir le dernier commit de merge avant la création du tag.
 
 ---
 
-### 10. Vérifier l'État du Dépôt
+### 11. Vérifier l'État du Dépôt
 
 ```bash
 git status
@@ -157,37 +230,44 @@ Votre branche est à jour avec 'origin/main'
 rien à valider, la copie de travail est propre
 ```
 
+La version du RC doit déjà figurer dans les deux fichiers qui la portent, mis à jour dans une PR du RC :
+
+* `projects/core/package.json` (`version`)
+* `projects/core/ts/lib/managers/10-MetaManager.ts` (version du core)
+
 ---
 
-### 11. Créer le Tag de Release Candidate
+### 12. Créer le Tag de Release Candidate
 
-Exemple :
+Tag annoté :
 
 ```bash
-git tag -a v0.1.0-rc.3 -m "Release Candidate 3"
+git tag -a v0.1.0-rc.6 -m "Core v0.1.0-rc.6"
 ```
 
 ---
 
-### 12. Publier le Tag
+### 13. Publier le Tag
 
 ```bash
-git push origin v0.1.0-rc.3
+git push origin v0.1.0-rc.6
 ```
+
+Un tag publié ne bouge plus : ne jamais utiliser `git tag -f` ni `git push -f` sur un tag RC.
 
 ---
 
-### 13. Générer le Package
+### 14. Générer le Package
 
-Construire les artefacts de publication à partir du commit taggé.
-
-Exemple :
+Depuis `projects/core`, à partir du commit taggé :
 
 ```bash
-pnpm pack
+pnpm package
 ```
 
-ou toute commande spécifique au projet.
+`pnpm package` lance `pnpm check` puis `pnpm pack`, et produit l'archive `kamie-oss-core-<version>.tgz`.
+
+Le package est `private` : un RC n'est pas publié sur npm, l'archive s'installe directement dans les projets consommateurs.
 
 ---
 
@@ -198,7 +278,7 @@ L'état final du dépôt est :
 ```txt
 main
 ↓
-Pull Request mergée
+Pull Requests du RC mergées
 ↓
 Commit taggé
 ↓
@@ -219,11 +299,11 @@ Ce comportement est voulu afin d'obliger la création explicite de la branche su
 
 ## Cycle de Release Candidate Suivant
 
-Lorsqu'une nouvelle RC est nécessaire :
+Lorsqu'un nouveau sujet commence :
 
 ```bash
-git status
-git checkout -b chore/v0.1.0-rc.4
+git branch --show-current
+git switch -c feat/v0.1.0-rc.7-<sujet>
 ```
 
 Ne jamais continuer le développement directement sur :
@@ -232,7 +312,7 @@ Ne jamais continuer le développement directement sur :
 main
 ```
 
-Toujours créer une branche dédiée au nouveau cycle de stabilisation.
+Toujours créer une branche dédiée au sujet.
 
 ---
 
@@ -241,27 +321,23 @@ Toujours créer une branche dédiée au nouveau cycle de stabilisation.
 ```txt
 main
 ↓
-git checkout -b chore/vX.Y.Z-rc.N
+git switch -c <type>/vX.Y.Z-rc.N-<sujet>
 ↓
-développement
-↓
-commit
+changement → pnpm build && pnpm check → commit   (répété)
 ↓
 push
 ↓
-Pull Request
+Pull Request → merge                             (une par sujet)
 ↓
-merge
+git switch main
 ↓
-git checkout main
+git pull --ff-only
 ↓
-git pull
-↓
-git tag
+git tag -a vX.Y.Z-rc.N
 ↓
 git push origin <tag>
 ↓
-package
+pnpm package
 ↓
 fin du cycle
 ```
