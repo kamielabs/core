@@ -26,17 +26,42 @@ Pinned by `tests/00024.cli-paths.test.ts` ("a repeated module flag", "a value on
 
 Pinned by `tests/00025.help-routes.test.ts` ("builtin version module help", "unknown flag on the builtin version module").
 
+### 4. A second hook registration silently replaces the first one
+
+Every registration stores one hook per slot and overwrites it without a warning: `lib/managers/30-StagesManager.ts:391`, `:409`; `lib/managers/60-GlobalsManager.ts:727`; `lib/managers/70-ModulesManager.ts:1038`, `:1113`, `:1130`, `:1187`.
+Two `onModuleAction("task", "run", ...)` calls: only the second hook runs.
+
+Pinned by `tests/00027.hook-contract.test.ts` ("Hook registration").
+
+### 5. No guard on the run lifecycle
+
+* A hook registered while the CLI runs is used by the same run when its slot is read later (e.g. `onAfterAction` called from the action hook runs after the action; slot read at `lib/managers/70-ModulesManager.ts:990`).
+* `cli.run()` has no guard against a second call (`CLI.ts:464-474`): the second run initializes the context again and fails with the fatal `core.stage.duplicate.env`, which does not name the real cause.
+
+Pinned by `tests/00027.hook-contract.test.ts` ("Hook registration", "Second run of the same CLI instance").
+
+### 6. A hook can swallow a terminal event
+
+`throw()`, `signalThrow()` and `messageThrow()` raise a `CoreEventError` synchronously; a hook that wraps them in a generic `try/catch` swallows the terminal event and the runtime goes on (E7).
+Documented as a v0.1 limit with its contract rule (rethrow when `err.name === 'CoreEventError'`): `docs/fr/arch/CORE_STATES.md:108-116`. Not tested on purpose (limit of the language, not a Core behaviour to pin).
+
 ## Current Workaround
 
 * 1: none needed, the command still fails with exit code 1.
 * 2: none needed, the first line of the error is right.
 * 3: none needed, wording only.
+* 4: register each hook once.
+* 5: register hooks before `cli.run()`; one `cli.run()` per process (instance model, `CLI.ts` header).
+* 6: follow the rethrow rule of `CORE_STATES.md`.
 
 ## Planned Resolution
 
 * 1: report a missing action when the separator comes before it.
 * 2: module flag usage hint without the action (`Help: {helpCli} {module} {flag}`), or point to the module help.
 * 3: print the flag details line only when the action has flags; name the default action (or drop `/Action`) in the error context.
+* 4: refuse a second registration (CoreError) or make it explicit.
+* 5: lock hook registration once the run starts; refuse a second `cli.run()` with a dedicated CoreError.
+* 6: see the post-v0.1 options noted with E7 (pending terminal flag checked after each hook call).
 
 ## Status
 
