@@ -171,13 +171,13 @@ type FlagPresetValues<TFlag> =
 	TFlag extends { value: infer V } ? V : never;
 
 /**
- * CLI flags requiring a user-provided value.
+ * Input flags: CLI flags requiring a user-provided value.
  */
-type FlagsWithValue<TFlag> =
+type FlagsWithInput<TFlag> =
 	TFlag extends { valueHint: string } ? TFlag : never;
 
 /**
- * Values accepted by `choices` of value flags.
+ * Values accepted by `choices` of input flags.
  */
 type FlagChoices<TFlag> =
 	TFlag extends { choices: readonly (infer V)[] } ? V : never;
@@ -188,19 +188,19 @@ type FlagChoices<TFlag> =
  * Mirrors the accepted value set enforced by GlobalsManager:
  * - no CLI flag: widened `default` type (open);
  * - preset flags only: `default` | preset values (closed);
- * - value flags all declaring `choices`: `default` | preset values | choices (closed);
+ * - input flags all declaring `choices`: `default` | preset values | choices (closed);
  * - otherwise: widened `default` type (open).
  */
 type GlobalOptionValue<TOption> =
 	TOption extends { default: infer D }
 	? [GlobalOptionFlags<TOption>] extends [never]
 		? WidenLiteral<D>
-		: [FlagsWithValue<GlobalOptionFlags<TOption>>] extends [never]
+		: [FlagsWithInput<GlobalOptionFlags<TOption>>] extends [never]
 			? D | FlagPresetValues<GlobalOptionFlags<TOption>>
-			: [Exclude<FlagsWithValue<GlobalOptionFlags<TOption>>, { choices: readonly unknown[] }>] extends [never]
+			: [Exclude<FlagsWithInput<GlobalOptionFlags<TOption>>, { choices: readonly unknown[] }>] extends [never]
 				? D
 				| FlagPresetValues<GlobalOptionFlags<TOption>>
-				| FlagChoices<FlagsWithValue<GlobalOptionFlags<TOption>>>
+				| FlagChoices<FlagsWithInput<GlobalOptionFlags<TOption>>>
 				: WidenLiteral<D>
 	: ParsedOptionValue;
 

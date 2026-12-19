@@ -91,7 +91,7 @@ createRuntimeTests({
 	describe: "Global choices on a preset flag",
 	cli: {
 		globals: { g: {
-			// @ts-expect-error choices are only accepted on value flags
+			// @ts-expect-error choices are only accepted on input flags
 			dry: { env: "RC5_DRY", default: false, cli: { long: "dry", value: true, choices: [true] } }
 		} }
 	},

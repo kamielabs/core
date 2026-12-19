@@ -135,6 +135,4 @@ Le contexte complet est décrit dans [HOOKING](../HOOKING.md).
 C’est un reliquat : elle doit lever une `CoreError` ou une `CoreEventError` selon le régime d’erreur du moment (voir [DESIGN_PRINCIPLES](../../design/DESIGN_PRINCIPLES.md))
 * **contrôler à l’initialisation** qu’aucun stage custom ne porte le nom donné au stage par défaut (`defaultStageName`, par exemple `dev`) :
 aujourd’hui un tel stage n’est jamais sélectionnable et rien ne le signale (warning en tête de `30-StagesManager.ts`)
-* **supprimer complètement la notion de répertoire de travail** (`workingDir`, constante `WORKING_DIR_ENV`, code commenté dans `_coreStageHook` ; l’event `stageMissingWorkingDir` est déjà supprimé) :
-elle vient de l’ancien modèle et n’existe plus
 * **ajouter des traces de debug** sur la résolution des options (source retenue pour chaque valeur), TODO déjà présent dans le code

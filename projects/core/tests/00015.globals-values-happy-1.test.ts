@@ -33,7 +33,7 @@ createRuntimeTests({
 			expect(setup).toEqual([{ count: 12, path: "/Home/Mixed Case", level: "debug", workers: 8, name: "dev", dry: true }, "action"]);
 		}
 	}, {
-		name: "happy accepts preset flags, choices and open value flags from the CLI",
+		name: "happy accepts preset flags, choices and open input flags from the CLI",
 		args: ["--quiet", "--workers=4", "--name=Feature X", "--dry", "task", "run"],
 		assert({ setup }) {
 			expect(setup).toEqual([{ count: 1, path: "./", level: "error", workers: 4, name: "Feature X", dry: true }, "action"]);

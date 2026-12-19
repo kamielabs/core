@@ -91,7 +91,7 @@ export class GlobalsManager<
 	 * Closed value sets, keyed by "group.option".
 	 *
 	 * Only options with a closed set are present: options without
-	 * CLI flag, or with a value flag lacking `choices`, stay open.
+	 * CLI flag, or with an input flag lacking `choices`, stay open.
 	 */
 	private _allowedValues = new Map<string, readonly ParsedOptionValue[]>();
 
@@ -342,7 +342,7 @@ export class GlobalsManager<
 	 * Rules:
 	 * - no CLI flag: open, nothing stored;
 	 * - preset flags only: `default` and every preset `value`;
-	 * - value flags: closed only when each one declares `choices`,
+	 * - input flags: closed only when each one declares `choices`,
 	 *   then `default`, preset values and all choices.
 	 *
 	 * `default` is always part of a closed set by construction.

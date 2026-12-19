@@ -46,8 +46,10 @@ Deux formes de flag, à ne pas confondre :
 | **flag preset** | `value` : la valeur fixe que le flag pose | `--verbose` | toujours `value` (ici `true`) | interdit |
 | **flag à saisie** | `valueHint` : un texte d’aide (`"FORMAT"`), jamais une valeur | `--format=json` | ce que l’utilisateur saisit | optionnel, ferme la liste des saisies acceptées |
 
-Piège de vocabulaire : dans le code, `value` est la valeur **fixe** d’un flag preset, alors que le type `CLIFlagWithValue` et les commentaires « value flags » désignent les flags **à saisie** (`valueHint`) (`lib/types/00-CLIBase.ts`).
-Cette doc dit toujours « preset » et « à saisie ».
+Dans le code (`lib/types/00-CLIBase.ts`) :
+
+* flag preset = « preset flag », types `CLIFlagWithPreset` / `GlobalCLIFlagWithPreset`
+* flag à saisie = « input flag », types `CLIFlagWithInput` / `GlobalCLIFlagWithInput`
 
 Règles de déclaration (CoreError, à la construction) :
 

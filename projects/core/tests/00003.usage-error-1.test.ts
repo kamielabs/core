@@ -77,7 +77,7 @@ createRuntimeTests({
 		{ name: "missing long flag value", args: ["test", "build", "--target"], expectOutput: ['Flag "--target" requires a value'] },
 		{ name: "space-separated flag value", args: ["test", "build", "-t", "web"], expectOutput: ['Flag "-t" requires a value'] },
 		{ name: "value on a preset flag", args: ["test", "build", "--verbose=x"], expectOutput: ['Flag "--verbose" does not accept a value'] },
-		{ name: "value flag before end of group", args: ["test", "build", "-tb"], expectOutput: ["cannot appear before the end of a short group"] },
+		{ name: "input flag before end of group", args: ["test", "build", "-tb"], expectOutput: ["cannot appear before the end of a short group"] },
 		{ name: "unknown member of a group", args: ["test", "build", "-bz"], expectOutput: ['-z in group "-bz"'] },
 		{ name: "multiple unknown flags", args: ["test", "build", "-u", "-z"], expectOutput: ["Unknown Action Flag: -u", "Unknown Action Flag: -z", "See help for modular usage."] }
 	].map(row => ({

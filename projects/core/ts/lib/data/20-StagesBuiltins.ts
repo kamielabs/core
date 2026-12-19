@@ -1,7 +1,6 @@
 import { CoreStagesShape, Option } from "@types";
 
 export const LANG_ENV = "NODE_CLI_LANG";
-export const WORKING_DIR_ENV = "WORKING_DIR";
 
 const LangOption: Option<typeof LANG_ENV, string> = {
 	env: LANG_ENV,

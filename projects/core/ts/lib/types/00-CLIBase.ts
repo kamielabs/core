@@ -61,18 +61,18 @@ type BaseCLIFlag<Long extends string = string> = {
 };
 
 /**
- * CLI flag variant that requires a user-provided value.
+ * Input flag: CLI flag variant that requires a user-provided value.
  *
  * `valueHint` is descriptive only and documents the expected input shape.
  */
-export type CLIFlagWithValue<Long extends string = string> =
+export type CLIFlagWithInput<Long extends string = string> =
 	BaseCLIFlag<Long> & {
 		valueHint: string;
 		value?: never;
 	};
 
 /**
- * CLI flag variant that resolves to a fixed preset value.
+ * Preset flag: CLI flag variant that resolves to a fixed preset value.
  *
  * This form is typically used for boolean-like toggles or hardcoded shortcuts.
  */
@@ -88,29 +88,29 @@ export type CLIFlagWithPreset<
  * Declarative CLI flag union supported by the parser.
  *
  * A flag can either:
- * - require a user value
- * - inject a preset runtime value
+ * - require a user value (input flag)
+ * - inject a preset runtime value (preset flag)
  */
 export type CLIFlag<
 	Long extends string = string,
 	T = ParsedOptionValue
 > =
-	| CLIFlagWithValue<Long>
+	| CLIFlagWithInput<Long>
 	| CLIFlagWithPreset<Long, T>;
 
 /**
- * Global CLI flag requiring a user-provided value.
+ * Global input flag: CLI flag requiring a user-provided value.
  *
  * `choices` closes the set of accepted user values. Without it,
  * any value castable to the type of the option default is accepted.
  */
-export type GlobalCLIFlagWithValue<Long extends string = string> =
-	CLIFlagWithValue<Long> & {
+export type GlobalCLIFlagWithInput<Long extends string = string> =
+	CLIFlagWithInput<Long> & {
 		choices?: readonly OptionDefault[];
 	};
 
 /**
- * Global CLI flag resolving to a fixed preset value.
+ * Global preset flag: CLI flag resolving to a fixed preset value.
  *
  * `choices` is forbidden: the preset value is already the only
  * value this flag can produce.
@@ -129,7 +129,7 @@ export type GlobalCLIFlag<
 	Long extends string = string,
 	T = ParsedOptionValue
 > =
-	| GlobalCLIFlagWithValue<Long>
+	| GlobalCLIFlagWithInput<Long>
 	| GlobalCLIFlagWithPreset<Long, T>;
 
 /**
@@ -140,7 +140,7 @@ export type GlobalCLIFlag<
  * Accepted values:
  * - no CLI flag: any value castable to the type of `default` (open);
  * - preset flags only: `default` and the preset `value`s (closed);
- * - with value flags: closed only when every value flag declares
+ * - with input flags: closed only when every input flag declares
  *   `choices`, then `default`, preset `value`s and `choices` are
  *   accepted; otherwise open.
  *
