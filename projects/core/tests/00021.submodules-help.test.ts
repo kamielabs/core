@@ -1,28 +1,28 @@
 import { createRuntimeTests } from "./lib/createRuntimeTest";
 
 // Sub-modules, step 5: help walks module paths one keyword per level
-// (`help workspaces exclusions add`), like the command line.
+// (`help library books add`), like the command line.
 
 createRuntimeTests({
 	describe: "Help for sub-modules",
 	cli: {
 		modules: {
-			workspaces: {
-				aliases: ["ws"],
-				description: "Manage workspaces",
+			library: {
+				aliases: ["lib"],
+				description: "Manage library",
 				modules: {
-					exclusions: {
-						aliases: ["ex"],
-						description: "Manage exclusions",
+					books: {
+						aliases: ["bk"],
+						description: "Manage books",
 						options: { force: { long: "force", short: "f", value: true, description: "Force the change" } },
 						actions: {
-							add: { aliases: ["a"], description: "Add an exclusion", options: { severity: { long: "severity", valueHint: "<S>" } } }
+							add: { aliases: ["a"], description: "Add a book", options: { shelf: { long: "shelf", valueHint: "<S>" } } }
 						}
 					},
-					vcs: {
-						description: "Version control",
+					media: {
+						description: "Media files",
 						modules: {
-							git: { aliases: ["g"], description: "Git", defaultAction: { __defaultAction__: { options: { remote: { long: "remote", valueHint: "<R>" } } } } }
+							audio: { aliases: ["au"], description: "Audio", defaultAction: { __defaultAction__: { options: { format: { long: "format", valueHint: "<F>" } } } } }
 						}
 					}
 				}
@@ -32,54 +32,54 @@ createRuntimeTests({
 	tests: [
 		{
 			name: "happy lists the sub-modules of a container instead of actions",
-			args: ["help", "ws"],
+			args: ["help", "lib"],
 			expectOutput: [
-				"Module Help: workspaces",
-				"Description: Manage workspaces",
+				"Module Help: library",
+				"Description: Manage library",
 				"Sub-module: ",
-				"help workspaces <sub-module>",
-				"Sub-modules:\n  exclusions (ex): Manage exclusions\n  vcs [container]: Version control"
+				"help library <sub-module>",
+				"Sub-modules:\n  books (bk): Manage books\n  media [container]: Media files"
 			]
 		},
 		{
 			name: "happy shows a second-level container",
-			args: ["help", "workspaces", "vcs"],
-			expectOutput: ["Module Help: workspaces vcs", "Sub-modules:\n  git (g): Git"]
+			args: ["help", "library", "media"],
+			expectOutput: ["Module Help: library media", "Sub-modules:\n  audio (au): Audio"]
 		},
 		{
 			name: "happy shows a leaf module by its path, with sub-module descriptions",
-			args: ["help", "ws", "ex"],
+			args: ["help", "lib", "bk"],
 			expectOutput: [
-				"Module Help: workspaces exclusions",
-				"Description: Manage exclusions",
-				"help workspaces exclusions <action>",
-				"Actions:\n  add (a): Add an exclusion"
+				"Module Help: library books",
+				"Description: Manage books",
+				"help library books <action>",
+				"Actions:\n  add (a): Add a book"
 			]
 		},
 		{
 			name: "happy shows an action of a sub-module",
-			args: ["help", "ws", "ex", "add"],
-			expectOutput: ["Action Help: add (Module: workspaces exclusions)", "Description: Add an exclusion", "--severity=<S>"]
+			args: ["help", "lib", "bk", "add"],
+			expectOutput: ["Action Help: add (Module: library books)", "Description: Add a book", "--shelf=<S>"]
 		},
 		{
 			name: "happy shows a module flag of a sub-module",
-			args: ["help", "ws", "ex", "--force"],
-			expectOutput: ["Module Flag Help: force", "Module: workspaces exclusions", "Description: Force the change"]
+			args: ["help", "lib", "bk", "--force"],
+			expectOutput: ["Module Flag Help: force", "Module: library books", "Description: Force the change"]
 		},
 		{
 			name: "happy shows the default action of a third-level module",
-			args: ["help", "ws", "vcs", "g"],
-			expectOutput: ["Action Help: Default (Module: workspaces vcs git)", "--remote=<R>"]
+			args: ["help", "lib", "media", "au"],
+			expectOutput: ["Action Help: Default (Module: library media audio)", "--format=<F>"]
 		},
 		{
 			name: "happy lists sub-modules under their container in all modules help",
 			args: ["help", "-M"],
-			expectOutput: ["  workspaces -> Manage workspaces\n    exclusions -> Manage exclusions\n    vcs -> Version control\n      git -> Git"]
+			expectOutput: ["  library -> Manage library\n    books -> Manage books\n    media -> Media files\n      audio -> Audio"]
 		},
 		{
 			name: "happy renders containers and their sub-modules in full help",
 			args: ["help", "--full"],
-			expectOutput: ["  workspaces:\n    Description: Manage workspaces\n    Type: Container Module\n    exclusions:\n      Description: Manage exclusions\n      Type: Multi Actions Module\n      add"]
+			expectOutput: ["  library:\n    Description: Manage library\n    Type: Container Module\n    books:\n      Description: Manage books\n      Type: Multi Actions Module\n      add"]
 		}
 	]
 });
@@ -88,24 +88,24 @@ createRuntimeTests({
 	describe: "Help errors for sub-modules",
 	cli: {
 		modules: {
-			workspaces: { aliases: ["ws"], modules: { exclusions: { actions: { add: {} } } } }
+			library: { aliases: ["lib"], modules: { books: { actions: { add: {} } } } }
 		}
 	},
 	tests: [
 		{
 			name: "error reports an unknown sub-module as typed",
-			args: ["help", "ws", "nope"],
-			expectOutput: ['Invalid Module Name "ws nope"']
+			args: ["help", "lib", "nope"],
+			expectOutput: ['Invalid Module Name "lib nope"']
 		},
 		{
 			name: "error reports a dotted module path as typed",
-			args: ["help", "workspaces.exclusions"],
-			expectOutput: ['Invalid Module Name "workspaces.exclusions"']
+			args: ["help", "library.books"],
+			expectOutput: ['Invalid Module Name "library.books"']
 		},
 		{
 			name: "error reports a flag on a container",
-			args: ["help", "ws", "--force"],
-			expectOutput: ['Invalid Module Flag "--force" (Module:workspaces)']
+			args: ["help", "lib", "--force"],
+			expectOutput: ['Invalid Module Flag "--force" (Module:library)']
 		}
 	].map(row => ({ ...row, expectedExitCode: 1 }))
 });

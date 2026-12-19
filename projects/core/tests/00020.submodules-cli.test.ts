@@ -7,20 +7,20 @@ import { createRuntimeTests } from "./lib/createRuntimeTest";
 
 const cli = {
 	modules: {
-		workspaces: {
-			aliases: ["ws"],
+		library: {
+			aliases: ["lib"],
 			modules: {
-				exclusions: {
-					aliases: ["ex"],
+				books: {
+					aliases: ["bk"],
 					options: { force: { long: "force", short: "f", value: true } },
 					actions: {
-						add: { aliases: ["a"], options: { severity: { long: "severity", valueHint: "<S>" } } },
+						add: { aliases: ["a"], options: { shelf: { long: "shelf", valueHint: "<S>" } } },
 						list: {}
 					}
 				},
-				vcs: {
+				media: {
 					modules: {
-						git: { aliases: ["g"], defaultAction: { __defaultAction__: { options: { remote: { long: "remote", valueHint: "<R>" } } } } }
+						audio: { aliases: ["au"], defaultAction: { __defaultAction__: { options: { format: { long: "format", valueHint: "<F>" } } } } }
 					}
 				}
 			}
@@ -35,35 +35,35 @@ createRuntimeTests({
 	setup(cli) {
 		const seen: unknown[] = [];
 		const hooks = cli.hooks();
-		hooks.onModule("workspaces.exclusions", ({ options }) => { seen.push({ moduleHook: { ...options } }); });
-		hooks.onModuleAction("workspaces.exclusions", "add", ({ runtime }) => { seen.push(runtime.module); });
-		hooks.onModuleAction("workspaces.exclusions", "list", ({ runtime }) => { seen.push(runtime.module); });
-		hooks.onModuleAction("workspaces.vcs.git", "__defaultAction__", ({ runtime }) => { seen.push(runtime.module); });
+		hooks.onModule("library.books", ({ options }) => { seen.push({ moduleHook: { ...options } }); });
+		hooks.onModuleAction("library.books", "add", ({ runtime }) => { seen.push(runtime.module); });
+		hooks.onModuleAction("library.books", "list", ({ runtime }) => { seen.push(runtime.module); });
+		hooks.onModuleAction("library.media.audio", "__defaultAction__", ({ runtime }) => { seen.push(runtime.module); });
 		hooks.onModuleAction("config", "show", ({ runtime }) => { seen.push(runtime.module); });
 		return seen;
 	},
 	tests: [
 		{
 			name: "happy runs a second-level action with module flags, action flags and args",
-			args: ["workspaces", "exclusions", "--force", "add", "--severity=warning", "node_modules"],
+			args: ["library", "books", "--force", "add", "--shelf=top", "dune.epub"],
 			seen: [
 				{ moduleHook: { force: true } },
-				{ moduleName: "workspaces.exclusions", moduleOptions: { force: true }, actionName: "add", actionOptions: { severity: "warning" }, args: ["node_modules"] }
+				{ moduleName: "library.books", moduleOptions: { force: true }, actionName: "add", actionOptions: { shelf: "top" }, args: ["dune.epub"] }
 			]
 		},
 		{
 			name: "happy resolves aliases at every level",
-			args: ["ws", "ex", "-f", "a"],
+			args: ["lib", "bk", "-f", "a"],
 			seen: [
 				{ moduleHook: { force: true } },
-				{ moduleName: "workspaces.exclusions", moduleOptions: { force: true }, actionName: "add", actionOptions: {}, args: [] }
+				{ moduleName: "library.books", moduleOptions: { force: true }, actionName: "add", actionOptions: {}, args: [] }
 			]
 		},
 		{
 			name: "happy runs a third-level default action with its flags",
-			args: ["ws", "vcs", "g", "--remote=origin"],
+			args: ["lib", "media", "au", "--format=flac"],
 			seen: [
-				{ moduleName: "workspaces.vcs.git", moduleOptions: {}, actionName: "__defaultAction__", actionOptions: { remote: "origin" }, args: [] }
+				{ moduleName: "library.media.audio", moduleOptions: {}, actionName: "__defaultAction__", actionOptions: { format: "flac" }, args: [] }
 			]
 		},
 		{
@@ -86,47 +86,47 @@ createRuntimeTests({
 	setup(cli) {
 		const state = { calls: 0 };
 		const hooks = cli.hooks();
-		hooks.onModule("workspaces.exclusions", () => { state.calls++; });
-		hooks.onModuleAction("workspaces.exclusions", "add", () => { state.calls++; });
-		hooks.onModuleAction("workspaces.exclusions", "list", () => { state.calls++; });
-		hooks.onModuleAction("workspaces.vcs.git", "__defaultAction__", () => { state.calls++; });
+		hooks.onModule("library.books", () => { state.calls++; });
+		hooks.onModuleAction("library.books", "add", () => { state.calls++; });
+		hooks.onModuleAction("library.books", "list", () => { state.calls++; });
+		hooks.onModuleAction("library.media.audio", "__defaultAction__", () => { state.calls++; });
 		hooks.onModuleAction("config", "show", () => { state.calls++; });
 		return state;
 	},
 	tests: [
 		{
 			name: "a container without sub-module",
-			args: ["workspaces"],
-			output: ["Sub-module of module workspaces is missing", "help workspaces"]
+			args: ["library"],
+			output: ["Sub-module of module library is missing", "help library"]
 		},
 		{
 			name: "a second-level container without sub-module",
-			args: ["ws", "vcs"],
-			output: ["Sub-module of module workspaces.vcs is missing", "help workspaces vcs"]
+			args: ["lib", "media"],
+			output: ["Sub-module of module library.media is missing", "help library media"]
 		},
 		{
 			name: "an unknown sub-module",
-			args: ["ws", "nope", "add"],
-			output: ["Unknown Sub-module: nope in module workspaces", "help workspaces"]
+			args: ["lib", "nope", "add"],
+			output: ["Unknown Sub-module: nope in module library", "help library"]
 		},
 		{
 			name: "a flag between containers",
-			args: ["ws", "--force", "ex", "add"],
-			output: ["Sub-module of module workspaces is missing"]
+			args: ["lib", "--force", "bk", "add"],
+			output: ["Sub-module of module library is missing"]
 		},
 		{
 			name: "a sub-module path typed as one keyword",
-			args: ["workspaces.exclusions", "add"],
-			output: ["Unknown Module: workspaces.exclusions"]
+			args: ["library.books", "add"],
+			output: ["Unknown Module: library.books"]
 		},
 		{
 			name: "a sub-module selected by its own key at top level",
-			args: ["exclusions", "add"],
-			output: ["Unknown Module: exclusions"]
+			args: ["books", "add"],
+			output: ["Unknown Module: books"]
 		},
 		{
 			name: "a module flag of a sibling sub-module",
-			args: ["ws", "vcs", "g", "--force"],
+			args: ["lib", "media", "au", "--force"],
 			output: ["Unknown Action Flag: --force"]
 		}
 	].map(row => ({

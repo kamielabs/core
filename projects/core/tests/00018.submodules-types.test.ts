@@ -10,22 +10,22 @@ import { CLI } from "@kamie-oss/core";
 function subModulesTypeChecks() {
 	const cli = CLI.init({
 		modules: {
-			workspaces: {
-				aliases: ["ws"],
-				group: "Workspaces",
+			library: {
+				aliases: ["lib"],
+				group: "Library",
 				modules: {
-					exclusions: {
-						aliases: ["ex"],
-						description: "Exclusions",
+					books: {
+						aliases: ["bk"],
+						description: "Books",
 						options: { force: { long: "force", value: true, __type: true } },
 						actions: {
 							list: {},
-							add: { options: { severity: { long: "severity", valueHint: "<S>" } } }
+							add: { options: { shelf: { long: "shelf", valueHint: "<S>" } } }
 						}
 					},
-					vcs: {
+					media: {
 						modules: {
-							git: { defaultAction: { __defaultAction__: { options: { remote: { long: "remote", valueHint: "<R>" } } } } }
+							audio: { defaultAction: { __defaultAction__: { options: { format: { long: "format", valueHint: "<F>" } } } } }
 						}
 					}
 				}
@@ -37,41 +37,41 @@ function subModulesTypeChecks() {
 	const hooks = cli.hooks();
 
 	// Leaf modules are addressed by their dotted path.
-	hooks.onModule("workspaces.exclusions", ({ options }) => {
+	hooks.onModule("library.books", ({ options }) => {
 		const force: boolean = options.force;
 		void force;
 	});
-	hooks.onModuleAction("workspaces.exclusions", "add", ({ options }) => {
-		void options.severity;
+	hooks.onModuleAction("library.books", "add", ({ options }) => {
+		void options.shelf;
 	});
-	hooks.onModuleAction("workspaces.exclusions", "list", () => { });
-	hooks.onModuleAction("workspaces.vcs.git", "__defaultAction__", ({ options }) => {
-		void options.remote;
+	hooks.onModuleAction("library.books", "list", () => { });
+	hooks.onModuleAction("library.media.audio", "__defaultAction__", ({ options }) => {
+		void options.format;
 	});
 
 	// Sub-module descriptions follow the declaration tree.
-	hooks.onModuleAction("workspaces.exclusions", "list", ({ tools }) => {
-		void tools.i18n.description("modules.workspaces.modules.exclusions.description");
+	hooks.onModuleAction("library.books", "list", ({ tools }) => {
+		void tools.i18n.description("modules.library.modules.books.description");
 		// @ts-expect-error a sub-module description key is not its dotted path
-		void tools.i18n.description("modules.workspaces.exclusions.description");
+		void tools.i18n.description("modules.library.books.description");
 	});
 
 	// Top-level leaf modules keep their plain key.
 	hooks.onModuleAction("config", "show", () => { });
 
 	// @ts-expect-error a container has no module hook
-	hooks.onModule("workspaces", () => { });
+	hooks.onModule("library", () => { });
 	// @ts-expect-error a container has no action hook
-	hooks.onModuleAction("workspaces", "list", () => { });
+	hooks.onModuleAction("library", "list", () => { });
 	// @ts-expect-error a leaf is addressed by its full path, not its own key
-	hooks.onModuleAction("exclusions", "list", () => { });
+	hooks.onModuleAction("books", "list", () => { });
 	// @ts-expect-error an alias is not a hook key
-	hooks.onModuleAction("ws.ex", "list", () => { });
+	hooks.onModuleAction("lib.bk", "list", () => { });
 	// @ts-expect-error unknown action of a sub-module
-	hooks.onModuleAction("workspaces.exclusions", "nope", () => { });
+	hooks.onModuleAction("library.books", "nope", () => { });
 	// @ts-expect-error a module without options has no module hook
-	hooks.onModule("workspaces.vcs.git", () => { });
-	hooks.onModuleAction("workspaces.exclusions", "add", ({ options }) => {
+	hooks.onModule("library.media.audio", () => { });
+	hooks.onModuleAction("library.books", "add", ({ options }) => {
 		// @ts-expect-error flag of the module, not of the action
 		void options.force;
 	});
