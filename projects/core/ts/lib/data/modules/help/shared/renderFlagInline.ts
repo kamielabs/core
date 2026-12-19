@@ -14,14 +14,14 @@ export function renderFlagInline(
 	let output = `${indent}--${flag.long}`;
 
 	if (flag.valueHint) {
-		output += `=<${flag.valueHint}>`;
+		output += `=${flag.valueHint}`;
 	}
 
 	if (flag.short) {
 		output += `/-${flag.short}`;
 
 		if (flag.valueHint) {
-			output += `=<${flag.valueHint}>`;
+			output += `=${flag.valueHint}`;
 		}
 	}
 
@@ -40,7 +40,7 @@ export function renderFlagInline(
 				: `--${alias}`;
 
 			if (flag.valueHint) {
-				output += `=<${flag.valueHint}>`;
+				output += `=${flag.valueHint}`;
 			}
 		}
 

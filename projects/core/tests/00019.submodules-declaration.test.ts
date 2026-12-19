@@ -9,17 +9,17 @@ createRuntimeTests({
 	describe: "Sub-module tree indexes",
 	cli: {
 		modules: {
-			workspaces: {
-				aliases: ["ws"],
+			library: {
+				aliases: ["lib"],
 				modules: {
-					exclusions: {
-						aliases: ["ex"],
+					books: {
+						aliases: ["bk"],
 						options: { force: { long: "force", value: true } },
-						actions: { add: { aliases: ["a"], options: { severity: { long: "severity", valueHint: "<S>" } } } }
+						actions: { add: { aliases: ["a"], options: { shelf: { long: "shelf", valueHint: "<S>" } } } }
 					},
-					vcs: {
+					media: {
 						modules: {
-							git: { aliases: ["g"], defaultAction: { __defaultAction__: { options: { remote: { long: "remote", valueHint: "<R>" } } } } }
+							audio: { aliases: ["au"], defaultAction: { __defaultAction__: { options: { format: { long: "format", valueHint: "<F>" } } } } }
 						}
 					}
 				}
@@ -35,10 +35,10 @@ createRuntimeTests({
 				names: Object.keys(moduleIndex.byName).filter(name => name !== "help" && name !== "version").sort(),
 				aliases: { ...moduleIndex.byAlias },
 				actions: Object.keys(actionIndex.byModule).filter(name => name !== "help" && name !== "version").sort(),
-				exclusionsActionAliases: { ...actionIndex.byModule["workspaces.exclusions"]?.byAlias },
-				moduleFlags: Object.keys(flagIndex.module["workspaces.exclusions"]?.byKey ?? {}),
-				actionFlags: Object.keys(flagIndex.action["workspaces.exclusions"]?.["add"]?.byKey ?? {}),
-				gitFlags: Object.keys(flagIndex.action["workspaces.vcs.git"]?.["__defaultAction__"]?.byKey ?? {})
+				booksActionAliases: { ...actionIndex.byModule["library.books"]?.byAlias },
+				moduleFlags: Object.keys(flagIndex.module["library.books"]?.byKey ?? {}),
+				actionFlags: Object.keys(flagIndex.action["library.books"]?.["add"]?.byKey ?? {}),
+				audioFlags: Object.keys(flagIndex.action["library.media.audio"]?.["__defaultAction__"]?.byKey ?? {})
 			});
 		});
 		return seen;
@@ -48,13 +48,13 @@ createRuntimeTests({
 		args: ["config", "show"],
 		assert({ setup }) {
 			expect(setup).toEqual([{
-				names: ["config", "workspaces", "workspaces.exclusions", "workspaces.vcs", "workspaces.vcs.git"],
-				aliases: { "ws": "workspaces", "workspaces.ex": "workspaces.exclusions", "workspaces.vcs.g": "workspaces.vcs.git" },
-				actions: ["config", "workspaces.exclusions", "workspaces.vcs.git"],
-				exclusionsActionAliases: { a: "add" },
+				names: ["config", "library", "library.books", "library.media", "library.media.audio"],
+				aliases: { "lib": "library", "library.bk": "library.books", "library.media.au": "library.media.audio" },
+				actions: ["config", "library.books", "library.media.audio"],
+				booksActionAliases: { a: "add" },
 				moduleFlags: ["--force"],
-				actionFlags: ["--severity"],
-				gitFlags: ["--remote"]
+				actionFlags: ["--shelf"],
+				audioFlags: ["--format"]
 			}]);
 		}
 	}]

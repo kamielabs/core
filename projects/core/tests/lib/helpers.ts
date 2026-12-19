@@ -1,5 +1,7 @@
 import { vi } from "vitest";
-import { writeFileSync, rmSync } from "node:fs";
+import { mkdtempSync, writeFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 
 export class ProcessExitError extends Error {
 	constructor(public readonly code: number) {
@@ -71,17 +73,29 @@ export function captureOutput() {
 	};
 }
 
+/**
+ * Run `fn` from a fresh temporary directory holding the env file.
+ *
+ * The file keeps its declared relative `path` (stage declarations and
+ * expected outputs use it), but lives in a unique directory per call, so
+ * test files running in parallel never share or leave a file behind.
+ */
 export async function withTempEnvFile(
 	content: string,
 	path: string,
 	fn: (path: string) => Promise<void>
 ) {
-	writeFileSync(path, content, { flag: "wx" });
+	const originalCwd = process.cwd();
+	const dir = mkdtempSync(join(tmpdir(), "core-test-env-"));
+	writeFileSync(join(dir, path), content, { flag: "wx" });
 
 	try {
+		process.chdir(dir);
 		await fn(path);
 	} finally {
-		rmSync(path, {
+		process.chdir(originalCwd);
+		rmSync(dir, {
+			recursive: true,
 			force: true
 		});
 	}

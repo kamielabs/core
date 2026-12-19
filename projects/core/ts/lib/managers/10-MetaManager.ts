@@ -38,7 +38,7 @@ export class MetaManager {
 		this._ctx = ctx;
 		this._meta = {
 			core: {
-				version: "0.1.0-rc.6",
+				version: "0.1.0-rc.7",
 				author: "k4mie"
 			},
 			cli: {
