@@ -215,12 +215,12 @@ $ tsx mycli.ts db --host=srv1 save -ct=/tmp/dumps app --fast
 }
 
 $ tsx mycli.ts db backup --fast
-{ host: undefined, options: { speed: 'fast' }, args: [] }
+{ host: undefined, options: { fast: 'fast' }, args: [] }
 ```
 
 * les flags du module se placent après le module, ceux de l’action après l’action
 * le hook d’action reçoit ses flags dans `options` ; les flags du module sont dans `runtime.module.moduleOptions`
-* la clé de l’option (`speed`) est indépendante du nom du flag (`--fast`)
+* dans le hook, les flags de module et d’action sont rangés sous leur nom long (`fast`), pas sous la clé de déclaration (`speed`) ; les globals, eux, sont rangés sous la clé de l’option (voir §7)
 * les flags courts se groupent (`-ct=/tmp/dumps`) ; seul le dernier du groupe peut recevoir une valeur
 * les actions acceptent des alias (`save`)
 * l’analyse des flags s’arrête au premier argument positionnel : `--fast` après `app` reste un argument
